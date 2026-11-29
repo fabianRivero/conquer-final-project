@@ -40,15 +40,15 @@ def test_la_migracion_convierte_el_personal_en_membresias():
     `Shop.usuarios`. The membership says both - the person AND the
     business - and that is what makes the role per shop.
     """
-    dueno = User.objects.create_user(username="dueno", password="x")
+    dueño = User.objects.create_user(username="dueño", password="x")
     dependiente = User.objects.create_user(username="dependiente", password="x")
-    dueno.groups.add(Group.objects.create(name="dueno"))
+    dueño.groups.add(Group.objects.create(name="dueño"))
     dependiente.groups.add(Group.objects.create(name="dependiente"))
 
     tienda = Shop.objects.create(
         name="Tienda de prueba", opening_cash=Decimal("150.00")
     )
-    tienda.usuarios.add(dueno, dependiente)
+    tienda.usuarios.add(dueño, dependiente)
 
     _migrar()
 
@@ -56,20 +56,20 @@ def test_la_migracion_convierte_el_personal_en_membresias():
         (m.user.username, m.rol): m for m in MiembroDeTienda.objects.all()
     }
 
-    assert ("dueno", "dueno") in membresias
+    assert ("dueño", "dueño") in membresias
     assert ("dependiente", "dependiente") in membresias
 
     # And the two name the SAME business: the shop's.
     negocios = list(PerfilTienda.objects.filter(shop=tienda))
     assert len(negocios) == 1
-    assert membresias[("dueno", "dueno")].perfil_tienda_id == negocios[0].id
+    assert membresias[("dueño", "dueño")].perfil_tienda_id == negocios[0].id
     assert (
         membresias[("dependiente", "dependiente")].perfil_tienda_id
         == negocios[0].id
     )
 
     # The business belongs to the owner, and names the shop.
-    assert negocios[0].user_id == dueno.id
+    assert negocios[0].user_id == dueño.id
     assert negocios[0].shop_id == tienda.id
 
 
@@ -80,13 +80,13 @@ def test_la_migracion_crea_el_negocio_si_no_existe():
     A shop that has staff has a business, and the membership names it:
     without the business the membership would have nothing to point at.
     """
-    dueno = User.objects.create_user(username="dueno", password="x")
-    dueno.groups.add(Group.objects.create(name="dueno"))
+    dueño = User.objects.create_user(username="dueño", password="x")
+    dueño.groups.add(Group.objects.create(name="dueño"))
 
     tienda = Shop.objects.create(
         name="Tienda de prueba", opening_cash=Decimal("150.00")
     )
-    tienda.usuarios.add(dueno)
+    tienda.usuarios.add(dueño)
 
     assert PerfilTienda.objects.count() == 0
 
@@ -94,7 +94,7 @@ def test_la_migracion_crea_el_negocio_si_no_existe():
 
     assert PerfilTienda.objects.count() == 1
     negocio = PerfilTienda.objects.get()
-    assert negocio.user_id == dueno.id
+    assert negocio.user_id == dueño.id
     assert negocio.shop_id == tienda.id
     assert MiembroDeTienda.objects.count() == 1
 
@@ -106,14 +106,14 @@ def test_un_usuario_en_dos_tiendas_tiene_dos_membresias():
     **And the role may differ.** The group could never say that: a
     group is global, so it made the person the same role in both shops.
     """
-    dueno = User.objects.create_user(username="dueno", password="x")
+    dueño = User.objects.create_user(username="dueño", password="x")
     ayudante = User.objects.create_user(username="ayudante", password="x")
     ayudante.groups.add(Group.objects.create(name="dependiente"))
 
     una = Shop.objects.create(name="Una", opening_cash=Decimal("0.00"))
     otra = Shop.objects.create(name="Otra", opening_cash=Decimal("0.00"))
-    una.usuarios.add(dueno, ayudante)
-    otra.usuarios.add(dueno, ayudante)
+    una.usuarios.add(dueño, ayudante)
+    otra.usuarios.add(dueño, ayudante)
 
     _migrar()
 
@@ -125,6 +125,6 @@ def test_un_usuario_en_dos_tiendas_tiene_dos_membresias():
     assert {m.perfil_tienda.shop_id for m in del_ayudante} == {una.id, otra.id}
 
     # And two for the owner - one per shop.
-    del_dueno = [m for m in membresias if m.user_id == dueno.id]
-    assert len(del_dueno) == 2
-    assert all(m.rol == "dueno" for m in del_dueno)
+    del_dueño = [m for m in membresias if m.user_id == dueño.id]
+    assert len(del_dueño) == 2
+    assert all(m.rol == "dueño" for m in del_dueño)

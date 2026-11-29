@@ -8,11 +8,11 @@ The two roles of the shop — `dueño` and `dependiente` — and the server-side
 
 ### Requirement: RAC-01 — Two roles exist and are enforced on the server
 
-The application MUST provide exactly two roles, carried by the Django groups `dueno` and `dependiente`, and MUST enforce the matrix below server-side on every URL and every API view; hiding a control in the interface MUST NOT count as enforcement.
+The application MUST provide exactly two roles, carried by the Django groups `dueño` and `dependiente`, and MUST enforce the matrix below server-side on every URL and every API view; hiding a control in the interface MUST NOT count as enforcement.
 
 **Verification:** integration
 
-| # | Capability | `dueno` | `dependiente` |
+| # | Capability | `dueño` | `dependiente` |
 | --- | --- | :---: | :---: |
 | 1 | Cash movements (`entrada` / `salida`) | Yes | Yes |
 | 2 | The day close | Yes | Yes |
@@ -38,7 +38,7 @@ Every endpoint of the credit book — customer list and detail, ledger entries, 
 
 #### Scenario: The owner reads the credit book
 
-- GIVEN `dueno@tienda.test`
+- GIVEN `dueño@tienda.test`
 - WHEN it requests `GET /api/v1/clientes/`
 - THEN the response is 200 and returns the seeded customers
 
@@ -86,7 +86,7 @@ Authentication MUST use a server-side session; every state-changing request MUST
 
 #### Scenario: A mutation without a CSRF token is refused
 
-- GIVEN an authenticated `dueno` session
+- GIVEN an authenticated `dueño` session
 - WHEN a `cargo` is posted without `X-CSRFToken`
 - THEN the response is 403 and no `LedgerEntry` is created
 
@@ -134,7 +134,7 @@ The deployed configuration MUST run with `DEBUG=False`; `ALLOWED_HOSTS` and `CSR
 
 ### Requirement: RAC-09 — One test account per role is seeded
 
-The demo dataset MUST provide exactly one account per role — `dueno@tienda.test` and `dependiente@tienda.test` — so both roles can be demonstrated at the public URL.
+The demo dataset MUST provide exactly one account per role — `dueño@tienda.test` and `dependiente@tienda.test` — so both roles can be demonstrated at the public URL.
 
 **Verification:** integration, e2e
 

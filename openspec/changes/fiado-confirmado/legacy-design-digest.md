@@ -28,13 +28,13 @@
 | 2 | Derived balances | Every balance computed from the ledger | Never desynchronises. |
 | 3 | ORM-free domain module | `tienda/domain/` imports no Django | Unit-testable without a DB. |
 | 4 | Session + CSRF, not JWT | Django session cookie + `X-CSRFToken` | No token in browser storage. |
-| 5 | Django Groups + mixins | Two groups (`dueno`, `dependiente`) + `RoleRequired` | 2×9 matrix not runtime-editable. |
+| 5 | Django Groups + mixins | Two groups (`dueño`, `dependiente`) + `RoleRequired` | 2×9 matrix not runtime-editable. |
 | 6 | Serializer-level allowlist | Two classes, disjoint fields; `dependiente` has no credit-book field | "No alias in ANY JSON path" is structural. |
 | 7 | FIFO | Oldest charge first; surplus stays as credit | Oldest debt ages into suspension. |
 | 8 | No worker; expiry on read | No Celery/Redis/cron; status derived on every read | No extra infrastructure. |
 | 9 | `posicion_real` additive | `caja + outstanding sum`, everywhere | A `pago` converts money. |
 | 10 | Polling, not WebSockets | `GET /api/v1/posicion/` every 20 s | The poll is also keep-alive. |
-| 11 | Demo credentials public, real secrets env-only | `dueno@`/`dependiente@tienda.test` documented; `SECRET_KEY`/`DATABASE_URL` env-only | The demo password is not a secret. |
+| 11 | Demo credentials public, real secrets env-only | `dueño@`/`dependiente@tienda.test` documented; `SECRET_KEY`/`DATABASE_URL` env-only | The demo password is not a secret. |
 | 12 | Hand-rolled SVG chart | Plain SVG, fixed `viewBox="0 0 720 220"` | Small bundle, explainable line by line. |
 | 13 | Decimal on the wire | `Decimal` in domain and ORM, JSON strings on the wire | No float drift. |
 | 14 | Per-row DB constraints + transactional cross-row check | `CHECK` on `amount > 0`, `kind`, `credit_limit ≥ 0`, `occurred_at ≤ created_at`; `UNIQUE (shop, date)` | Aggregate rule only in `transaction.atomic()`. |
@@ -47,7 +47,7 @@
 - **`LedgerEntry`** (append-only) - `id`, `shop_id`, `customer_id`, `kind` (`cargo`/`pago`/`nota_credito`), `amount`, `occurred_at`. CHECK `amount > 0`, `kind` in set, `occurred_at ≤ created_at`; FK `customer_id` PROTECT.
 - **`CashMovement`** - `id`, `shop_id`, `kind` (`entrada`/`salida`), `concept`, `amount`, `occurred_at`. CHECK `amount > 0`, `kind` in set.
 - **`DayClose`** - `id`, `shop_id`, `date`, `expected_cash`, `counted_cash`, `variance` (= `esperado - contado`), `closed_at`. UNIQUE(shop, date).
-- **`User`** — Django `auth.User`, **unmodified**; groups `dueno`, `dependiente`; `PBKDF2PasswordHasher` not overridden (`pbkdf2_sha256`, 1 000 000 iterations).
+- **`User`** — Django `auth.User`, **unmodified**; groups `dueño`, `dependiente`; `PBKDF2PasswordHasher` not overridden (`pbkdf2_sha256`, 1 000 000 iterations).
 
 **Relations.** `User`<->`Shop` (M2M `usuarios`); `Shop` -> `Customer`, `LedgerEntry`, `CashMovement`, `DayClose` (CASCADE); `Customer` -> `LedgerEntry` (PROTECT); `User` authors entries and movements, closes `DayClose`, is `suspended_by`/`suspended_override_by`. **No owner FK on any data entity (D11)** - scope is `Shop` + role. Append-only (CB-01): `update()`/`delete()` raise `LedgerImmutableError`.
 
@@ -60,7 +60,7 @@ The DB is a **safety net for the per-row invariants only**; the cross-row rules 
 
 ## 4. Security architecture
 
-**Two independent layers.** (1) **View level** - `RoleRequired`/`IsDueno` on every view; a `dependiente` gets **403 with no partial data**; every queryset is scoped to `request.session["shop_id"]` via `current_shop(request)`. (2) **Serializer allowlist** - `PosicionDuenoSerializer` declares `caja, fiado_pendiente, posicion_real, buckets, clientes, serie_caja, cierre_hoy`; `PosicionDependienteSerializer` declares only `caja`, `clientes` (a `SerializerMethodField` returning `[]` **without executing a customer query**), `cierre_hoy`. DRF's `fields` list is exhaustive: only a schema-level allowlist makes "no alias in ANY JSON path" structural.
+**Two independent layers.** (1) **View level** - `RoleRequired`/`IsDueño` on every view; a `dependiente` gets **403 with no partial data**; every queryset is scoped to `request.session["shop_id"]` via `current_shop(request)`. (2) **Serializer allowlist** - `PosicionDueñoSerializer` declares `caja, fiado_pendiente, posicion_real, buckets, clientes, serie_caja, cierre_hoy`; `PosicionDependienteSerializer` declares only `caja`, `clientes` (a `SerializerMethodField` returning `[]` **without executing a customer query**), `cierre_hoy`. DRF's `fields` list is exhaustive: only a schema-level allowlist makes "no alias in ANY JSON path" structural.
 
 - **Session and CSRF:** Django session (`SessionMiddleware` + `AuthenticationMiddleware`) + DRF `SessionAuthentication`; unauthenticated -> **403**, no rows; a mutation without `X-CSRFToken` -> **403** and no row.
 - **Data-protection failure modes:** nested-aggregate leak; metadata leak (pagination removed); error-body echo; the *silent query* (`clientes` returns `[]` **without executing** the customer query); the hand-maintained contract R2; the unvalidated `alias`.
@@ -98,15 +98,15 @@ All `/api/v1/` endpoints require a **session**; all writes require `X-CSRFToken`
 | POST | `/api/v1/caja/` | both | the movement · 201; 422; 403 |
 | GET | `/api/v1/cierre/` | both | `{date, esperado, contado, desviacion}` · 200; 403 |
 | POST | `/api/v1/cierre/` | both | `{date, esperado, contado, desviacion}` · 201; 422; 403 |
-| GET | `/api/v1/clientes/` | `dueno` | `[customer, …]` · 200; **403** |
-| POST | `/api/v1/clientes/` | `dueno` | customer · 201; 422; 403 |
-| GET | `/api/v1/clientes/{id}/` | `dueno` | customer, `libreta`, state, `suspension` audit · 200; 403; 404 |
-| PATCH | `/api/v1/clientes/{id}/` | `dueno` | customer · 200; 422; 403 |
-| POST | `/api/v1/clientes/{id}/libreta/` | `dueno` | `{entry, estado, antiguedad_max_dias, outstanding}` · 201; **422**; 403 |
-| POST | `/api/v1/clientes/{id}/suspension/anular/` | `dueno` | customer · 200; 403 |
+| GET | `/api/v1/clientes/` | `dueño` | `[customer, …]` · 200; **403** |
+| POST | `/api/v1/clientes/` | `dueño` | customer · 201; 422; 403 |
+| GET | `/api/v1/clientes/{id}/` | `dueño` | customer, `libreta`, state, `suspension` audit · 200; 403; 404 |
+| PATCH | `/api/v1/clientes/{id}/` | `dueño` | customer · 200; 422; 403 |
+| POST | `/api/v1/clientes/{id}/libreta/` | `dueño` | `{entry, estado, antiguedad_max_dias, outstanding}` · 201; **422**; 403 |
+| POST | `/api/v1/clientes/{id}/suspension/anular/` | `dueño` | customer · 200; 403 |
 
 - **403 boundary:** total and server-side - credit-book endpoints are unreachable and no `PUT`/`PATCH`/`DELETE` route exists for `LedgerEntry`: append-only at the URL surface. **Deliberate asymmetry:** the ledger is immutable in time, the cash box is not (back-dating a `cargo` re-assigns an earlier `pago`, R1).
-- **Payload shapes:** `dueno` carries `caja`, `fiado_pendiente`, `posicion_real`, `buckets`, `clientes[]`, `serie_caja[]`, `cierre_hoy`; the ladder is sorted by `antiguedad_max_dias` **descending**, only customers with `pendiente > 0`, `serie_caja` = one entry per day for 30 days, carried forward on empty days. `dependiente` gets `caja`, `clientes: []`, `cierre_hoy` **only** (RAC-03).
+- **Payload shapes:** `dueño` carries `caja`, `fiado_pendiente`, `posicion_real`, `buckets`, `clientes[]`, `serie_caja[]`, `cierre_hoy`; the ladder is sorted by `antiguedad_max_dias` **descending**, only customers with `pendiente > 0`, `serie_caja` = one entry per day for 30 days, carried forward on empty days. `dependiente` gets `caja`, `clientes: []`, `cierre_hoy` **only** (RAC-03).
 - **Domain errors:** one file - `backend/tienda/api/exceptions.py` defines `DomainValidationError(ValidationError)` and an `exception_handler` returning `Response({"codigo": ..., "detail": ...}, status=422)`, wired through `REST_FRAMEWORK["EXCEPTION_HANDLER"]`. `detail` is a Spanish message that **names the limit**; `codigo` is a stable code: `limite_superado`, `antiguedad_superada`, `importe_no_positivo`, `campo_no_admitido`, `tipo_desconocido`, `cierre_duplicado`. **422** = every validation failure.
 
 ## 7. The deployment spine

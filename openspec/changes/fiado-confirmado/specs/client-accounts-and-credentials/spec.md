@@ -8,11 +8,11 @@ The two shop roles and the server-side enforcement of the capability matrix, the
 
 ### Requirement: CAC-01 — Two shop roles exist and are enforced on the server
 
-The application MUST provide exactly two shop roles, carried by the groups `dueno` and `dependiente`, and MUST enforce the matrix below server-side on every URL and every API view; hiding a control in the interface MUST NOT count as enforcement.
+The application MUST provide exactly two shop roles, carried by the groups `dueño` and `dependiente`, and MUST enforce the matrix below server-side on every URL and every API view; hiding a control in the interface MUST NOT count as enforcement.
 
 **Verification:** integration
 
-| # | Capability | `dueno` | `dependiente` |
+| # | Capability | `dueño` | `dependiente` |
 | --- | --- | :---: | :---: |
 | 1 | Cash movements and the day close | Yes | Yes |
 | 2 | The credit book (alias, limits, balances, ageing) | Yes | No → 403 |
@@ -37,7 +37,7 @@ Every endpoint of the credit book — customer list and detail, ledger entries, 
 
 #### Scenario: The owner reads the credit book
 
-- GIVEN `dueno@tienda.test`
+- GIVEN `dueño@tienda.test`
 - WHEN it requests `GET /api/v1/clientes/`
 - THEN the response is 200 and returns the seeded customers
 
@@ -55,7 +55,7 @@ Every endpoint of the credit book — customer list and detail, ledger entries, 
 
 ### Requirement: CAC-03 — No staff session reaches the client surface or gains a client scope
 
-Every client-facing endpoint MUST answer HTTP 403 to any staff session, `dueno` or `dependiente`; a staff session MUST NOT carry a client scope and MUST NOT be upgradable to one.
+Every client-facing endpoint MUST answer HTTP 403 to any staff session, `dueño` or `dependiente`; a staff session MUST NOT carry a client scope and MUST NOT be upgradable to one.
 
 **Verification:** integration
 
@@ -73,7 +73,7 @@ Authentication MUST use a server-side session; every state-changing request on t
 
 #### Scenario: A mutation without a CSRF token is refused
 
-- GIVEN an authenticated `dueno` session
+- GIVEN an authenticated `dueño` session
 - WHEN a `cargo` is posted without `X-CSRFToken`
 - THEN the response is 403 and no ledger row is created
 
@@ -133,7 +133,7 @@ The deployed configuration MUST run with `DEBUG=False`; `ALLOWED_HOSTS` and `CSR
 
 ### Requirement: CAC-08 — One account per shop role is seeded
 
-The demo dataset MUST provide exactly one account per shop role — `dueno@tienda.test` and `dependiente@tienda.test` — so both roles can be demonstrated at the public URL.
+The demo dataset MUST provide exactly one account per shop role — `dueño@tienda.test` and `dependiente@tienda.test` — so both roles can be demonstrated at the public URL.
 
 **Verification:** integration, e2e
 
@@ -147,7 +147,7 @@ The demo dataset MUST provide exactly one account per shop role — `dueno@tiend
 
 - GIVEN the seeded dataset
 - WHEN the accounts are counted per role
-- THEN there is one `dueno` account and one `dependiente` account
+- THEN there is one `dueño` account and one `dependiente` account
 
 ## Conditional Requirements
 

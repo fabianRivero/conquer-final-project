@@ -39,7 +39,7 @@ from tienda import services
 from tienda.api import gates
 from tienda.api import permissions
 from tienda.api.exceptions import DomainValidationError
-from tienda.api.permissions import es_dependiente, es_dueno
+from tienda.api.permissions import es_dependiente, es_dueño
 from tienda.api.serializers import staff
 from tienda.models import (
     CashMovement,
@@ -82,12 +82,12 @@ def _scope(request):
     return permissions.exigir_shop(request)
 
 
-def _es_dueno(request) -> bool:
+def _es_dueño(request) -> bool:
     """Whether the acting user is the OWNER of the session's shop.
 
     The role is the membership's, and the membership names the shop.
     """
-    return permissions.es_dueno(
+    return permissions.es_dueño(
         getattr(request, "user", None), permissions.current_shop(request)
     )
 
@@ -138,7 +138,7 @@ class PosicionView(_ApiViewBase):
         shop = Shop.objects.get(id=shop_id)
         ahora = timezone.now()
 
-        if not _es_dueno(request):
+        if not _es_dueño(request):
             # The dependent's board: three fields, and the customers are
             # never queried.
             return Response(
@@ -166,7 +166,7 @@ class PosicionView(_ApiViewBase):
         clientes = _escalera_de(shop, ahora)
 
         return Response(
-            staff.PosicionDuenoSerializer(
+            staff.PosicionDueñoSerializer(
                 {
                     "caja": caja,
                     "fiado_pendiente": pendiente_total,
@@ -330,9 +330,9 @@ class CierreView(_ApiViewBase):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        if _es_dueno(request):
+        if _es_dueño(request):
             return Response(
-                staff.CierreDuenoSerializer(
+                staff.CierreDueñoSerializer(
                     {
                         "date": cierre.date,
                         "esperado": cierre.esperado,
@@ -417,7 +417,7 @@ class ClienteSuspensionAnularView(_ApiViewBase):
     permission_classes = [permissions.SoloPersonal]
 
     def post(self, request, cliente_id):
-        if not es_dueno(request.user, _scope(request)):
+        if not es_dueño(request.user, _scope(request)):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
         shop_id = _scope(request)
@@ -533,7 +533,7 @@ class CatalogoView(_ApiViewBase):
     The owner's alone (PC-03), and only the `activo` ones (PC-01).
     """
 
-    permission_classes = [permissions.SoloDueno]
+    permission_classes = [permissions.SoloDueño]
 
     def get(self, request):
         shop_id = _scope(request)
@@ -617,7 +617,7 @@ class ClientesView(_ApiViewBase):
 
     def post(self, request):
         # Creating a customer is the owner's: it is the credit policy.
-        if not es_dueno(request.user, _scope(request)):
+        if not es_dueño(request.user, _scope(request)):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
         shop_id = _scope(request)
@@ -697,7 +697,7 @@ class ClienteDetalleView(_ApiViewBase):
     def patch(self, request, cliente_id):
         # The `credit_limit` is the owner's policy: the `dependiente` reads
         # the credit book but does not set the limit.
-        if not es_dueno(request.user, _scope(request)):
+        if not es_dueño(request.user, _scope(request)):
             return Response(status=status.HTTP_403_FORBIDDEN)
 
         shop_id = _scope(request)
@@ -970,7 +970,7 @@ class PagosPropuestosView(_ApiViewBase):
     recomputed and never rounded (ADR-27).
     """
 
-    permission_classes = [permissions.SoloDueno]
+    permission_classes = [permissions.SoloDueño]
 
     def get(self, request):
         shop_id = _scope(request)
@@ -1012,7 +1012,7 @@ class PagoValidarView(_ApiViewBase):
     excess as change (ADR-26).
     """
 
-    permission_classes = [permissions.SoloDueno]
+    permission_classes = [permissions.SoloDueño]
 
     def post(self, request, pago_id):
         shop_id = _scope(request)
@@ -1048,7 +1048,7 @@ class PagoRechazarView(_ApiViewBase):
     book is untouched.
     """
 
-    permission_classes = [permissions.SoloDueno]
+    permission_classes = [permissions.SoloDueño]
 
     def post(self, request, pago_id):
         shop_id = _scope(request)

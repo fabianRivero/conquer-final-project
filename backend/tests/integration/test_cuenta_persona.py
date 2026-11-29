@@ -101,7 +101,7 @@ def test_el_registro_rechaza_un_usuario_repetido(api, db):
     assert User.objects.filter(username="ana").count() == 1
 
 
-def test_el_registro_exige_una_contrasena_de_mas_de_cinco_caracteres(api, db):
+def test_el_registro_exige_una_contraseña_de_mas_de_cinco_caracteres(api, db):
     """A password of five characters or fewer is refused.
 
     The minimum is the owner's decision: more than five characters.
@@ -113,7 +113,7 @@ def test_el_registro_exige_una_contrasena_de_mas_de_cinco_caracteres(api, db):
             format="json",
         )
         assert respuesta.status_code == 422, corta
-        assert respuesta.json()["codigo_error"] == "contrasena_corta"
+        assert respuesta.json()["codigo_error"] == "contraseña_corta"
 
 
 def test_el_registro_no_acepta_un_usuario_vacio(api, db):
@@ -133,7 +133,7 @@ def test_el_registro_no_acepta_un_usuario_vacio(api, db):
 # ---------------------------------------------------------------------------
 
 
-def test_una_persona_entra_con_su_usuario_y_contrasena(api, db):
+def test_una_persona_entra_con_su_usuario_y_contraseña(api, db):
     """She signs in with her own credentials, and gets a session."""
     User.objects.create_user(username="ana", password="secreta123")
 
@@ -149,7 +149,7 @@ def test_una_persona_entra_con_su_usuario_y_contrasena(api, db):
     assert api.session.get("_auth_user_id")
 
 
-def test_el_login_refusa_una_contrasena_incorrecta(api, db):
+def test_el_login_refusa_una_contraseña_incorrecta(api, db):
     """A wrong password is refused, and it says nothing about which part
     was wrong: a message that says "no such user" is an oracle."""
     User.objects.create_user(username="ana", password="secreta123")
@@ -318,7 +318,7 @@ def test_la_sesion_de_tienda_no_alcanza_una_ruta_de_cliente(api, db):
     **The client's credential is GONE**, so the client's routes are the
     PERSON's now: `cuenta/cargos/`.
     """
-    usuario = User.objects.create_user(username="dueno", password="secreta123")
+    usuario = User.objects.create_user(username="dueño", password="secreta123")
     api.force_authenticate(usuario)
 
     respuesta = api.get(reverse("api:cuenta_cargos"))

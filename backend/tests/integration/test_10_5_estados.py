@@ -51,7 +51,7 @@ from tienda.models import (
 
 @pytest.fixture
 def owner(db):
-    return User.objects.create_user(username="dueno", password="x")
+    return User.objects.create_user(username="dueño", password="x")
 
 
 @pytest.fixture
@@ -193,7 +193,7 @@ def test_a_charge_that_was_paid_in_full_is_pagado(
     pago = LedgerEntry.objects.create(
         shop=cargo.shop,
         customer=cargo.customer,
-        user=User.objects.get(username="dueno"),
+        user=User.objects.get(username="dueño"),
         kind="pago",
         amount=Decimal("8.00"),
         occurred_at=timezone_now(),
@@ -221,7 +221,7 @@ def test_a_charge_that_was_partly_paid_is_parcial(
     pago = LedgerEntry.objects.create(
         shop=cargo.shop,
         customer=cargo.customer,
-        user=User.objects.get(username="dueno"),
+        user=User.objects.get(username="dueño"),
         kind="pago",
         amount=Decimal("3.00"),
         occurred_at=timezone_now(),

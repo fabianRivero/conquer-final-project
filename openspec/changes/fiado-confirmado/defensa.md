@@ -13,7 +13,7 @@
 > un deploy con un 403 en el `dependiente` es **el seed a medias**, no un defecto.
 
 **URL:** <https://fiado-confirmado.onrender.com>
-**Cuentas:** `dueno@tienda.test`, `dependiente@tienda.test` y `ana` — contraseña
+**Cuentas:** `dueño@tienda.test`, `dependiente@tienda.test` y `ana` — contraseña
 `tienda-demo-2026` para las tres.
 
 **Lo que tiene el demo sembrado:** una tienda, treinta productos, **Ana** como clienta
@@ -48,7 +48,7 @@ reciente** — más una propuesta pendiente de 2,40 € y otra rechazada de 4,30
 **Qué demuestra:** el importe de un `cargo` es **exactamente** la suma de sus líneas
 (`IC-02`), y el `precio_unitario` es una **instantánea** (`IC-08`, `CC-06`).
 
-1. Entra como **`dueno@tienda.test`** → `/app/posicion` → **Tablero**.
+1. Entra como **`dueño@tienda.test`** → `/app/posicion` → **Tablero**.
 2. En **«La ecuacion»**, di la de Ana: **30,00 €** de fiado pendiente, y una
    `posicion_real` de 180,00 € con 150,00 € en la caja.
 3. Ahora entra como **`ana`** → `https://fiado-confirmado.onrender.com/app/cuenta` →
@@ -93,7 +93,7 @@ dueño le responde **403 total, sin datos** (`CAC-02`, `§7.1`).
 **Qué demuestra:** el cargo —con su `Confirmacion` y sus líneas— **se escribe en una
 sola transacción**, y solo cuando ella acepta (`CC-01`, `IC-03`).
 
-1. Entra como **`dueno@tienda.test`** → **Tablero** → **«Preparar una propuesta»**:
+1. Entra como **`dueño@tienda.test`** → **Tablero** → **«Preparar una propuesta»**:
    - **Cliente** → *Ana*
    - **Producto** → *Café molido* (3,20) · **Cantidad** → `1`
    - **Producto** → *Vino* (4,50) · **Cantidad** → `1`
@@ -118,7 +118,7 @@ la deuda que salda**: el exceso es cambio y **no entra en el libro** (`PA-02`,
 
 1. En la cuenta de **Ana** → **«Tus cargos»** → **«Proponer un pago»** → importe
    **20,00** → tienda **Tienda de demostración** → **Proponer**.
-2. Como **`dueno@tienda.test`**, en el **Tablero**, la sección de **pagos propuestos**:
+2. Como **`dueño@tienda.test`**, en el **Tablero**, la sección de **pagos propuestos**:
    **Validar**.
 3. Vuelve a la cuenta de **Ana** → **«Tus cargos»**:
    - **8,00 €** → **Pagado: 8,00 €. Te queda: 0,00 €.**

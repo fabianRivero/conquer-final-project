@@ -36,19 +36,19 @@ def negocio(db):
     """The business, its owner and its shop."""
     from tienda.models import PerfilTienda, Shop
 
-    dueno = User.objects.create_user(username="dueno", password="secreta123")
+    dueño = User.objects.create_user(username="dueño", password="secreta123")
     tienda = Shop.objects.create(name="Tienda de prueba", opening_cash=Decimal("150.00"))
     perfil = PerfilTienda.objects.create(
-        user=dueno, nombre=tienda.name, direccion="", nif="", shop=tienda
+        user=dueño, nombre=tienda.name, direccion="", nif="", shop=tienda
     )
     return perfil
 
 
 @pytest.fixture
-def dueno(negocio):
+def dueño(negocio):
     from tests.conftest import membresia
 
-    membresia(negocio, negocio.user, "dueno")
+    membresia(negocio, negocio.user, "dueño")
     return negocio.user
 
 
@@ -73,12 +73,12 @@ def vinculo(db, negocio, cliente):
 
 
 @pytest.fixture
-def api_dueno(dueno, negocio):
+def api_dueño(dueño, negocio):
     """A client whose session names the shop, and who is the owner."""
     from django.contrib.sessions.backends.db import SessionStore
 
     cliente = APIClient()
-    cliente.force_authenticate(dueno)
+    cliente.force_authenticate(dueño)
     sesion = SessionStore()
     sesion["shop_id"] = negocio.shop.id
     sesion.save()
@@ -127,13 +127,13 @@ def cliente_user(cliente):
 # ---------------------------------------------------------------------------
 
 
-def test_la_tienda_pregunta_y_el_vinculo_queda_pendiente(api_dueno, cliente):
+def test_la_tienda_pregunta_y_el_vinculo_queda_pendiente(api_dueño, cliente):
     """The shop asks, and the link waits for HER.
 
     **The shop cannot accept it for her**: it does not have her
     credentials, and it must not decide for her.
     """
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:tienda_vinculos"),
         {"alias": "Ana", "credit_limit": "100.00"},
         format="json",
@@ -145,9 +145,9 @@ def test_la_tienda_pregunta_y_el_vinculo_queda_pendiente(api_dueno, cliente):
     assert vinculo.credit_limit == Decimal("100.00")
 
 
-def test_el_dueno_ve_los_vinculos_de_su_tienda(api_dueno, vinculo):
+def test_el_dueño_ve_los_vinculos_de_su_tienda(api_dueño, vinculo):
     """The owner sees the links of their shop."""
-    respuesta = api_dueno.get(reverse("api:tienda_vinculos"))
+    respuesta = api_dueño.get(reverse("api:tienda_vinculos"))
 
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
@@ -156,14 +156,14 @@ def test_el_dueno_ve_los_vinculos_de_su_tienda(api_dueno, vinculo):
     assert cuerpo[0]["alias"] == "Ana"
 
 
-def test_el_dueno_no_puede_aceptar_el_vinculo(api_dueno, vinculo):
+def test_el_dueño_no_puede_aceptar_el_vinculo(api_dueño, vinculo):
     """The shop does not answer for her.
 
     **There is no route for it**: the acceptance is the CLIENT's, from
     her account. The owner asking is one thing; the owner deciding is
     another.
     """
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:tienda_vinculos"),
         {"alias": "Ana", "credit_limit": "100.00"},
         format="json",
@@ -269,14 +269,14 @@ def test_la_cliente_no_ve_los_vinculos_de_otra_tienda(api_cliente, vinculo, db):
 # ---------------------------------------------------------------------------
 
 
-def test_el_dueno_elimina_sin_preguntar(api_dueno, vinculo):
+def test_el_dueño_elimina_sin_preguntar(api_dueño, vinculo):
     """The owner removes the client - and **does not ask**.
 
     **The removal is the owner's alone**: the client does not consent to
     being removed, and the shop does not need her to. Her debts and her
     history stay - the book is append-only.
     """
-    respuesta = api_dueno.delete(
+    respuesta = api_dueño.delete(
         reverse("api:tienda_vinculo_eliminar", args=[vinculo.cliente_id])
     )
 
@@ -288,7 +288,7 @@ def test_el_dueno_elimina_sin_preguntar(api_dueno, vinculo):
     assert Customer.objects.filter(id=vinculo.cliente_id).exists()
 
 
-def test_el_dueno_re_integra_y_la_cliente_vuelve_a_decidir(api_dueno, vinculo):
+def test_el_dueño_re_integra_y_la_cliente_vuelve_a_decidir(api_dueño, vinculo):
     """The owner re-adds the client, and **the client decides again**.
 
     **The re-integration creates a PENDING link**: the consent does not
@@ -296,7 +296,7 @@ def test_el_dueno_re_integra_y_la_cliente_vuelve_a_decidir(api_dueno, vinculo):
     """
     Vinculo.objects.filter(id=vinculo.id).update(estado="eliminado")
 
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:tienda_vinculos"),
         {"alias": vinculo.cliente.alias},
         format="json",
@@ -308,7 +308,7 @@ def test_el_dueno_re_integra_y_la_cliente_vuelve_a_decidir(api_dueno, vinculo):
     assert vinculo.aceptado_at is None
 
 
-def test_el_cliente_no_alcanza_las_rutas_del_dueno(api_cliente, vinculo):
+def test_el_cliente_no_alcanza_las_rutas_del_dueño(api_cliente, vinculo):
     """The client's session does not reach the owner's routes.
 
     **The boundary.** The person's session carries no `shop_id`, and the

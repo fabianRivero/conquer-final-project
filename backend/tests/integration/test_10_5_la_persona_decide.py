@@ -58,8 +58,8 @@ from tienda.models import (
 
 
 @pytest.fixture
-def dueno(db):
-    return User.objects.create_user(username="dueno", password="x")
+def dueño(db):
+    return User.objects.create_user(username="dueño", password="x")
 
 
 @pytest.fixture
@@ -70,10 +70,10 @@ def tienda(db):
 
 
 @pytest.fixture
-def cliente(tienda, dueno):
+def cliente(tienda, dueño):
     """The person, her account, and the LINK that says she is trusted."""
 
-    _usuario, fila = crear_persona("ana", alias="Ana", dueno=dueno)
+    _usuario, fila = crear_persona("ana", alias="Ana", dueño=dueño)
     Vinculo.objects.create(
         tienda=tienda,
         cliente=fila,
@@ -116,12 +116,12 @@ def api_persona(persona):
 
 
 @pytest.fixture
-def api_dueno(dueno, tienda):
+def api_dueño(dueño, tienda):
     """The owner's client, with the shop in its session."""
     from django.contrib.sessions.backends.db import SessionStore
 
     api = APIClient()
-    api.force_authenticate(dueno)
+    api.force_authenticate(dueño)
     sesion = SessionStore()
     sesion["shop_id"] = tienda.id
     sesion.save()
@@ -130,12 +130,12 @@ def api_dueno(dueno, tienda):
 
 
 @pytest.fixture
-def propuesta(tienda, cliente, dueno, producto):
+def propuesta(tienda, cliente, dueño, producto):
     """A prepared fiado, waiting for her answer."""
     fila = FiadoPropuesto.objects.create(
         shop=tienda,
         customer=cliente,
-        user=dueno,
+        user=dueño,
         estado="pendiente",
         total=Decimal("8.00"),
         created_at=timezone.now(),
@@ -289,7 +289,7 @@ def test_the_reason_may_be_empty(
 
 
 def test_she_cannot_reject_a_fiado_that_is_not_hers(
-    api_persona, persona, tienda, dueno, producto
+    api_persona, persona, tienda, dueño, producto
 ):
     """**The fiado of another person is NOT FOUND.**
 
@@ -301,7 +301,7 @@ def test_she_cannot_reject_a_fiado_that_is_not_hers(
     ajena = FiadoPropuesto.objects.create(
         shop=tienda,
         customer=otra,
-        user=dueno,
+        user=dueño,
         estado="pendiente",
         total=Decimal("3.00"),
         created_at=timezone.now(),
@@ -324,7 +324,7 @@ def test_she_cannot_reject_a_fiado_that_is_not_hers(
 
 
 def test_the_shop_cannot_accept_the_fiado_for_her(
-    api_dueno, dueno, tienda, propuesta
+    api_dueño, dueño, tienda, propuesta
 ):
     """**The answer is hers.** The owner's route refuses.
 
@@ -340,9 +340,9 @@ def test_the_shop_cannot_accept_the_fiado_for_her(
     sesion = SessionStore()
     sesion["shop_id"] = tienda.id
     sesion.save()
-    api_dueno.cookies["sessionid"] = sesion.session_key
+    api_dueño.cookies["sessionid"] = sesion.session_key
 
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:cuenta_fiado_aceptar"),
         {"fiado_id": propuesta.id},
         format="json",

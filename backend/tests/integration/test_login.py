@@ -64,11 +64,11 @@ def otra_tienda(db, negocio):
 
 
 @pytest.fixture
-def dueno(db, tienda, negocio):
+def dueño(db, tienda, negocio):
     user = negocio.user
     user.set_password("secreto-123")
     user.save()
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
     return user
 
 
@@ -85,7 +85,7 @@ def dependiente(db, tienda, negocio):
 # ---------------------------------------------------------------------------
 
 
-def test_el_login_escribe_el_shop_id_en_la_sesion(dueno, tienda):
+def test_el_login_escribe_el_shop_id_en_la_sesion(dueño, tienda):
     """The staff scope is the `shop_id` written at login.
 
     It is the ONE source of the staff scope: `current_shop(request)`
@@ -96,7 +96,7 @@ def test_el_login_escribe_el_shop_id_en_la_sesion(dueno, tienda):
     cliente = Client()
     respuesta = cliente.post(
         reverse("login"),
-        {"username": "dueno", "password": "secreto-123"},
+        {"username": "dueño", "password": "secreto-123"},
     )
 
     assert respuesta.status_code in (302, 303)
@@ -105,8 +105,8 @@ def test_el_login_escribe_el_shop_id_en_la_sesion(dueno, tienda):
     assert sesion["shop_id"] == tienda.id
 
 
-def test_el_login_acepta_las_credenciales_del_dueno_y_del_dependiente(
-    dueno, dependiente, tienda
+def test_el_login_acepta_las_credenciales_del_dueño_y_del_dependiente(
+    dueño, dependiente, tienda
 ):
     """Both shop roles can sign in.
 
@@ -115,7 +115,7 @@ def test_el_login_acepta_las_credenciales_del_dueno_y_del_dependiente(
     """
     from django.contrib.sessions.backends.db import SessionStore
 
-    for usuario in (dueno, dependiente):
+    for usuario in (dueño, dependiente):
         cliente = Client()
         respuesta = cliente.post(
             reverse("login"),
@@ -127,7 +127,7 @@ def test_el_login_acepta_las_credenciales_del_dueno_y_del_dependiente(
         assert sesion["shop_id"] == tienda.id
 
 
-def test_el_login_refusa_una_contrasena_incorrecta(dueno, tienda):
+def test_el_login_refusa_una_contraseña_incorrecta(dueño, tienda):
     """A refused login writes NO session.
 
     The refusal re-renders the form with 401 - not a redirect, because a
@@ -139,7 +139,7 @@ def test_el_login_refusa_una_contrasena_incorrecta(dueno, tienda):
     cliente = Client()
     respuesta = cliente.post(
         reverse("login"),
-        {"username": "dueno", "password": "no-es-la-contrasena"},
+        {"username": "dueño", "password": "no-es-la-contraseña"},
     )
 
     assert respuesta.status_code == 401
@@ -149,19 +149,19 @@ def test_el_login_refusa_una_contrasena_incorrecta(dueno, tienda):
         assert sesion.get("shop_id") is None
 
 
-def test_el_login_nombra_una_sola_tienda(dueno, tienda, otra_tienda):
+def test_el_login_nombra_una_sola_tienda(dueño, tienda, otra_tienda):
     """A session names exactly ONE shop, even when the user has several.
 
     The user belongs to two shops; the session names one of them.
     """
     from django.contrib.sessions.backends.db import SessionStore
 
-    dueno.shops.add(otra_tienda)
+    dueño.shops.add(otra_tienda)
 
     cliente = Client()
     cliente.post(
         reverse("login"),
-        {"username": "dueno", "password": "secreto-123"},
+        {"username": "dueño", "password": "secreto-123"},
     )
 
     sesion = SessionStore(session_key=cliente.cookies["sessionid"].value)
@@ -169,7 +169,7 @@ def test_el_login_nombra_una_sola_tienda(dueno, tienda, otra_tienda):
     assert shop_id in (tienda.id, otra_tienda.id)
 
 
-def test_el_login_exige_el_token_csrf(dueno):
+def test_el_login_exige_el_token_csrf(dueño):
     """The login is a session-writing POST, so it needs the CSRF token.
 
     Without it, a third-party page could sign a member of staff in and
@@ -179,7 +179,7 @@ def test_el_login_exige_el_token_csrf(dueno):
 
     respuesta = cliente.post(
         reverse("login"),
-        {"username": "dueno", "password": "secreto-123"},
+        {"username": "dueño", "password": "secreto-123"},
     )
 
     assert respuesta.status_code == 403
@@ -211,7 +211,7 @@ def test_el_login_rechaza_a_un_usuario_sin_tienda(db, negocio):
 # ---------------------------------------------------------------------------
 
 
-def test_la_superficie_del_personal_redirige_al_login_sin_sesion(dueno):
+def test_la_superficie_del_personal_redirige_al_login_sin_sesion(dueño):
     """`/app/posicion/` answers 302 to login when there is no session.
 
     The design's route table says exactly this: "200 HTML + mount + CSRF
@@ -270,7 +270,7 @@ def test_la_superficie_del_cliente_no_lleva_el_csrf_del_personal(credencial_plac
     assert b"csrfmiddlewaretoken" not in cuerpo
 
 
-def test_la_pagina_de_login_lleva_el_csrf(dueno):
+def test_la_pagina_de_login_lleva_el_csrf(dueño):
     """The login page carries the CSRF token, so the form can post it.
 
     The token is the ONLY place the client page does not carry it - and
@@ -284,7 +284,7 @@ def test_la_pagina_de_login_lleva_el_csrf(dueno):
     assert b"csrfmiddlewaretoken" in _cuerpo(respuesta)
 
 
-def test_el_spa_sirve_las_tres_rutas(dueno, negocio):
+def test_el_spa_sirve_las_tres_rutas(dueño, negocio):
     """The three routes of design 11 are served by the SPA.
 
     `/app/posicion/`, `/app/propuesta/{id}/` and `/app/cliente/`.

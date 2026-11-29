@@ -47,7 +47,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def owner(db, negocio):
     user = negocio.user
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
     return user
 
 
@@ -138,7 +138,7 @@ def test_la_lista_de_pagos_propuestos_solo_los_pendientes(api, tienda, owner):
     assert resuelto.id not in [pago["id"] for pago in cuerpo]
 
 
-def test_la_lista_de_pagos_propuestos_es_del_dueno(api, tienda, negocio):
+def test_la_lista_de_pagos_propuestos_es_del_dueño(api, tienda, negocio):
     """The `dependiente` does not reach the proposed payments.
 
     The credit book is the owner's alone.

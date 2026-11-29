@@ -50,8 +50,8 @@ from tienda.models import (
 
 
 @pytest.fixture
-def dueno(db):
-    return User.objects.create_user(username="dueno", password="x")
+def dueño(db):
+    return User.objects.create_user(username="dueño", password="x")
 
 
 @pytest.fixture
@@ -69,10 +69,10 @@ def otra_tienda(db):
 
 
 @pytest.fixture
-def cliente(tienda, otra_tienda, dueno):
+def cliente(tienda, otra_tienda, dueño):
     """A person trusted in TWO shops, with a DIFFERENT limit in each."""
 
-    _usuario, fila = crear_persona("ana", alias="Ana", dueno=dueno)
+    _usuario, fila = crear_persona("ana", alias="Ana", dueño=dueño)
     Vinculo.objects.create(
         tienda=tienda,
         cliente=fila,
@@ -118,12 +118,12 @@ def producto(tienda):
     )
 
 
-def _cargo(tienda, cliente, dueno, producto, *, importe="8.00", dias=0):
+def _cargo(tienda, cliente, dueño, producto, *, importe="8.00", dias=0):
     momento = timezone.now() - timezone.timedelta(days=dias)
     cargo = LedgerEntry.objects.create(
         shop=tienda,
         customer=cliente,
-        user=dueno,
+        user=dueño,
         kind="cargo",
         amount=Decimal(importe),
         occurred_at=momento,
@@ -140,7 +140,7 @@ def _cargo(tienda, cliente, dueno, producto, *, importe="8.00", dias=0):
         estado="confirmado",
         confirmado_en=momento,
         origen="tienda",
-        confirmado_por=dueno,
+        confirmado_por=dueño,
     )
     return cargo
 
@@ -151,7 +151,7 @@ def _cargo(tienda, cliente, dueno, producto, *, importe="8.00", dias=0):
 
 
 def test_the_account_carries_the_amount_of_each_shop(
-    api_persona, persona, cliente, tienda, otra_tienda, dueno
+    api_persona, persona, cliente, tienda, otra_tienda, dueño
 ):
     """**The amounts are PER SHOP.** One account that mixed them would be
     lying about both.
@@ -162,8 +162,8 @@ def test_the_account_carries_the_amount_of_each_shop(
     otro = Producto.objects.create(
         shop=otra_tienda, nombre="Leche", precio=Decimal("1.00"), unidad="unidad"
     )
-    _cargo(tienda, cliente, dueno, producto, importe="30.00")
-    _cargo(otra_tienda, cliente, dueno, otro, importe="20.00")
+    _cargo(tienda, cliente, dueño, producto, importe="30.00")
+    _cargo(otra_tienda, cliente, dueño, otro, importe="20.00")
 
     respuesta = api_persona.get(reverse("api:cuenta_vinculos"))
 
@@ -174,7 +174,7 @@ def test_the_account_carries_the_amount_of_each_shop(
 
 
 def test_the_account_carries_the_antiguedad_of_each_shop(
-    api_persona, persona, cliente, tienda, otra_tienda, dueno
+    api_persona, persona, cliente, tienda, otra_tienda, dueño
 ):
     """**The ageing is per shop too.**
 
@@ -187,8 +187,8 @@ def test_the_account_carries_the_antiguedad_of_each_shop(
     otro = Producto.objects.create(
         shop=otra_tienda, nombre="Leche", precio=Decimal("1.00"), unidad="unidad"
     )
-    _cargo(tienda, cliente, dueno, producto, importe="30.00", dias=100)
-    _cargo(otra_tienda, cliente, dueno, otro, importe="20.00", dias=5)
+    _cargo(tienda, cliente, dueño, producto, importe="30.00", dias=100)
+    _cargo(otra_tienda, cliente, dueño, otro, importe="20.00", dias=5)
 
     respuesta = api_persona.get(reverse("api:cuenta_vinculos"))
 
@@ -214,7 +214,7 @@ def test_the_account_carries_the_limit_of_each_shop(
 
 
 def test_the_account_carries_the_fiados_with_their_state(
-    api_persona, persona, cliente, tienda, dueno, producto
+    api_persona, persona, cliente, tienda, dueño, producto
 ):
     """**Her fiados, with their state**: `pendiente`, `aceptado` and
     `rechazado`.
@@ -226,7 +226,7 @@ def test_the_account_carries_the_fiados_with_their_state(
     pendiente = FiadoPropuesto.objects.create(
         shop=tienda,
         customer=cliente,
-        user=dueno,
+        user=dueño,
         estado="pendiente",
         total=Decimal("5.00"),
         created_at=timezone.now(),
@@ -242,7 +242,7 @@ def test_the_account_carries_the_fiados_with_their_state(
     rechazado = FiadoPropuesto.objects.create(
         shop=tienda,
         customer=cliente,
-        user=dueno,
+        user=dueño,
         estado="rechazado",
         total=Decimal("7.00"),
         created_at=timezone.now(),
@@ -263,7 +263,7 @@ def test_the_account_carries_the_fiados_with_their_state(
 
 
 def test_a_pending_fiado_carries_its_lines_and_its_total(
-    api_persona, persona, cliente, tienda, dueno, producto
+    api_persona, persona, cliente, tienda, dueño, producto
 ):
     """**A figure she cannot see broken down is not a figure she
     confirmed.** The lines are there before she answers.
@@ -271,7 +271,7 @@ def test_a_pending_fiado_carries_its_lines_and_its_total(
     pendiente = FiadoPropuesto.objects.create(
         shop=tienda,
         customer=cliente,
-        user=dueno,
+        user=dueño,
         estado="pendiente",
         total=Decimal("5.00"),
         created_at=timezone.now(),
@@ -295,7 +295,7 @@ def test_a_pending_fiado_carries_its_lines_and_its_total(
 
 
 def test_the_charges_carry_their_state_including_the_partial_one(
-    api_persona, persona, cliente, tienda, dueno, producto
+    api_persona, persona, cliente, tienda, dueño, producto
 ):
     """**The state of a charge is a word**, and `parcial` is one of them.
 
@@ -303,12 +303,12 @@ def test_the_charges_carry_their_state_including_the_partial_one(
     `ImputacionPago` rows, and a stored balance would break the
     append-only guarantee of the book.
     """
-    cargo = _cargo(tienda, cliente, dueno, producto, importe="8.00")
+    cargo = _cargo(tienda, cliente, dueño, producto, importe="8.00")
 
     pago = LedgerEntry.objects.create(
         shop=tienda,
         customer=cliente,
-        user=dueno,
+        user=dueño,
         kind="pago",
         amount=Decimal("3.00"),
         occurred_at=timezone.now(),
@@ -326,15 +326,15 @@ def test_the_charges_carry_their_state_including_the_partial_one(
 
 
 def test_a_charge_that_was_paid_in_full_is_pagado(
-    api_persona, persona, cliente, tienda, dueno, producto
+    api_persona, persona, cliente, tienda, dueño, producto
 ):
     """The charge that was paid is `pagado`."""
-    cargo = _cargo(tienda, cliente, dueno, producto, importe="8.00")
+    cargo = _cargo(tienda, cliente, dueño, producto, importe="8.00")
 
     pago = LedgerEntry.objects.create(
         shop=tienda,
         customer=cliente,
-        user=dueno,
+        user=dueño,
         kind="pago",
         amount=Decimal("8.00"),
         occurred_at=timezone.now(),
@@ -356,7 +356,7 @@ def test_a_charge_that_was_paid_in_full_is_pagado(
 
 
 def test_a_confirmed_charge_shows_its_itemisation(
-    api_persona, persona, cliente, tienda, dueno, producto
+    api_persona, persona, cliente, tienda, dueño, producto
 ):
     """CC-06: a confirmed charge shows its FULL itemisation.
 
@@ -374,7 +374,7 @@ def test_a_confirmed_charge_shows_its_itemisation(
     cargo = LedgerEntry.objects.create(
         shop=tienda,
         customer=cliente,
-        user=dueno,
+        user=dueño,
         kind="cargo",
         amount=Decimal("3.00"),
         occurred_at=momento,
@@ -401,7 +401,7 @@ def test_a_confirmed_charge_shows_its_itemisation(
         estado="confirmado",
         confirmado_en=momento,
         origen="tienda",
-        confirmado_por=dueno,
+        confirmado_por=dueño,
     )
 
     respuesta = api_persona.get(reverse("api:cuenta_cargos"))
@@ -429,7 +429,7 @@ def test_a_confirmed_charge_shows_its_itemisation(
 
 
 def test_a_pending_link_still_shows_only_the_shop_and_the_buttons(
-    api_persona, persona, cliente, tienda, dueno
+    api_persona, persona, cliente, tienda, dueño
 ):
     """**The rule of the 10.3 does not move.**
 

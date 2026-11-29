@@ -60,7 +60,7 @@ pytestmark = pytest.mark.integration
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(username="dueno", password="x")
+    return User.objects.create_user(username="dueño", password="x")
 
 
 @pytest.fixture

@@ -20,7 +20,7 @@ Los criterios se expresan en forma **Dado / Cuando / Entonces** y son la base de
 - **F1-AC2.** **Dado** la misma cuenta,
   **cuando** solicita `GET /api/v1/posicion/`,
   **entonces** la respuesta es 200, `clientes` llega como lista vacía y **ninguna ruta del JSON** (incluidos metadatos de paginación, agregados del cierre y la serie de caja) contiene un alias, un identificador de cliente o un nombre.
-- **F1-AC3.** **Dado** la cuenta sembrada `dueno@tienda.test` (grupo `dueno`),
+- **F1-AC3.** **Dado** la cuenta sembrada `dueño@tienda.test` (grupo `dueño`),
   **cuando** solicita `GET /api/v1/clientes/`,
   **entonces** la respuesta es 200 y devuelve la lista de clientes sembrados.
 - **F1-AC4.** **Dado** un usuario no autenticado,
@@ -114,7 +114,7 @@ Los criterios se expresan en forma **Dado / Cuando / Entonces** y son la base de
 
 **Aplicación en servidor (obligatoria, no solo ocultación en la interfaz):**
 
-- Grupos de Django `dueno` y `dependiente`.
+- Grupos de Django `dueño` y `dependiente`.
 - Mixins de permiso por vista en **cada** URL y en **cada** vista DRF.
 - *Querysets* acotados por **`Shop` y por rol**: los endpoints del libro de clientes filtran por tienda y **deniegan** el rol `dependiente` en el servidor, con independencia de la interfaz. **No existe** una FK de propietario en ninguna entidad: el ámbito es la tienda.
 - El payload de `dependiente` en `GET /api/v1/posicion/` devuelve `clientes: []` y **no contiene alias en ninguna ruta del JSON**, ni siquiera anidados en agregados.
@@ -132,7 +132,7 @@ Los criterios se expresan en forma **Dado / Cuando / Entonces** y son la base de
 | `LedgerEntry` | `id`, `FK shop`, `FK customer`, `kind` (`cargo`/`pago`/`nota_credito`), `amount`, `description`, `occurred_at`, `FK author`, `created_at` | N—1 `Customer`, N—1 `User`. **Append-only**: sin `UPDATE` ni `DELETE` en la capa de servicio. `amount > 0`. `occurred_at` **lo fija el servidor** (`now()`): la API no lo admite y una petición que lo envíe se rechaza con 422 (`campo_no_admitido`). |
 | `CashMovement` | `id`, `FK shop`, `kind` (`entrada`/`salida`), `concept`, `amount`, `occurred_at`, `FK author`, `created_at` | N—1 `User`. `amount > 0`. `occurred_at ≤ now`. |
 | `DayClose` | `id`, `FK shop`, `date` (única por tienda), `expected_cash`, `counted_cash`, `variance`, `FK closed_by`, `closed_at` | N—1 `User`. `date` única por tienda. `variance` calculada, no introducida a mano. |
-| `User` | usuario de Django con grupo `dueno` o `dependiente` | N—1 en `LedgerEntry`, `CashMovement` y `DayClose` (autor registrado en cada escritura). |
+| `User` | usuario de Django con grupo `dueño` o `dependiente` | N—1 en `LedgerEntry`, `CashMovement` y `DayClose` (autor registrado en cada escritura). |
 
 **Sin columna de saldo.** El saldo pendiente, los tramos de antigüedad, el estado de suspensión y la posición real se **derivan** de los asientos, de modo que cualquier fecha pasada se puede recalcular y el número no puede desincronizarse.
 

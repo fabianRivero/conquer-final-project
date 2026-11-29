@@ -72,7 +72,7 @@ def test_the_vocabulary_has_the_codes_of_the_design():
         # WHICH part was wrong: "no such user" is an oracle.
         "usuario_duplicado",
         "usuario_requerido",
-        "contrasena_corta",
+        "contraseña_corta",
         "credenciales_invalidas",
         "perfil_ya_existe",
         "nombre_requerido",
@@ -240,7 +240,7 @@ def test_an_unexpected_error_falls_through_to_drf():
 
 @pytest.fixture
 def owner(db):
-    return User.objects.create_user(username="dueno", password="x")
+    return User.objects.create_user(username="dueño", password="x")
 
 
 @pytest.fixture
@@ -249,8 +249,8 @@ def helper(db):
 
 
 def test_the_two_roles_are_the_ones_of_the_design():
-    """The shop roles are `dueno` and `dependiente`."""
-    assert permissions.GRUPO_DUENO == "dueno"
+    """The shop roles are `dueño` and `dependiente`."""
+    assert permissions.GRUPO_DUEÑO == "dueño"
     assert permissions.GRUPO_DEPENDIENTE == "dependiente"
 
 
@@ -258,7 +258,7 @@ def test_a_user_with_no_group_is_neither_role(db):
     """A user outside both groups is not staff."""
     user = User.objects.create_user(username="nadie", password="x")
 
-    assert permissions.es_dueno(user) is False
+    assert permissions.es_dueño(user) is False
     assert permissions.es_dependiente(user) is False
 
 
@@ -266,7 +266,7 @@ def test_an_anonymous_principal_is_neither_role():
     """An anonymous request is not staff."""
     from django.contrib.auth.models import AnonymousUser
 
-    assert permissions.es_dueno(AnonymousUser()) is False
+    assert permissions.es_dueño(AnonymousUser()) is False
     assert permissions.es_dependiente(AnonymousUser()) is False
 
 
@@ -284,10 +284,10 @@ def test_role_required_refuses_a_user_outside_the_named_roles(db, negocio):
     from django.contrib.sessions.backends.db import SessionStore
 
     class _Personal(permissions.RoleRequired):
-        roles = ("dueno", "dependiente")
+        roles = ("dueño", "dependiente")
 
     user = User.objects.create_user(username="nadie", password="x")
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
 
     factory = APIRequestFactory()
     request = factory.get("/api/v1/clientes/")
@@ -311,16 +311,16 @@ def test_role_required_refuses_a_user_outside_the_named_roles(db, negocio):
 
 
 def test_the_two_shop_roles_are_the_classes_the_views_use(db, negocio):
-    """The views use `SoloPersonal` and `SoloDueno`.
+    """The views use `SoloPersonal` and `SoloDueño`.
 
     `SoloPersonal` admits the two shop roles — the cash, the close and the
-    position are the shop's business. `SoloDueno` admits only the owner:
+    position are the shop's business. `SoloDueño` admits only the owner:
     the credit book is his alone (CAC-02).
     """
     from django.contrib.sessions.backends.db import SessionStore
 
     owner = negocio.user
-    membresia(negocio, owner, "dueno")
+    membresia(negocio, owner, "dueño")
     helper = User.objects.create_user(username="dependiente", password="x")
     membresia(negocio, helper, "dependiente")
 
@@ -333,15 +333,15 @@ def test_the_two_shop_roles_are_the_classes_the_views_use(db, negocio):
     request.user = owner
     request.session = sesion
 
-    assert permissions.SoloDueno().has_permission(request, None) is True
+    assert permissions.SoloDueño().has_permission(request, None) is True
     assert permissions.SoloPersonal().has_permission(request, None) is True
 
     request.user = helper
-    assert permissions.SoloDueno().has_permission(request, None) is False
+    assert permissions.SoloDueño().has_permission(request, None) is False
     assert permissions.SoloPersonal().has_permission(request, None) is True
 
 
-def test_is_dueno_refuses_the_dependiente(db, negocio):
+def test_is_dueño_refuses_the_dependiente(db, negocio):
     """The credit book is the owner's alone (design §7)."""
     from django.contrib.auth.models import Group
 
@@ -352,7 +352,7 @@ def test_is_dueno_refuses_the_dependiente(db, negocio):
     request = factory.get("/api/v1/clientes/")
     request.user = helper
 
-    assert permissions.IsDueno().has_permission(request, None) is False
+    assert permissions.IsDueño().has_permission(request, None) is False
 
 
 

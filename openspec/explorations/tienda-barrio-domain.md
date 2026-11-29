@@ -134,7 +134,7 @@ Five rules, all implemented as **pure functions over a list of entries** (no ORM
 | See the real cash position | ✔ | ✖ |
 | Manage users and roles | ✔ | ✖ |
 
-**Server-side enforcement (exact):** Django groups `dueno` / `dependiente` · per-view permission mixins on every URL and every DRF view · **owner-scoped querysets** (the credit-book endpoints filter to the owner regardless of role) · the `dependiente` payload of `/api/v1/posicion/` returns `clientes: []` and **no aliases anywhere in the JSON** (not even inside counts) · the day-close endpoint returns only `esperado`, `contado`, `desviacion` for the helper. *Domain rationale (this is the defense answer): the notebook stays in the drawer — it is the owner's private commercial ledger, not operational data for the person who serves at the till.*
+**Server-side enforcement (exact):** Django groups `dueño` / `dependiente` · per-view permission mixins on every URL and every DRF view · **owner-scoped querysets** (the credit-book endpoints filter to the owner regardless of role) · the `dependiente` payload of `/api/v1/posicion/` returns `clientes: []` and **no aliases anywhere in the JSON** (not even inside counts) · the day-close endpoint returns only `esperado`, `contado`, `desviacion` for the helper. *Domain rationale (this is the defense answer): the notebook stays in the drawer — it is the owner's private commercial ledger, not operational data for the person who serves at the till.*
 
 ### Main entities (5 + the Django `User`)
 
@@ -150,8 +150,8 @@ Constraints: `LedgerEntry` is immutable (no `UPDATE`/`DELETE` in the service lay
 
 ### Scope — exactly 5 features, each with a grader-tickable acceptance criterion
 
-1. **Cuentas y dos roles.** Signup/login, Django groups `dueno` and `dependiente`; the credit book is owner-only.
-   *AC:* `dependiente@tienda.test` requesting `/api/v1/clientes/` receives **403**, and the JSON of `/api/v1/posicion/` contains **no alias and no customer id**; the seeded `dueno@tienda.test` sees both.
+1. **Cuentas y dos roles.** Signup/login, Django groups `dueño` and `dependiente`; the credit book is owner-only.
+   *AC:* `dependiente@tienda.test` requesting `/api/v1/clientes/` receives **403**, and the JSON of `/api/v1/posicion/` contains **no alias and no customer id**; the seeded `dueño@tienda.test` sees both.
 2. **Libro de clientes y línea de crédito.** The owner creates a customer (alias, optional phone) and sets or changes the credit limit; `credit_limit = null` is an explicit, labelled state ("sin límite").
    *AC:* with a limit of €20, a charge of €25 is **refused server-side** with a validation error naming the limit, and **no `LedgerEntry` row is created**.
 3. **Cargos y pagos (la libreta).** Append-only entries: cargo, pago, nota de crédito, each with date, amount and free-text description ("2 L de leche + pan").
@@ -191,7 +191,7 @@ GET /api/v1/posicion/
 }
 ```
 
-**The 10-second demo at the public URL.** Open the public URL and log in as `dueno@tienda.test` → the board shows `Caja 412.35 + Fiado pendiente 268.90 = Posición real 681.25`. In a second browser window (or a private window) log in again and record a €20 payment from "Marta (Pº 2)", whose ledger holds a €20.00 charge dated 45 days ago and a €10.00 charge dated 10 days ago. Switch back: **FIFO retires the 45-day charge**, her ribbon loses its €20 band, her `antiguedad_max_dias` drops to 10 and her status chip flips `Suspendido` → `Activo` — **within one auto-refresh cycle (20 s) or immediately on reload**. The drawer rises €20.00 and `Posición real` **does not move**: the money changed form, it was never created and never lost. *None of this requires a product tour.*
+**The 10-second demo at the public URL.** Open the public URL and log in as `dueño@tienda.test` → the board shows `Caja 412.35 + Fiado pendiente 268.90 = Posición real 681.25`. In a second browser window (or a private window) log in again and record a €20 payment from "Marta (Pº 2)", whose ledger holds a €20.00 charge dated 45 days ago and a €10.00 charge dated 10 days ago. Switch back: **FIFO retires the 45-day charge**, her ribbon loses its €20 band, her `antiguedad_max_dias` drops to 10 and her status chip flips `Suspendido` → `Activo` — **within one auto-refresh cycle (20 s) or immediately on reload**. The drawer rises €20.00 and `Posición real` **does not move**: the money changed form, it was never created and never lost. *None of this requires a product tour.*
 
 **Why it is not a table dump.** There is no grid anywhere: the customers are a **ranked ladder of risk** whose encoding is a stacked ageing bar with a limit marker and a decision chip; the money is a **hero equation**; the third element is a **two-series chart whose whole purpose is to draw the gap** between what is in the drawer and what is out there; the fourth is a single-card close. Every element answers "what do I do today?", not "show me rows".
 
@@ -514,7 +514,7 @@ Three semi-structured interviews with shop owners (30 min each, 6-question scrip
 - Permission matrix attached (Dueño vs Dependiente × 9 capabilities), every row enforced **server-side** (Django groups + per-view mixins + owner-scoped querysets), and one row is explicitly a 403.
 
 **4. Minimum scope — 5 features (each with its acceptance criterion)**
-1. **Cuentas y dos roles** — signup/login, groups `dueno`/`dependiente`; the credit book is owner-only. *AC: `dependiente@tienda.test` gets 403 on `/api/v1/clientes/` and the `/api/v1/posicion/` payload contains no alias; the seeded owner sees both.*
+1. **Cuentas y dos roles** — signup/login, groups `dueño`/`dependiente`; the credit book is owner-only. *AC: `dependiente@tienda.test` gets 403 on `/api/v1/clientes/` and the `/api/v1/posicion/` payload contains no alias; the seeded owner sees both.*
 2. **Libro de clientes y línea de crédito** — create a customer (alias, optional phone), set/change the limit; "sin límite" is an explicit state. *AC: with a €20 limit a €25 charge is refused server-side and creates no `LedgerEntry` row.*
 3. **Cargos y pagos (la libreta)** — append-only entries (cargo, pago, nota de crédito) with date, amount and free-text description. *AC: the outstanding balance equals the hand-computed fixture, and a €30 payment reduces it by exactly €30 while retiring the oldest charge first.*
 4. **Antigüedad y suspensión automática** — ageing buckets from charge dates; automatic suspension when the oldest unpaid charge is > 30 days or the outstanding exceeds the limit. *AC: a seeded customer with a 45-day-old unpaid charge reports `suspendido` with no human action, and a new charge for them is rejected and creates no entry.*
@@ -540,7 +540,7 @@ Three semi-structured interviews with shop owners (30 min each, 6-question scrip
 - **Out of scope:** point of sale, products, prices and receipts · barcode/scanner · customer portal and online payments · debt collection, interest and reminders · fiscal invoicing and tax · supplier purchasing · multi-branch · file uploads · e-mail/SMS · native mobile · any second infrastructure dependency.
 
 **8. Success criteria**
-- A public HTTPS URL where the seeded `dueno@tienda.test` logs in and sees the board reflect the database, and `dependiente@tienda.test` demonstrably cannot see the credit book.
+- A public HTTPS URL where the seeded `dueño@tienda.test` logs in and sees the board reflect the database, and `dependiente@tienda.test` demonstrably cannot see the credit book.
 - The three acceptance criteria that carry the grade are demonstrable live: a refused charge over the limit, an automatic suspension of a 45-day-old debt, and the €30 payment moving the real position by exactly €30.
 - A README (install, environment variables, tests, public URL, credentials) and a repository with pinned dependency versions and no secrets in history.
 - A memoria covering §3.1–3.8 with the interview annex, ER and architecture diagrams, the personal-data section (§3.6) and the real errors encountered and how they were fixed (§3.8).
@@ -574,7 +574,7 @@ React page at /app/posicion → fetches /api/v1/posicion/ → same origin, no CO
 
 | What | Content |
 | --- | --- |
-| Accounts | `dueno@tienda.test` (Dueño) and `dependiente@tienda.test` (Dependiente) — exactly one per role; password documented in the README |
+| Accounts | `dueño@tienda.test` (Dueño) and `dependiente@tienda.test` (Dependiente) — exactly one per role; password documented in the README |
 | `Shop` | "Despensa La Plaza" — opening cash **€150.00**, currency EUR |
 | `Customer` | 9 customers with plausible **aliases, not real names** ("Marta (Pº 2)", "Hassan", "Carmen — panadería", "Familia Ruiz", "Javi del taller", "Lucía", "Sr. Ramos", "Nuria", "Kiosco 24h"), mixed limits (one `null` = sin límite, one €50, one €20, others €30–€80) and mixed states (one auto-suspended by the rule) |
 | `LedgerEntry` | ~65 entries spread over the last 120 days: cargos with realistic free-text descriptions ("2 L de leche + pan", "caja de refrescos", "gasolina 5 L"), pagos on ~70 % of the customers, one nota de crédito, **one customer with a 45-day-old unpaid cargo** (auto-suspends), one payment exceeding the debt (residual "a favor del cliente"), one customer over the limit |

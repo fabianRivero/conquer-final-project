@@ -61,8 +61,8 @@ CODIGOS_ERROR = {
     # a way to enumerate accounts.
     "usuario_duplicado": "Ese nombre de usuario ya esta en uso.",
     "usuario_requerido": "El nombre de usuario es obligatorio.",
-    "contrasena_corta": "La contrasena debe tener mas de cinco caracteres.",
-    "credenciales_invalidas": "Usuario o contrasena incorrectos.",
+    "contraseña_corta": "La contraseña debe tener mas de cinco caracteres.",
+    "credenciales_invalidas": "Usuario o contraseña incorrectos.",
     "perfil_ya_existe": "Ya tienes un perfil de cliente.",
     "nombre_requerido": "El nombre del negocio es obligatorio.",
     "vinculo_no_pendiente": "Ese vinculo no esta esperando tu respuesta.",

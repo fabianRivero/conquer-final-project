@@ -49,7 +49,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def owner(db, negocio):
     user = negocio.user
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
     return user
 
 

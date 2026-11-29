@@ -101,9 +101,9 @@ export function Personal({ miembros, onAlta, onBaja, error }: PersonalProps) {
           onChange={(e) => setUsername(e.target.value)}
           required
         />
-        <label htmlFor="personal-contrasena">Contrasena</label>
+        <label htmlFor="personal-contraseña">Contraseña</label>
         <input
-          id="personal-contrasena"
+          id="personal-contraseña"
           type="password"
           autoComplete="new-password"
           value={password}
@@ -117,7 +117,7 @@ export function Personal({ miembros, onAlta, onBaja, error }: PersonalProps) {
           onChange={(e) => setRol(e.target.value)}
         >
           <option value="dependiente">Dependiente</option>
-          <option value="dueno">Dueno</option>
+          <option value="dueño">Dueño</option>
         </select>
         <button type="submit">Dar de alta</button>
       </form>

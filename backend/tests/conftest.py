@@ -104,12 +104,12 @@ def negocio(db):
 
     from tienda.models import PerfilTienda, Shop
 
-    dueno = User.objects.create_user(username="dueno", password="secreta123")
+    dueño = User.objects.create_user(username="dueño", password="secreta123")
     tienda = Shop.objects.create(
         name="Tienda de prueba", opening_cash=Decimal("150.00")
     )
     perfil = PerfilTienda.objects.create(
-        user=dueno,
+        user=dueño,
         nombre=tienda.name,
         direccion="",
         nif="",
@@ -122,7 +122,7 @@ def membresia(perfil, user, rol):
     """The membership that gives `user` the role `rol` in `perfil`'s shop.
 
     **The role is the relation's.** The helper exists so that every test
-    that needs a `dueno` or a `dependiente` says the SAME thing - and so
+    that needs a `dueño` or a `dependiente` says the SAME thing - and so
     that no test can accidentally fall back to the old global group.
     """
     from tienda.models import MiembroDeTienda

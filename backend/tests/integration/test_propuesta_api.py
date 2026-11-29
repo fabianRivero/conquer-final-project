@@ -78,7 +78,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def owner(db, negocio):
     user = negocio.user
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
     return user
 
 
@@ -584,7 +584,7 @@ def test_the_screen_of_another_shop_answers_404(api, customer, producto, otra_ti
     )
     otra.shop = otra_tienda
     otra.save()
-    membresia(otra, api.handler._force_user, "dueno")
+    membresia(otra, api.handler._force_user, "dueño")
 
     api_otra = _api_de(api.handler._force_user, otra_tienda)
     respuesta = api_otra.get(
@@ -602,7 +602,7 @@ def test_the_screen_of_another_shop_answers_404(api, customer, producto, otra_ti
 def test_the_origin_is_inferred_from_the_session(api, customer, producto):
     """Rule 7b: the origin comes from the acting session.
 
-    The `dueno` prepares it, so `origen='tienda'` and `confirmado_por` is
+    The `dueño` prepares it, so `origen='tienda'` and `confirmado_por` is
     the owner. Neither is read from the body.
     """
     _preparar(api, customer, producto)

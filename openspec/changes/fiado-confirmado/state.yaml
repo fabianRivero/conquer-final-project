@@ -1626,7 +1626,7 @@ v2_redesign:
       128 unit and 282 integration tests pass - 13 of them new. The
       ORM-free boundary holds: domain/ is untouched.
     what_the_seed_produces: >-
-      One shop flagged `is_demo=True`, the two accounts - `dueno` and
+      One shop flagged `is_demo=True`, the two accounts - `dueño` and
       `dependiente`, with the emails the e2e suite signs in with - a
       catalogue of thirty products including the seeded one at 1,20, a
       customer with ONE hashed credential, one CONFIRMED charge with its
@@ -1987,7 +1987,7 @@ v2_redesign:
       RoleRequired takes no constructor argument, because DRF INSTANTIATES
       the classes in permission_classes: the roles live in the class attribute,
       and there are two classes - SoloPersonal for the two shop roles and
-      SoloDueno for the owner alone.
+      SoloDueño for the owner alone.
     third_layer_of_append_only: >-
       DRF's APIView accepts put, patch and delete BY DEFAULT, so a view
       would answer DELETE if a route were ever added. Every view now declares

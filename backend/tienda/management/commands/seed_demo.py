@@ -65,7 +65,7 @@ NOMBRE_TIENDA = "Tienda de demostración"
 #: The accounts. One per shop role (CAC-08), and the emails are the ones
 #: the e2e suite signs in with.
 CUENTAS = (
-    ("dueno", "dueno@tienda.test", "dueno"),
+    ("dueño", "dueño@tienda.test", "dueño"),
     ("dependiente", "dependiente@tienda.test", "dependiente"),
 )
 
@@ -200,10 +200,10 @@ class Command(BaseCommand):
 
             usuarios = self._usuarios(tienda)
             productos = self._catalogo(tienda)
-            cliente = self._cliente(tienda, usuarios["dueno"])
-            self._cargos_confirmados(tienda, cliente, usuarios["dueno"], productos)
-            self._propuesta_pendiente(tienda, cliente, usuarios["dueno"], productos)
-            self._propuesta_cancelada(tienda, cliente, usuarios["dueno"], productos)
+            cliente = self._cliente(tienda, usuarios["dueño"])
+            self._cargos_confirmados(tienda, cliente, usuarios["dueño"], productos)
+            self._propuesta_pendiente(tienda, cliente, usuarios["dueño"], productos)
+            self._propuesta_cancelada(tienda, cliente, usuarios["dueño"], productos)
 
         self.stdout.write(
             self.style.SUCCESS(
@@ -297,7 +297,7 @@ class Command(BaseCommand):
             productos[nombre] = producto
         return productos
 
-    def _cliente(self, tienda, dueno):
+    def _cliente(self, tienda, dueño):
         """One customer of the demo shop.
 
         **The person has an ACCOUNT.** The owner's rule is that a client
@@ -311,7 +311,7 @@ class Command(BaseCommand):
         from tienda.models import Vinculo
 
         # **La cuenta de la persona.** La fila puede venir de la
-        # migracion, que le dio una cuenta con una contrasena
+        # migracion, que le dio una cuenta con una contraseña
         # INUTILIZABLE - y el demo necesita que se pueda entrar.
         #
         # **La cuenta se busca por NOMBRE, y no se crea a ciegas**: una
@@ -337,14 +337,14 @@ class Command(BaseCommand):
         # **La persona es la AUTORA de su propia fila.**
         #
         # Y esto no es un detalle: `Customer.created_by` es **PROTECT**,
-        # asi que una fila que dice "el dueno me creo" **impide borrar al
-        # dueno**. Y el seed borra al dueno - el demo se rehace entero -.
+        # asi que una fila que dice "el dueño me creo" **impide borrar al
+        # dueño**. Y el seed borra al dueño - el demo se rehace entero -.
         #
         # **Ese era el fallo del build del deploy**: la fila la creo el
-        # seed viejo, con `created_by` = dueno, y al borrar las cuentas
+        # seed viejo, con `created_by` = dueño, y al borrar las cuentas
         # del demo la base se negaba. El seed reventaba, el build
         # reventaba, y el despliegue se quedaba con la version
-        # anterior - donde la persona no tenia contrasena.
+        # anterior - donde la persona no tenia contraseña.
         cliente.created_by = cliente.user
         cliente.save(update_fields=["created_by"])
 
@@ -358,7 +358,7 @@ class Command(BaseCommand):
 
         PerfilCliente.objects.get_or_create(user=cliente.user)
 
-        # Y la contrasena del demo es la de las demas cuentas.
+        # Y la contraseña del demo es la de las demas cuentas.
         cliente.user.set_password(PASSWORD_DEMO)
         cliente.user.save()
 
@@ -369,13 +369,13 @@ class Command(BaseCommand):
                 "estado": "aceptado",
                 "credit_limit": Decimal("100.00"),
                 "pedido_at": timezone.now(),
-                "pedido_por": dueno,
+                "pedido_por": dueño,
                 "aceptado_at": timezone.now(),
             },
         )
         return cliente
 
-    def _cargos_confirmados(self, tienda, cliente, dueno, productos):
+    def _cargos_confirmados(self, tienda, cliente, dueño, productos):
         """**Three CONFIRMED charges, and they are the ones the success
         criterion describes**: 8,00, 7,00 and 15,00, each with TWO lines
         and each older than the next.
@@ -407,7 +407,7 @@ class Command(BaseCommand):
             cargo = LedgerEntry.objects.create(
                 shop=tienda,
                 customer=cliente,
-                user=dueno,
+                user=dueño,
                 kind=EntryKind.CARGO.value,
                 amount=Decimal(total),
                 occurred_at=momento,
@@ -428,11 +428,11 @@ class Command(BaseCommand):
                 estado=ConfirmState.CONFIRMADO.value,
                 confirmado_en=momento,
                 origen="tienda",
-                confirmado_por=dueno,
+                confirmado_por=dueño,
             )
         return cargo
 
-    def _propuesta_pendiente(self, tienda, cliente, dueno, productos):
+    def _propuesta_pendiente(self, tienda, cliente, dueño, productos):
         """One PREPARED proposal, so the shop's screen is demonstrable.
 
         It is `pendiente`, so it moves no balance: the outstanding shows
@@ -441,7 +441,7 @@ class Command(BaseCommand):
         propuesta = FiadoPropuesto.objects.create(
             shop=tienda,
             customer=cliente,
-            user=dueno,
+            user=dueño,
             estado=PropuestaEstado.PENDIENTE.value,
             total=Decimal("2.40"),
         )
@@ -457,7 +457,7 @@ class Command(BaseCommand):
         )
         return propuesta
 
-    def _propuesta_cancelada(self, tienda, cliente, dueno, productos):
+    def _propuesta_cancelada(self, tienda, cliente, dueño, productos):
         """One REJECTED proposal: the person refused it.
 
         **The refusal carries a reason**, because a refusal without an
@@ -466,7 +466,7 @@ class Command(BaseCommand):
         propuesta = FiadoPropuesto.objects.create(
             shop=tienda,
             customer=cliente,
-            user=dueno,
+            user=dueño,
             estado=PropuestaEstado.RECHAZADO.value,
             total=Decimal("4.30"),
             canceled_at=timezone.now() - timezone.timedelta(days=1),

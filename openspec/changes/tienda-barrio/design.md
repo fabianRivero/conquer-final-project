@@ -139,7 +139,7 @@ C:\proyectos\final\
 │  │  │  ├─ urls.py                     # DRF router, sin rutas de escritura de la libreta
 │  │  │  ├─ views.py
 │  │  │  ├─ serializers.py              # <-- allowlist por rol
-│  │  │  ├─ permissions.py              # RoleRequired / IsDueno
+│  │  │  ├─ permissions.py              # RoleRequired / IsDueño
 │  │  │  ├─ exceptions.py               # DomainValidationError + exception_handler 422
 │  │  │  └─ pagination.py               # no-op: la paginacion esta desactivada
 │  │  ├─ migrations/0001_initial.py
@@ -182,7 +182,7 @@ C:\proyectos\final\
 │     ├─ App.tsx
 │     ├─ api/posicion.ts                # fetch same-origin + X-CSRFToken
 │     ├─ hooks/usePosicion.ts           # carga inicial + polling de 20 s
-│     ├─ types/posicion.ts              # PosicionPayload del dueno / del dependiente
+│     ├─ types/posicion.ts              # PosicionPayload del dueño / del dependiente
 │     ├─ components/
 │     │  ├─ HeroEquation.tsx
 │     │  ├─ RiskLadder.tsx
@@ -306,7 +306,7 @@ def evaluate_customer(
 ) -> CustomerState:
     """Estado derivado del cliente. credit_limit=None significa «sin limite» y
     NUNCA dispara la causa limite_superado. override=True corresponde a una
-    anulacion de suspension del dueno."""
+    anulacion de suspension del dueño."""
 
 # domain/position.py
 def real_position(caja: Decimal, outstanding_total: Decimal) -> Decimal:
@@ -449,7 +449,7 @@ Indexes: PK only.
 | `suspended_at` | `DateTimeField` | **yes** | `None` | cuando entro en `suspendido` |
 | `suspended_reason` | `CharField(20)` | **yes** | `None` | `limite_superado` \| `antiguedad_superada`; CHECK in set |
 | `suspended_by_id` | `FK(User)` | **yes** | `None` | el autor cuya escritura provoco la suspension; `NULL` si la regla sola la provoco |
-| `suspended_override_at` | `DateTimeField` | **yes** | `None` | cuando el dueno la anulo (CB-08) |
+| `suspended_override_at` | `DateTimeField` | **yes** | `None` | cuando el dueño la anulo (CB-08) |
 | `suspended_override_by_id` | `FK(User)` | **yes** | `None` | quien la anulo (CB-08) |
 | `created_at` | `DateTimeField` | no | `auto_now_add` | |
 
@@ -504,7 +504,7 @@ Indexes: `(shop, occurred_at)`.
 
 Indexes: the `UniqueConstraint(shop, date)` doubles as the index for «el cierre de hoy».
 
-**`User`** — Django's `auth.User`, unmodified, with exactly two groups: `dueno` and `dependiente`. The relation to the shop lives on `Shop.usuarios`, so `auth_user` gains **no column** and the Django `User` model is not touched (§7.4). `PBKDF2PasswordHasher` is **not** overridden: Django 5.2.8's default is `pbkdf2_sha256` with **1 000 000 iterations** (verified on the host toolchain), which is what RAC-06 requires.
+**`User`** — Django's `auth.User`, unmodified, with exactly two groups: `dueño` and `dependiente`. The relation to the shop lives on `Shop.usuarios`, so `auth_user` gains **no column** and the Django `User` model is not touched (§7.4). `PBKDF2PasswordHasher` is **not** overridden: Django 5.2.8's default is `pbkdf2_sha256` with **1 000 000 iterations** (verified on the host toolchain), which is what RAC-06 requires.
 
 ### 4.3 Why the ladder and the ageing stay cheap
 
@@ -536,7 +536,7 @@ The `DayClose` write is atomic too: read the derived `caja` **inside** the trans
 ```mermaid
 sequenceDiagram
     autonumber
-    actor D as dueno (browser)
+    actor D as dueño (browser)
     participant F as frontend RegisterPaymentForm
     participant V as DRF LedgerEntryView
     participant S as services/ledger.record_cargo
@@ -545,7 +545,7 @@ sequenceDiagram
 
     D->>F: registra un cargo de 25,00 EUR
     F->>V: POST /api/v1/clientes/3/libreta/ con X-CSRFToken y cookie de sesion
-    V->>V: SessionAuthentication, CSRF valido, IsAuthenticated, RoleRequired dueno
+    V->>V: SessionAuthentication, CSRF valido, IsAuthenticated, RoleRequired dueño
     V->>S: record_cargo(customer, 25.00, author)
     S->>DB: BEGIN y SELECT customer WHERE id=3 FOR UPDATE
     S->>DB: SELECT ledgerentry WHERE customer_id=3 ORDER BY occurred_at, id
@@ -562,7 +562,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor D as dueno
+    actor D as dueño
     participant F as frontend RegisterPaymentForm
     participant V as DRF LedgerEntryView
     participant S as services/ledger.record_pago
@@ -573,13 +573,13 @@ sequenceDiagram
 
     D->>F: registra un pago de 20,00 EUR
     F->>V: POST /api/v1/clientes/3/libreta/ con X-CSRFToken y cookie de sesion
-    V->>V: SessionAuthentication, CSRF valido, IsAuthenticated, RoleRequired dueno
+    V->>V: SessionAuthentication, CSRF valido, IsAuthenticated, RoleRequired dueño
     V->>S: record_pago(customer, 20.00, author)
     S->>DB: BEGIN y SELECT customer WHERE id=3 FOR UPDATE
     S->>DB: SELECT ledgerentry WHERE customer_id=3 ORDER BY occurred_at, id
     S->>A: allocate_payments(cargos, pagos)
     A-->>S: cargo de 45 dias liquidado, cargo de 10 dias pendiente 10.00, residual 0.00
-    S->>DB: INSERT ledgerentry kind=pago amount=20.00 occurred_at=now author=dueno
+    S->>DB: INSERT ledgerentry kind=pago amount=20.00 occurred_at=now author=dueño
     S->>E: evaluate_customer(lines con el pago, credit_limit=null, at=now)
     E-->>S: outstanding=10.00, antiguedad_max_dias=10, estado=activo
     S->>DB: UPDATE customer SET status=activo, suspended_at=NULL, suspended_reason=NULL
@@ -612,7 +612,7 @@ The seed writes the auto-suspension fields of the canonical customer directly (`
 
 All **API** endpoints are under `/api/v1/`, all require a **session**; all writes require `X-CSRFToken`; there is **no pagination anywhere** (a bare JSON list, no metadata object — this removes the `next`/`previous` URLs from the payload surface entirely). Two routes sit **outside** `/api/v1/` by design: `/health/` (the liveness probe — it must not require a session, RAC-04) and `/app/posicion/` (the HTML mount point — it is not an API).
 
-| # | Method | Path | Roles (`dueno` / `dependiente`) | Request body | Response | Status |
+| # | Method | Path | Roles (`dueño` / `dependiente`) | Request body | Response | Status |
 |---|---|---|---|---|---|---|
 | 1 | GET | `/health/` | public | — | `{"status":"ok"}` | 200 · (liveness only, **no DB**) |
 | 2 | GET | `/app/posicion/` | both (page) | — | HTML with the React mount point + CSRF token | 200 · 302 to login (no session, or a session without `shop_id` — §7.4) |
@@ -620,12 +620,12 @@ All **API** endpoints are under `/api/v1/`, all require a **session**; all write
 | 4 | POST | `/api/v1/caja/` | both | `kind, concept, amount, occurred_at` | the movement | 201 · 422 · 403 |
 | 5 | GET | `/api/v1/cierre/` | both | — | `{date, esperado, contado, desviacion}` | 200 · 403 |
 | 6 | POST | `/api/v1/cierre/` | both | `date, contado` | `{date, esperado, contado, desviacion}` | 201 · 422 · 403 |
-| 7 | GET | `/api/v1/clientes/` | dueno | — | `[customer, …]` | 200 · **403** |
-| 8 | POST | `/api/v1/clientes/` | dueno | `alias, phone?, credit_limit?` | the customer | 201 · 422 · 403 |
-| 9 | GET | `/api/v1/clientes/{id}/` | dueno | — | customer + `libreta` + derived state + `suspension` audit | 200 · 403 · 404 |
-| 10 | PATCH | `/api/v1/clientes/{id}/` | dueno | `credit_limit` | the customer | 200 · 422 · 403 |
-| 11 | POST | `/api/v1/clientes/{id}/libreta/` | dueno | `kind, amount, description?` — the server stamps `occurred_at = now()`; the field is **not accepted** | `{entry, estado, antiguedad_max_dias, outstanding}` | 201 · **422** · 403 |
-| 12 | POST | `/api/v1/clientes/{id}/suspension/anular/` | dueno | — | the customer | 200 · 403 |
+| 7 | GET | `/api/v1/clientes/` | dueño | — | `[customer, …]` | 200 · **403** |
+| 8 | POST | `/api/v1/clientes/` | dueño | `alias, phone?, credit_limit?` | the customer | 201 · 422 · 403 |
+| 9 | GET | `/api/v1/clientes/{id}/` | dueño | — | customer + `libreta` + derived state + `suspension` audit | 200 · 403 · 404 |
+| 10 | PATCH | `/api/v1/clientes/{id}/` | dueño | `credit_limit` | the customer | 200 · 422 · 403 |
+| 11 | POST | `/api/v1/clientes/{id}/libreta/` | dueño | `kind, amount, description?` — the server stamps `occurred_at = now()`; the field is **not accepted** | `{entry, estado, antiguedad_max_dias, outstanding}` | 201 · **422** · 403 |
+| 12 | POST | `/api/v1/clientes/{id}/suspension/anular/` | dueño | — | the customer | 200 · 403 |
 
 `403` for a `dependiente` is **server-side and total**: the credit-book endpoints (7–12) are unreachable, and there is **no** `PUT`/`PATCH`/`DELETE` route for `LedgerEntry` at all — the ledger is append-only at the URL surface.
 
@@ -636,7 +636,7 @@ All **API** endpoints are under `/api/v1/`, all require a **session**; all write
 
 The rule in one line: **the ledger is immutable in time; the cash box is not.** A panel question about the difference has this answer.
 
-### 6.1 The exact payload of `GET /api/v1/posicion/` — `dueno`
+### 6.1 The exact payload of `GET /api/v1/posicion/` — `dueño`
 
 ```json
 {
@@ -704,11 +704,11 @@ The ladder is sorted by `antiguedad_max_dias` **descending** and only contains c
 
 Two **independent** layers, because each covers a gap the other leaves:
 
-1. **View level — `RoleRequired` / `IsDueno`** (`api/permissions.py`). A DRF permission class plus a Django `login_required` + `user_passes_test` mixin on the template views. Every one of the twelve endpoints declares its role explicitly. A `dependiente` calling `/api/v1/clientes/` gets **403 with no partial data**, and the queryset is additionally scoped to `request.session["shop_id"]` — the one source of the data scope, resolved by `current_shop(request)` (§7.4). There is no owner FK on any data entity (D11), so the scope is the **shop of the session plus the role**.
+1. **View level — `RoleRequired` / `IsDueño`** (`api/permissions.py`). A DRF permission class plus a Django `login_required` + `user_passes_test` mixin on the template views. Every one of the twelve endpoints declares its role explicitly. A `dependiente` calling `/api/v1/clientes/` gets **403 with no partial data**, and the queryset is additionally scoped to `request.session["shop_id"]` — the one source of the data scope, resolved by `current_shop(request)` (§7.4). There is no owner FK on any data entity (D11), so the scope is the **shop of the session plus the role**.
 2. **Serializer level — the field allowlist** (`api/serializers.py`). This is the layer that actually guarantees RAC-03. Two serializer classes:
 
 ```python
-class PosicionDuenoSerializer(serializers.Serializer):
+class PosicionDueñoSerializer(serializers.Serializer):
     caja = serializers.DecimalField(max_digits=12, decimal_places=2)
     fiado_pendiente = serializers.DecimalField(max_digits=12, decimal_places=2)
     posicion_real = serializers.DecimalField(max_digits=12, decimal_places=2)
@@ -740,18 +740,18 @@ The view picks the class by role. In `PosicionDependienteSerializer` the `client
 | XSS | Django templates render with `{{ }}` (autoescaped); React renders **text nodes only** — `dangerouslySetInnerHTML` is never used, so a hostile alias renders as inert text (RAC-07) |
 | Production config | `DEBUG` defaults to **False** and is read from the env; `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` are read from the env; `SECRET_KEY` comes from the env and is generated by Render (`generateValue: true`); every dependency is pinned to an exact version (RAC-08) |
 | Secrets | `.env` is git-ignored; `.env.example` holds **empty** placeholders; the repository history holds no key, password or token (RAC-08) |
-| **Demo credentials** | `dueno@tienda.test` / `dependiente@tienda.test` with a documented password. **These are public by design and are not secrets** — they are a published demo fixture for a fictional seeded shop, and the README says so explicitly. They protect nothing real. Every *real* secret (`SECRET_KEY`, `DATABASE_URL`) is env-only. RAC-08's intent (no real credential in the repo) is respected; a secret scanner should be pointed at `SECRET_KEY`/`DATABASE_URL` patterns, not at the demo password |
+| **Demo credentials** | `dueño@tienda.test` / `dependiente@tienda.test` with a documented password. **These are public by design and are not secrets** — they are a published demo fixture for a fictional seeded shop, and the README says so explicitly. They protect nothing real. Every *real* secret (`SECRET_KEY`, `DATABASE_URL`) is env-only. RAC-08's intent (no real credential in the repo) is respected; a secret scanner should be pointed at `SECRET_KEY`/`DATABASE_URL` patterns, not at the demo password |
 
 ### 7.3 The board read path, with the role check and the allowlist
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor D as dueno o dependiente
+    actor D as dueño o dependiente
     participant B as Browser (React)
     participant A as DRF PosicionView
     participant P as IsAuthenticated + RoleRequired
-    participant S as PosicionDuenoSerializer / PosicionDependienteSerializer
+    participant S as PosicionDueñoSerializer / PosicionDependienteSerializer
     participant DB as PostgreSQL
 
     D->>B: abre /app/posicion
@@ -759,9 +759,9 @@ sequenceDiagram
     B->>A: GET /api/v1/posicion/ con credentials same-origin y X-CSRFToken
     A->>P: IsAuthenticated y SessionAuthentication
     P-->>A: 403 si no hay sesion valida
-    P->>P: grupo del usuario: dueno o dependiente
+    P->>P: grupo del usuario: dueño o dependiente
     P->>S: se elige el serializador segun el rol
-    alt dueno
+    alt dueño
         S->>DB: SELECT customers y ledgerentry de la tienda
         S-->>A: caja, fiado_pendiente, posicion_real, buckets, clientes, serie_caja, cierre_hoy
     else dependiente
@@ -903,7 +903,7 @@ The pure functions are the **cheapest proof of the core** and the first work uni
 | `caso_excedente` | pure | owes 20,00, `pago` 35,00 → `outstanding = −15,00`, `residual = 15,00` |
 | `caso_tramos` | pure | unpaid charges aged 5, 8, 30, 31 and 91 days → `vigente`, `envejecido`, `envejecido`, `viejo`, `cronico`; the four totals sum exactly to the outstanding |
 | `caso_nota_credito` | pure | a `nota de crédito` reduces the outstanding but **does not** raise the `caja` |
-| `shop`, `dueno`, `dependiente` | DB fixture | one shop, one user per role, each in its group |
+| `shop`, `dueño`, `dependiente` | DB fixture | one shop, one user per role, each in its group |
 | `cliente_suspendido`, `cliente_con_limite`, `cliente_sin_limite` | DB fixture | the three states the matrix needs |
 
 All dates are computed **relative to the run date** (`today - timedelta(days=n)`), never hard-coded calendar dates (PB-05).
@@ -959,7 +959,7 @@ frontend/dist --> STATIC_ROOT --> WhiteNoise --> SAME ORIGIN
 `python manage.py seed_demo` must be safe to run on every deploy (PB-05).
 
 1. Wrapped in **one** `transaction.atomic()` — a partial seed is impossible.
-2. **Users** are created with `get_or_create(username=…)`, assigned to the group `dueno` / `dependiente`, and linked to the demo shop through `Shop.usuarios` — exactly one account per role, and re-running never duplicates or deletes them (RAC-09). The link is what lets the login view write `shop_id` into the session (§7.4).
+2. **Users** are created with `get_or_create(username=…)`, assigned to the group `dueño` / `dependiente`, and linked to the demo shop through `Shop.usuarios` — exactly one account per role, and re-running never duplicates or deletes them (RAC-09). The link is what lets the login view write `shop_id` into the session (§7.4).
 3. **The demo dataset** hangs off one `Shop` row flagged `is_demo=True`. The seed deletes that shop — and only that shop — and recreates it: **9 customers with distinct aliases and no locator** — `Marta — panadería`, `Hassan`, `Familia Ruiz`, `Sr. Ramos`, `Lucía`, `Javi del taller`, `Nuria`, `Kiosco 24h`, `Paco — carnicería` (the shop's own shorthand; never a street, a portal or a flat number) — ~65 `LedgerEntry` rows, ~45 `CashMovement` rows, 6 `DayClose` rows, all dates computed **relative to the day of execution**. The `UniqueConstraint(shop, alias)` (§4.2) holds because the nine aliases are distinct.
 4. **Historical dates are written directly into the rows, bypassing the API on purpose.** The write API does not accept `occurred_at` (CB-09), so the seed cannot use it to create a 45-day-old `cargo`; it writes the historical instants into the model rows itself, inside the same transaction. That is the only path in the codebase that dates a row in the past, and it is confined to the demo dataset.
 5. The seed also guarantees the window the board needs: the `serie_caja` carries **30 consecutive daily points**, one per calendar day for the last 30 days up to the execution day, **including the days with no movement, where the value is carried forward** (§6.1, §8.5). The seed guarantees the underlying movements span that window; the API fills the gaps by carrying the last value forward.
@@ -1020,7 +1020,7 @@ frontend/dist --> STATIC_ROOT --> WhiteNoise --> SAME ORIGIN
 *Context:* the board must reflect a write made in another session. *Decision:* `GET /api/v1/posicion/` every 20 s. *Trade-off:* a write is visible up to 20 s late. *Consequence:* no channel layer, no broker, no second process, and the poll doubles as a keep-alive. The lag is removed in practice by the immediate refresh after a write.
 
 **ADR-11 — Demo credentials are public by design; real secrets are env-only.**
-*Context:* the panel must be able to log in at the public URL. *Decision:* `dueno@tienda.test` and `dependiente@tienda.test` with a documented password, printed in the README and in the submission comment; `SECRET_KEY` and `DATABASE_URL` exist only in the environment. *Trade-off:* a credential appears in the repository, which is exactly what RAC-08 forbids for *secrets*. *Consequence:* the distinction is stated explicitly in the README — the demo password protects **fictional seeded data on a demo deployment** and is therefore not a secret; it must be changed before any real use. The secret-scanning check in the e2e suite scans for `SECRET_KEY`/`DATABASE_URL`/token patterns, not for the documented demo password.
+*Context:* the panel must be able to log in at the public URL. *Decision:* `dueño@tienda.test` and `dependiente@tienda.test` with a documented password, printed in the README and in the submission comment; `SECRET_KEY` and `DATABASE_URL` exist only in the environment. *Trade-off:* a credential appears in the repository, which is exactly what RAC-08 forbids for *secrets*. *Consequence:* the distinction is stated explicitly in the README — the demo password protects **fictional seeded data on a demo deployment** and is therefore not a secret; it must be changed before any real use. The secret-scanning check in the e2e suite scans for `SECRET_KEY`/`DATABASE_URL`/token patterns, not for the documented demo password.
 
 **ADR-12 — Hand-rolled SVG chart, no charting library.**
 *Context:* the board needs one two-series area over 30 points. *Decision:* plain SVG produced by hand, with a fixed `viewBox`. *Trade-off:* no tooltips, no automatic axis niceties, and the geometry is our responsibility. *Consequence:* no dependency to pin or audit, a bundle that stays small, and — decisively for the grade — a chart the student can explain line by line at the defense. A library would be faster to write and harder to explain.
@@ -1074,7 +1074,7 @@ The design introduces **routing** (Django URLs + a DRF router) and **process int
 | CP-04 | §4.2, §5, §6 | `DayClose` stores `expected_cash` (derived inside the transaction), `counted_cash` and `variance = esperado − contado`; both `esperado` and `desviacion` are server-computed, never client-supplied; `UNIQUE (shop, date)` rejects the second close |
 | CP-05 | §6 (endpoints 5–6) | the close endpoints accept both roles; the payload of the `dependiente` holds **only** `esperado`, `contado`, `desviacion` (+ the date) |
 | CP-06 | §3.2, §3.3 | `real_position(caja, outstanding_total) -> Decimal` — a pure function, unit-tested without a database |
-| RAC-01 | §7.1, §7.4, §12 | `RoleRequired` / `IsDueno` on **every** view (HTML and DRF); the matrix is enforced server-side, never by hiding a control; the shop scope comes from `request.session["shop_id"]`, resolved by `current_shop(request)` (§7.4) |
+| RAC-01 | §7.1, §7.4, §12 | `RoleRequired` / `IsDueño` on **every** view (HTML and DRF); the matrix is enforced server-side, never by hiding a control; the shop scope comes from `request.session["shop_id"]`, resolved by `current_shop(request)` (§7.4) |
 | RAC-02 | §6, §7.1, §7.4 | the credit-book endpoints return **403 with no partial data** to a `dependiente`; every queryset is scoped to the session's shop through `current_shop(request)` → `request.session["shop_id"]` (§7.4) — never to a URL segment, a body field or a header; there is no owner FK on any data entity (D11) |
 | RAC-03 | §6.2, §7.1 | the `dependiente` payload is produced by a **disjoint serializer schema** with no credit-book field; pagination is disabled, so there is no metadata object; the RED test walks the whole JSON tree |
 | RAC-04 | §7.2 | `IsAuthenticated` + `SessionAuthentication` → **403** with no rows for any `/api/v1/` request without a session; `/health/` sits **outside** `/api/v1/` |
@@ -1082,7 +1082,7 @@ The design introduces **routing** (Django URLs + a DRF router) and **process int
 | RAC-06 | §4.2, §7.2 | Django 5.2's default `PBKDF2PasswordHasher` (`pbkdf2_sha256`, **1 000 000 iterations**, verified on the host) is not overridden; no plaintext is stored, logged or returned |
 | RAC-07 | §7.2 | the ORM's parameterised API is the only data-access path; Django templates use `{{ }}` (autoescaped) and React renders text nodes only — never `dangerouslySetInnerHTML` |
 | RAC-08 | §7.2, §10.2 | `DEBUG` defaults to False and comes from the env; `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` come from the env; `SECRET_KEY` is generated by Render and never committed; every dependency is pinned to an exact version |
-| RAC-09 | §10.3 | `seed_demo` creates `dueno@tienda.test` and `dependiente@tienda.test` with `get_or_create` — exactly one account per role, never duplicated, never deleted |
+| RAC-09 | §10.3 | `seed_demo` creates `dueño@tienda.test` and `dependiente@tienda.test` with `get_or_create` — exactly one account per role, never duplicated, never deleted |
 | PB-01 | §8.1, §8.5 | the board renders the hero equation, the escalera de riesgos (ribbon + limit marker + status chip, ordered by `antiguedad_max_dias` desc), the two-series area and the close card — **no table anywhere** |
 | PB-02 | §8.2, §6 | the board reads `GET /api/v1/posicion/` of the same application, same origin, relative path, `credentials: 'same-origin'`, `X-CSRFToken`; no CORS, no second host, no hard-coded figures |
 | PB-03 | §8.3, §3.3, §6.1 | every figure equals the API value; a write in another session becomes visible within one 20 s cycle (or immediately after a local write); a `pago` changes the ladder and the `caja` and leaves `posicion_real` unchanged |

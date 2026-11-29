@@ -44,7 +44,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def owner(db, negocio):
     user = negocio.user
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
     return user
 
 
@@ -116,7 +116,7 @@ def suspendido(cliente, tienda, owner):
 # ---------------------------------------------------------------------------
 
 
-def test_el_dueno_levanta_la_suspension(api_owner, suspendido, cliente, tienda):
+def test_el_dueño_levanta_la_suspension(api_owner, suspendido, cliente, tienda):
     """The owner lifts it, and the customer reads `activo` again.
 
     **The act is recorded, not the state**: the override names who did

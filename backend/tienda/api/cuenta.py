@@ -41,7 +41,7 @@ from tienda.models import Customer, PerfilCliente, PerfilTienda
 
 #: The shortest password the owner accepted: **more than** five
 #: characters. The rule lives here, next to the refusal that carries it.
-CONTRASENA_MINIMA = 5
+CONTRASEÑA_MINIMA = 5
 
 
 class SesionDePersona(BasePermission):
@@ -147,11 +147,11 @@ class CuentaRegistroView(_RutaSinSesion):
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
 
-        if len(password) <= CONTRASENA_MINIMA:
+        if len(password) <= CONTRASEÑA_MINIMA:
             return Response(
                 {
-                    "codigo_error": "contrasena_corta",
-                    "detail": "La contrasena debe tener mas de cinco caracteres.",
+                    "codigo_error": "contraseña_corta",
+                    "detail": "La contraseña debe tener mas de cinco caracteres.",
                 },
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
@@ -212,7 +212,7 @@ class CuentaLoginView(_RutaSinSesion):
             return Response(
                 {
                     "codigo_error": "credenciales_invalidas",
-                    "detail": "Usuario o contrasena incorrectos.",
+                    "detail": "Usuario o contraseña incorrectos.",
                 },
                 status=status.HTTP_401_UNAUTHORIZED,
             )

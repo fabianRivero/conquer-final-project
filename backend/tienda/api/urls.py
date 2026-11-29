@@ -55,7 +55,7 @@ from tienda.api.vinculos import (
     VinculoEliminarView,
     VinculoRechazarView,
     VinculosDelClienteView,
-    VinculosDelDuenoView,
+    VinculosDelDueñoView,
 )
 from tienda.api.views import (
     CajaView,
@@ -278,7 +278,7 @@ urlpatterns = [
     ),
     path(
         "tienda/vinculos/",
-        VinculosDelDuenoView.as_view(),
+        VinculosDelDueñoView.as_view(),
         name="tienda_vinculos",
     ),
     path(

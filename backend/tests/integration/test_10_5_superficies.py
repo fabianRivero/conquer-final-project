@@ -59,21 +59,21 @@ def _sin_comentarios(codigo: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def test_el_mostrador_no_tiene_campo_de_contrasena():
+def test_el_mostrador_no_tiene_campo_de_contraseña():
     """**The counter's screen has NO password field.**
 
     The password is typed by her, on her own device, and it never
     travels to the counter. A screen with a password field would be a
     screen that asks the owner for a secret the owner does not have.
 
-    **The word may appear in the TEXT** - the screen says "la contrasena
+    **The word may appear in the TEXT** - the screen says "la contraseña
     la teclea ella" - but it may not be a FIELD: no input of type
     password, and no state that holds one.
     """
     codigo = _sin_comentarios(_codigo("src/surfaces/Mostrador.tsx"))
 
     assert 'type="password"' not in codigo
-    assert "setContrasena" not in codigo
+    assert "setContraseña" not in codigo
     assert "password" not in codigo.lower()
 
 
@@ -84,7 +84,7 @@ def test_el_mostrador_pregunta_por_el_nombre_de_usuario():
     assert "username" in codigo.lower()
 
 
-def test_la_busqueda_del_mostrador_no_lleva_la_contrasena():
+def test_la_busqueda_del_mostrador_no_lleva_la_contraseña():
     """**The request carries the username ALONE.**
 
     A search that sent the password would put a secret the owner does
@@ -95,7 +95,7 @@ def test_la_busqueda_del_mostrador_no_lleva_la_contrasena():
     # The function of the counter sends only the username.
     bloque = codigo[codigo.find("buscarEnElMostrador"):][:400]
     assert "password" not in bloque.lower()
-    assert "contrasena" not in bloque.lower()
+    assert "contraseña" not in bloque.lower()
 
 
 # ---------------------------------------------------------------------------

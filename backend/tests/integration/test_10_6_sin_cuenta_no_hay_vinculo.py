@@ -1,24 +1,24 @@
 """The Slice 10.6, T1: **sin cuenta, no hay vinculo aceptado**.
 
 **El hueco que la verificacion encontro.** La ruta
-`POST /api/v1/clientes/` - la del dueno - creaba a la persona con el
+`POST /api/v1/clientes/` - la del dueño - creaba a la persona con el
 vinculo `aceptado`, **sin exigir cuenta**. Por esa via, una persona sin
 cuenta podia tener un cargo: una deuda que no puede rechazar y que
 nadie le ha pedido permiso para crear.
 
-**La regla del dueno**: *si un cliente no tiene cuenta, entonces no
+**La regla del dueño**: *si un cliente no tiene cuenta, entonces no
 puede tener un fiado en primer lugar*. Y sin fiado no hay deuda que
 pagar - que es lo que hacia imposible que el `codigo` tuviera un caso
 que lo justificara.
 
-**La puerta.** El dueno registra a la persona y el vinculo nace
+**La puerta.** El dueño registra a la persona y el vinculo nace
 `pendiente`: ella lo acepta desde su cuenta, con su consentimiento.
 Una persona sin cuenta no es clienta de confianza de ninguna tienda, y
 por lo tanto no puede deber.
 
 **Y la ficha no se crea sola.** La `Customer` lleva un `user` que ahora
 es **NOT NULL**: una ficha sin persona detras no es una persona, es una
-fila que el dueno escribio y que nadie puede contestar.
+fila que el dueño escribio y que nadie puede contestar.
 
 **El orden es el de la vida real**: la persona se registra (y su ficha
 nace con ella), la tienda la busca por su username y le pide
@@ -46,8 +46,8 @@ from tienda.models import Customer, Vinculo
 
 
 @pytest.fixture
-def dueno(db, negocio):
-    membresia(negocio, negocio.user, "dueno")
+def dueño(db, negocio):
+    membresia(negocio, negocio.user, "dueño")
     return negocio.user
 
 
@@ -57,11 +57,11 @@ def tienda(db, negocio):
 
 
 @pytest.fixture
-def api_dueno(dueno, tienda):
+def api_dueño(dueño, tienda):
     from django.contrib.sessions.backends.db import SessionStore
 
     api = APIClient()
-    api.force_authenticate(dueno)
+    api.force_authenticate(dueño)
     sesion = SessionStore()
     sesion["shop_id"] = tienda.id
     sesion.save()
@@ -81,14 +81,14 @@ def ana(db):
 
 
 def test_the_owner_registers_a_person_and_the_link_waits_for_her(
-    api_dueno, dueno, tienda, ana
+    api_dueño, dueño, tienda, ana
 ):
     """**The link is born `pendiente`.** She answers it, from her account.
 
     Before the fix it was born `aceptado`, without asking anybody:
     the owner registered her as a trusted client and she was one.
     """
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:clientes"),
         {"alias": "ana", "credit_limit": "100.00"},
         format="json",
@@ -106,7 +106,7 @@ def test_the_owner_registers_a_person_and_the_link_waits_for_her(
 
 
 def test_a_person_without_an_account_cannot_be_registered(
-    api_dueno, dueno, tienda
+    api_dueño, dueño, tienda
 ):
     """**A row with no person behind it is not a person.**
 
@@ -122,7 +122,7 @@ def test_a_person_without_an_account_cannot_be_registered(
 
 
 def test_the_shop_cannot_register_somebody_who_does_not_exist(
-    api_dueno, dueno, tienda
+    api_dueño, dueño, tienda
 ):
     """**The shop does not create people.**
 
@@ -130,7 +130,7 @@ def test_the_shop_cannot_register_somebody_who_does_not_exist(
     customer - and the shop has no way to make one, because the account
     is HERS.
     """
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:clientes"),
         {"alias": "nadie"},
         format="json",
@@ -142,14 +142,14 @@ def test_the_shop_cannot_register_somebody_who_does_not_exist(
 
 
 def test_the_owner_cannot_accept_the_link_for_her(
-    api_dueno, dueno, tienda, ana
+    api_dueño, dueño, tienda, ana
 ):
     """**The answer is hers.** The owner may not accept it.
 
     A shop that could accept for her would be a shop that could decide
     for her, and the consent of the 10.3 would be worth nothing.
     """
-    api_dueno.post(
+    api_dueño.post(
         reverse("api:clientes"),
         {"alias": "ana"},
         format="json",
@@ -157,7 +157,7 @@ def test_the_owner_cannot_accept_the_link_for_her(
 
     vinculo = Vinculo.objects.get()
 
-    # La ruta del dueno: no existe. La del dueno es la de PREGUNTAR.
+    # La ruta del dueño: no existe. La del dueño es la de PREGUNTAR.
     from django.urls import NoReverseMatch
 
     with pytest.raises(NoReverseMatch):
@@ -169,7 +169,7 @@ def test_the_owner_cannot_accept_the_link_for_her(
 
 
 def test_the_person_accepts_it_from_her_own_account(
-    api_dueno, dueno, tienda, ana
+    api_dueño, dueño, tienda, ana
 ):
     """**And she accepts it.** The door opens from her side.
 
@@ -180,7 +180,7 @@ def test_the_person_accepts_it_from_her_own_account(
 
     usuario, _cliente = ana
 
-    api_dueno.post(
+    api_dueño.post(
         reverse("api:clientes"),
         {"alias": "ana"},
         format="json",
@@ -206,7 +206,7 @@ def test_the_person_accepts_it_from_her_own_account(
 
 
 def test_the_registered_person_can_have_a_debt_only_after_she_accepts(
-    api_dueno, dueno, tienda, ana
+    api_dueño, dueño, tienda, ana
 ):
     """**A debt needs an accepted link.**
 
@@ -217,7 +217,7 @@ def test_the_registered_person_can_have_a_debt_only_after_she_accepts(
     """
     from tienda import services
 
-    api_dueno.post(
+    api_dueño.post(
         reverse("api:clientes"),
         {"alias": "ana"},
         format="json",

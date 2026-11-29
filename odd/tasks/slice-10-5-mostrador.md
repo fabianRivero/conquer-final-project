@@ -13,7 +13,7 @@ el dueño prepara el fiado, y **ella lo acepta o lo rechaza desde su cuenta**.
 
 La persona se identifica en el mostrador con su **nombre de usuario**, no
 con un codigo. El que atiende le pide el nombre de usuario y lo teclea; el
-sistema lo identifica. La persona **teclea su propia contrasena** - el
+sistema lo identifica. La persona **teclea su propia contraseña** - el
 dueño no debe ver lo que teclea, y esa es una **suposicion de proceso**,
 no una garantia tecnica.
 
@@ -21,7 +21,7 @@ La tienda **pregunta**; la persona **responde desde su cuenta**.
 
 ### S2 - La persona acepta o rechaza el fiado
 
-El dueno prepara un `FiadoPropuesto`. La persona lo **acepta** o lo
+El dueño prepara un `FiadoPropuesto`. La persona lo **acepta** o lo
 **rechaza** **desde su cuenta**, no desde el mostrador.
 
 **El motivo del rechazo es texto libre** y puede quedar vacio.
@@ -36,7 +36,7 @@ estado** - incluido `parcial`, el pago que retiene parte de un cargo.
 
 ### S4 - Los estados del fiado
 
-`pendiente` - el dueno lo preparo y ella no ha respondido.
+`pendiente` - el dueño lo preparo y ella no ha respondido.
 `aceptado` - ella dijo si, y el cargo existe.
 `rechazado` - ella dijo no, con un motivo libre.
 
@@ -65,7 +65,7 @@ El 10.5 tiene tres piezas y una de ellas es una **correccion de contrato**:
    usa el `codigo` de credencial (`CustomerCodigo`, prefijo de 6 simbolos),
    que es un credencial **bearer** que el mostrador posee. Con la cuenta de
    la persona, el mostrador teclea el **nombre de usuario** y la persona
-   teclea su **contrasena**.
+   teclea su **contraseña**.
 
 2. **La persona decide el fiado** (S2). Hoy el `design.md` dice, en la fila
    288 de la matriz: *"Confirm or cancel a proposal - No - she identifies;
@@ -83,4 +83,4 @@ que el **estado** del cargo sea una palabra - `pendiente`, `parcial`,
 `pagado` - y que ese estado aparezca en la cuenta de la persona.
 
 **El motivo del rechazo**: texto libre, puede quedar vacio. Lo escribe
-ella, lo lee el dueno.
+ella, lo lee el dueño.

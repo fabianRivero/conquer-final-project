@@ -18,8 +18,8 @@ The contract, and it is a contract and not a convenience:
 
 What the seed must produce, from design 18.2 and task 7.1:
 
-* the accounts `dueno@tienda.test` and `dependiente@tienda.test`, in the
-  `dueno` and `dependiente` groups;
+* the accounts `dueño@tienda.test` and `dependiente@tienda.test`, in the
+  `dueño` and `dependiente` groups;
 * a catalogue of about thirty `Producto` rows, including one at 1,20;
 * `CargoLinea` rows with their `precio_unitario` snapshots;
 * one hashed `codigo` per seeded customer, one active each;
@@ -160,15 +160,15 @@ def test_the_seed_creates_one_demo_shop(seeded):
 def test_the_seed_creates_the_two_accounts(seeded):
     """CAC-08: one account per shop role is seeded.
 
-    The accounts are `dueno@tienda.test` and `dependiente@tienda.test`,
+    The accounts are `dueño@tienda.test` and `dependiente@tienda.test`,
     and **the role lives in the MEMBERSHIP** - the relation with the
     business - and not in a global Django group. A `dependiente` of one
     shop is a `dependiente` of that shop and of no other.
     """
     from tienda.models import MiembroDeTienda
 
-    dueno = User.objects.get(username="dueno")
-    assert dueno.email == "dueno@tienda.test"
+    dueño = User.objects.get(username="dueño")
+    assert dueño.email == "dueño@tienda.test"
 
     dependiente = User.objects.get(username="dependiente")
     assert dependiente.email == "dependiente@tienda.test"
@@ -178,15 +178,15 @@ def test_the_seed_creates_the_two_accounts(seeded):
         (m.user.username, m.rol)
         for m in MiembroDeTienda.objects.select_related("user")
     }
-    assert ("dueno", "dueno") in membresias
+    assert ("dueño", "dueño") in membresias
     assert ("dependiente", "dependiente") in membresias
 
     # And neither of them is in the other role.
     assert (
-        MiembroDeTienda.objects.filter(user=dueno, rol="dependiente").count() == 0
+        MiembroDeTienda.objects.filter(user=dueño, rol="dependiente").count() == 0
     )
     assert (
-        MiembroDeTienda.objects.filter(user=dependiente, rol="dueno").count() == 0
+        MiembroDeTienda.objects.filter(user=dependiente, rol="dueño").count() == 0
     )
 
 
@@ -226,16 +226,16 @@ def test_the_seed_creates_a_customer_with_an_account(seeded):
         "puede tener un fiado"
     )
     assert cliente.user.username
-    # Y la contrasena NO es una credencial: es la de la persona, y el
+    # Y la contraseña NO es una credencial: es la de la persona, y el
     # hash es de Django.
     assert cliente.user.password
     assert cliente.user.password.startswith("pbkdf2_")
 
-    # **Y la contrasena del demo deja entrar.**
+    # **Y la contraseña del demo deja entrar.**
     from tienda.management.commands.seed_demo import PASSWORD_DEMO
 
     assert cliente.user.check_password(PASSWORD_DEMO), (
-        "la contrasena del demo no abre la cuenta de la persona"
+        "la contraseña del demo no abre la cuenta de la persona"
     )
     # Y la cuenta es de UNA sola: la de su fila.
     from django.contrib.auth.models import User
@@ -291,8 +291,8 @@ def test_la_persona_del_demo_tiene_su_perfil_de_cliente(seeded):
     )
 
 
-def test_la_ficha_de_la_persona_no_bloquea_el_borrado_del_dueno(seeded):
-    """**`created_by` es PROTECT, y el seed borra al dueno.**
+def test_la_ficha_de_la_persona_no_bloquea_el_borrado_del_dueño(seeded):
+    """**`created_by` es PROTECT, y el seed borra al dueño.**
 
     A row that says "the owner created me" makes the database REFUSE
     to delete the owner - and the seed deletes the owner's account
@@ -309,7 +309,7 @@ def test_la_ficha_de_la_persona_no_bloquea_el_borrado_del_dueno(seeded):
     cliente = Customer.objects.get(alias="Ana")
 
     assert cliente.created_by_id == cliente.user_id, (
-        "la ficha de la persona dice que la creo el dueno: eso impide "
+        "la ficha de la persona dice que la creo el dueño: eso impide "
         "borrarlo y el seed del deploy revienta"
     )
 
@@ -319,7 +319,7 @@ def test_la_ficha_de_la_persona_no_bloquea_el_borrado_del_dueno(seeded):
 
     with pytest.raises(IntegrityError):
         with transaction.atomic():
-            User.objects.filter(username="dueno").delete()
+            User.objects.filter(username="dueño").delete()
 
 
 def test_the_seed_creates_three_confirmed_charges_with_their_lines(seeded):
@@ -477,7 +477,7 @@ def test_the_seed_does_not_duplicate_the_accounts(db):
 
     call_command("seed_demo", verbosity=0)
 
-    assert User.objects.filter(username="dueno").count() == 1
+    assert User.objects.filter(username="dueño").count() == 1
     assert User.objects.filter(username="dependiente").count() == 1
 
 

@@ -6,7 +6,7 @@ las fichas que no tienen persona, y crea el `User` - pero **no crea el
 \`EsClienteConVinculo\` dice "la sesion de una persona **y** su perfil
 de cliente".
 
-Asi que la persona **entra** - su cuenta existe y su contrasena es la
+Asi que la persona **entra** - su cuenta existe y su contraseña es la
 suya - y despues **no alcanza nada**: sus rutas contestan 403.
 
 **Y el perfil es lo que dice "soy clienta en el mundo del credito".**

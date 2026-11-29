@@ -79,8 +79,8 @@ export function Cuenta() {
 
       {pantalla === "acceso" ? (
         <AccesoPersona
-          onEntrar={async (usuario, contrasena) => {
-            const respuesta = await cuenta.login(usuario, contrasena);
+          onEntrar={async (usuario, contraseña) => {
+            const respuesta = await cuenta.login(usuario, contraseña);
             if (!respuesta.ok) {
               const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
               setError(fallo?.codigo_error ?? "no se pudo entrar");
@@ -89,8 +89,8 @@ export function Cuenta() {
             setError(null);
             await refrescar();
           }}
-          onRegistrar={async (usuario, contrasena) => {
-            const respuesta = await cuenta.registro(usuario, contrasena);
+          onRegistrar={async (usuario, contraseña) => {
+            const respuesta = await cuenta.registro(usuario, contraseña);
             if (!respuesta.ok) {
               const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
               setError(fallo?.codigo_error ?? "no se pudo crear la cuenta");
@@ -284,27 +284,27 @@ export function Cuenta() {
 }
 
 interface AccesoPersonaProps {
-  onEntrar: (usuario: string, contrasena: string) => Promise<void>;
-  onRegistrar: (usuario: string, contrasena: string) => Promise<void>;
+  onEntrar: (usuario: string, contraseña: string) => Promise<void>;
+  onRegistrar: (usuario: string, contraseña: string) => Promise<void>;
   error?: string | null;
 }
 
 function AccesoPersona({ onEntrar, onRegistrar, error }: AccesoPersonaProps) {
   const [usuario, setUsuario] = useState("");
-  const [contrasena, setContrasena] = useState("");
+  const [contraseña, setContraseña] = useState("");
 
   async function enviar(evento: React.FormEvent) {
     evento.preventDefault();
-    await onEntrar(usuario.trim(), contrasena);
+    await onEntrar(usuario.trim(), contraseña);
     // The password is cleared as soon as the request is sent: it lived
     // in the state and nowhere else.
-    setContrasena("");
+    setContraseña("");
   }
 
   async function registrar(evento: React.FormEvent) {
     evento.preventDefault();
-    await onRegistrar(usuario.trim(), contrasena);
-    setContrasena("");
+    await onRegistrar(usuario.trim(), contraseña);
+    setContraseña("");
   }
 
   return (
@@ -322,14 +322,14 @@ function AccesoPersona({ onEntrar, onRegistrar, error }: AccesoPersonaProps) {
             onChange={(e) => setUsuario(e.target.value)}
             required
           />
-          <label htmlFor="cuenta-contrasena">Tu contrasena</label>
+          <label htmlFor="cuenta-contraseña">Tu contraseña</label>
           <input
-            id="cuenta-contrasena"
+            id="cuenta-contraseña"
             name="password"
             type="password"
             autoComplete="current-password"
-            value={contrasena}
-            onChange={(e) => setContrasena(e.target.value)}
+            value={contraseña}
+            onChange={(e) => setContraseña(e.target.value)}
             required
           />
           <button type="submit">Entrar</button>
@@ -339,7 +339,7 @@ function AccesoPersona({ onEntrar, onRegistrar, error }: AccesoPersonaProps) {
       <section aria-labelledby="crear-cuenta">
         <h2 id="crear-cuenta">Crear una cuenta</h2>
         <p>
-          Eliges tu nombre de usuario y tu contrasena. La tienda no los
+          Eliges tu nombre de usuario y tu contraseña. La tienda no los
           conoce y no puede cambiarlos.
         </p>
         <form onSubmit={registrar}>
@@ -353,14 +353,14 @@ function AccesoPersona({ onEntrar, onRegistrar, error }: AccesoPersonaProps) {
             onChange={(e) => setUsuario(e.target.value)}
             required
           />
-          <label htmlFor="registro-contrasena">Contrasena</label>
+          <label htmlFor="registro-contraseña">Contraseña</label>
           <input
-            id="registro-contrasena"
+            id="registro-contraseña"
             name="password"
             type="password"
             autoComplete="new-password"
-            value={contrasena}
-            onChange={(e) => setContrasena(e.target.value)}
+            value={contraseña}
+            onChange={(e) => setContraseña(e.target.value)}
             required
           />
           <button type="submit">Crear cuenta</button>

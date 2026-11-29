@@ -38,7 +38,7 @@ Las fuentes siguientes se consultaron y leyeron el 2026-10-19. **Ninguna de ella
 
 ## 3. Criterios de éxito (versión completa)
 
-- **URL pública HTTPS** con datos sembrados y **una cuenta por rol** (`dueno@tienda.test`, `dependiente@tienda.test`; contraseña documentada en el README). El tablero refleja la base de datos real, no datos estáticos.
+- **URL pública HTTPS** con datos sembrados y **una cuenta por rol** (`dueño@tienda.test`, `dependiente@tienda.test`; contraseña documentada en el README). El tablero refleja la base de datos real, no datos estáticos.
 - **Tres demostraciones en vivo** que sostienen la nota:
   1. un **cargo por encima del límite** rechazado por el servidor;
   2. la **suspensión automática** de una deuda de **45 días** sin ninguna acción humana;
@@ -77,7 +77,7 @@ El equipo docente puede validar la propuesta o proponer ajustes. Estos son los a
 ### Backend — Django 5.2 + Django REST Framework
 
 - **Autenticación por sesión** con **CSRF** en todas las mutaciones; sin biblioteca de tokens.
-- **Roles**: grupos de Django `dueno` y `dependiente`, mixins de permiso por vista en cada URL y en cada vista DRF, y *querysets* acotados por **`Shop` y por rol**. **No existe** una FK de propietario en ninguna entidad: el ámbito de los datos es la tienda. El payload de `dependiente` en `GET /api/v1/posicion/` devuelve `clientes: []` y **ningún alias en ninguna ruta del JSON**.
+- **Roles**: grupos de Django `dueño` y `dependiente`, mixins de permiso por vista en cada URL y en cada vista DRF, y *querysets* acotados por **`Shop` y por rol**. **No existe** una FK de propietario en ninguna entidad: el ámbito de los datos es la tienda. El payload de `dependiente` en `GET /api/v1/posicion/` devuelve `clientes: []` y **ningún alias en ninguna ruta del JSON**.
 - **Reglas de dominio en un módulo sin ORM** de funciones puras — `allocate_payments` (imputación FIFO), `bucket_of` (tramos de antigüedad), `evaluate_customer` (suspensión) y `real_position` (posición real) — **cubiertas con pruebas unitarias** contra una fixture calculada a mano. Esta es la capa que se traslada 1:1 a la variante `margen`.
 - **Códigos de error**: los fallos de validación de las operaciones de crédito (cargo por encima del límite, cargo a un cliente suspendido) responden **HTTP 422**, no el 400 por defecto de DRF.
 - **Escrituras en transacción**; **formularios validados** (importe positivo; en la libreta `occurred_at` **lo fija el servidor** y la API no lo admite); el libro es **append-only** (sin `UPDATE` ni `DELETE` en la capa de servicio).
@@ -172,7 +172,7 @@ Todos son **creación**, no modificación: no hay ningún componente existente q
 | `LedgerEntry` | `id`, `FK shop`, `FK customer`, `kind` (`cargo`/`pago`/`nota_credito`), `amount`, `description`, `occurred_at`, `FK author`, `created_at` | N—1 `Customer`, N—1 `User`. **Append-only**: sin `UPDATE` ni `DELETE` en la capa de servicio. `amount > 0`. `occurred_at` **lo fija el servidor** (`now()`): la API de escritura no lo admite y una petición que lo envíe se rechaza con 422 (`campo_no_admitido`). |
 | `CashMovement` | `id`, `FK shop`, `kind` (`entrada`/`salida`), `concept`, `amount`, `occurred_at`, `FK author`, `created_at` | N—1 `User`. `amount > 0`. `occurred_at ≤ now`. |
 | `DayClose` | `id`, `FK shop`, `date` (única por tienda), `expected_cash`, `counted_cash`, `variance`, `FK closed_by`, `closed_at` | N—1 `User`. `date` única por tienda. `variance` calculada, no introducida a mano. |
-| `User` | Usuario de Django con grupo `dueno` o `dependiente` | N—1 en `LedgerEntry`, `CashMovement` y `DayClose` (autor registrado en cada escritura). |
+| `User` | Usuario de Django con grupo `dueño` o `dependiente` | N—1 en `LedgerEntry`, `CashMovement` y `DayClose` (autor registrado en cada escritura). |
 
 **Sin columna de saldo.** El saldo pendiente, los tramos de antigüedad, el estado de suspensión y la posición real se **derivan** de los asientos: cualquier fecha pasada se puede recalcular y el número no puede desincronizarse.
 
@@ -209,5 +209,5 @@ Estas capacidades son el contrato entre la propuesta y la fase de especificacion
 
 1. **La evidencia no existe todavía.** `evidence-annex.md` es una plantilla con todos los campos en **PENDIENTE**. Sin las tres entrevistas (y el complemento del formulario) la propuesta solo puede entregarse como borrador, y la variante `fiado` sigue siendo reversible.
 2. **La regla de decisión 1** (¿es el crédito una práctica real?) y la **regla 2** (¿el dueño acepta escribir?) deben cerrarse **antes** de escribir código.
-3. **La URL pública y las cuentas sembradas no existen todavía**: `dueno@tienda.test` y `dependiente@tienda.test` aparecen en la propuesta como criterio de éxito futuro, no como hechos.
+3. **La URL pública y las cuentas sembradas no existen todavía**: `dueño@tienda.test` y `dependiente@tienda.test` aparecen en la propuesta como criterio de éxito futuro, no como hechos.
 4. **Las cifras del ejemplo** (`caja` 412,35 € · `fiado_pendiente` 268,90 € · `posicion_real` 681,25 € · `desviacion` −4,35 €) son **valores de la semilla de demostración**, no datos observados; la propuesta lo indica expresamente para que nadie los lea como evidencia.

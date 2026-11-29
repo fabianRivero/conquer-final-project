@@ -62,7 +62,7 @@ export function Mostrador() {
       <section aria-labelledby="buscar">
         <h2 id="buscar">Buscar a una persona</h2>
         <p>
-          Preguntale su nombre de usuario. **La contrasena la teclea
+          Preguntale su nombre de usuario. **La contraseña la teclea
           ella**, en su propia cuenta: no se pide aqui.
         </p>
         <form

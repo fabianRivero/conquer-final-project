@@ -57,7 +57,7 @@ class ClienteEscaleraSerializer(serializers.Serializer):
 
     It carries the alias and the figures the ladder sorts by. The
     `dependiente` never sees it — it is declared only in
-    `PosicionDuenoSerializer`.
+    `PosicionDueñoSerializer`.
     """
 
     alias = serializers.CharField()
@@ -78,7 +78,7 @@ class SerieCajaSerializer(serializers.Serializer):
     caja = serializers.DecimalField(max_digits=12, decimal_places=2)
 
 
-class PosicionDuenoSerializer(serializers.Serializer):
+class PosicionDueñoSerializer(serializers.Serializer):
     """The owner's board: everything the owner may see.
 
     `caja`, `fiado_pendiente`, `posicion_real`, `buckets`, `clientes[]`,
@@ -123,7 +123,7 @@ class PosicionDependienteSerializer(serializers.Serializer):
         return []
 
 
-class CierreDuenoSerializer(serializers.Serializer):
+class CierreDueñoSerializer(serializers.Serializer):
     """The day's close, as the owner sees it.
 
     `date`, `esperado`, `contado` and `desviacion`. The `esperado` is the

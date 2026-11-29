@@ -91,7 +91,7 @@ person who is a trusted client of it.
 
 | Account | Password | What it sees |
 |---|---|---|
-| `dueno@tienda.test` | `tienda-demo-2026` | the whole board: the equation, the ladder, the close, the proposals, the proposed payments |
+| `dueño@tienda.test` | `tienda-demo-2026` | the whole board: the equation, the ladder, the close, the proposals, the proposed payments |
 | `dependiente@tienda.test` | `tienda-demo-2026` | the drawer, the close, and the credit book **reduced** |
 | `ana` | `tienda-demo-2026` | her own account: her links, her charges, her `fiado`s, and her answer |
 

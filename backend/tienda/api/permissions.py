@@ -19,7 +19,7 @@ door.
 
 Two mechanisms carry the invariant, and this module is one of them:
 
-* `RoleRequired` and `IsDueno` — the staff side, by the membership;
+* `RoleRequired` and `IsDueño` — the staff side, by the membership;
 * `current_shop(request)` — the **single reader** of the staff scope. Every
   staff queryset is filtered through it, so a request can never reach a row
   of another shop.
@@ -44,7 +44,7 @@ from tienda.api.exceptions import (
 #: MEMBERSHIP - and not in a global Django group: a `dependiente` of one
 #: shop is a `dependiente` of that shop and of no other, and a global
 #: group said nothing about which shop it belonged to.
-GRUPO_DUENO = "dueno"
+GRUPO_DUEÑO = "dueño"
 GRUPO_DEPENDIENTE = "dependiente"
 
 
@@ -76,14 +76,14 @@ def rol_en_la_tienda(user, shop_id) -> str | None:
     )
 
 
-def es_dueno(user, shop_id=None) -> bool:
+def es_dueño(user, shop_id=None) -> bool:
     """Whether the user is the OWNER of the shop.
 
     The shop is the session's: the role belongs to a membership, and a
     membership belongs to a shop. When the caller has no shop - the
     login, which is choosing one - the answer is `False`.
     """
-    return rol_en_la_tienda(user, shop_id) == GRUPO_DUENO
+    return rol_en_la_tienda(user, shop_id) == GRUPO_DUEÑO
 
 
 def es_dependiente(user, shop_id=None) -> bool:
@@ -135,7 +135,7 @@ class RoleRequired(BasePermission):
 
         class CashView(APIView):
             permission_classes = [RoleRequired]
-            roles = ("dueno", "dependiente")
+            roles = ("dueño", "dependiente")
 
     **The role is checked against the session's shop.** The membership
     names the shop, so a `dependiente` of one shop holds no role in
@@ -169,15 +169,15 @@ class SoloPersonal(RoleRequired):
     """The two shop roles, and only them.
 
     The cash, the close and the position are the shop's business: the
-    `dueno` and the `dependiente` may both take part in them, and the
+    `dueño` and the `dependiente` may both take part in them, and the
     client may not.
     """
 
-    roles = (GRUPO_DUENO, GRUPO_DEPENDIENTE)
+    roles = (GRUPO_DUEÑO, GRUPO_DEPENDIENTE)
 
 
-class SoloDueno(RoleRequired):
-    """The `dueno`, and only the `dueno`.
+class SoloDueño(RoleRequired):
+    """The `dueño`, and only the `dueño`.
 
     The credit book's POLICY is the owner's alone: the `credit_limit`, the
     suspension, the catalogue and the credential answer 403 to the
@@ -189,10 +189,10 @@ class SoloDueno(RoleRequired):
     different capabilities.
     """
 
-    roles = (GRUPO_DUENO,)
+    roles = (GRUPO_DUEÑO,)
 
 
-class IsDueno(BasePermission):
+class IsDueño(BasePermission):
     """The acting user must be the OWNER of the session's shop.
 
     The credit book's POLICY is the owner's alone. The `dependiente`
@@ -204,7 +204,7 @@ class IsDueno(BasePermission):
         user = getattr(request, "user", None)
         if user is None or not getattr(user, "is_authenticated", False):
             return False
-        return es_dueno(user, current_shop(request))
+        return es_dueño(user, current_shop(request))
 
     def has_object_permission(self, request, view, obj) -> bool:
         return True

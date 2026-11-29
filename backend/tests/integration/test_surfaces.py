@@ -70,13 +70,13 @@ def test_el_tablero_distingue_las_dos_formas():
     codigo = _codigo("src/surfaces/Posicion.tsx")
 
     # The two shapes are told apart.
-    assert "esDelDueno" in codigo
+    assert "esDelDueño" in codigo
     # And the owner's components are rendered inside that branch.
     assert "Ecuacion" in codigo
     assert "Cinta" in codigo
     assert "Escalera" in codigo
     # The `dependiente`'s branch carries ONLY the reduced fields.
-    rama = codigo.split("esDelDueno(tablero) ? (")[1]
+    rama = codigo.split("esDelDueño(tablero) ? (")[1]
     rama = rama.split(") : (")[1]
     for prohibido in ("Ecuacion", "Escalera", "Cinta", "fiado_pendiente",
                       "posicion_real", "buckets"):
@@ -190,7 +190,7 @@ def test_la_confirmacion_y_la_cancelacion_van_a_sus_rutas():
 # ---------------------------------------------------------------------------
 
 
-def test_la_contrasena_de_la_persona_no_se_guarda():
+def test_la_contraseña_de_la_persona_no_se_guarda():
     """The password lives in React state and nowhere else.
 
     It is not in `localStorage`, not in `sessionStorage`, not in the URL.
@@ -201,18 +201,18 @@ def test_la_contrasena_de_la_persona_no_se_guarda():
 
     for prohibido in ("localStorage", "sessionStorage"):
         assert prohibido not in codigo, (
-            f"la persona guarda la contrasena en {prohibido}"
+            f"la persona guarda la contraseña en {prohibido}"
         )
 
 
-def test_la_contrasena_se_limpia_tras_enviarla():
+def test_la_contraseña_se_limpia_tras_enviarla():
     """The password is cleared as soon as the request is sent."""
     codigo = _codigo("src/surfaces/Cuenta.tsx")
 
-    assert 'setContrasena("")' in codigo
+    assert 'setContraseña("")' in codigo
 
 
-def test_el_campo_de_la_contrasena_es_de_tipo_password():
+def test_el_campo_de_la_contraseña_es_de_tipo_password():
     """The password field is masked.
 
     It is a password, and it is the person's own: the shop does not know
@@ -247,7 +247,7 @@ def test_la_cuenta_es_una_tercera_audiencia_en_el_servidor():
     assert "spa_publico" in urls
 
 
-def test_la_contrasena_del_personal_no_se_guarda():
+def test_la_contraseña_del_personal_no_se_guarda():
     """The staff's password lives in React state and nowhere else.
 
     The owner sets it and hands it over. It is not in `localStorage`, not
@@ -258,25 +258,25 @@ def test_la_contrasena_del_personal_no_se_guarda():
 
     for prohibido in ("localStorage", "sessionStorage"):
         assert prohibido not in codigo, (
-            f"el personal guarda la contrasena en {prohibido}"
+            f"el personal guarda la contraseña en {prohibido}"
         )
 
 
-def test_la_contrasena_del_personal_se_limpia_tras_enviarla():
+def test_la_contraseña_del_personal_se_limpia_tras_enviarla():
     """The password is cleared as soon as the request is sent."""
     codigo = _codigo("src/components/Personal.tsx")
 
     assert 'setPassword("")' in codigo
 
 
-def test_el_campo_de_la_contrasena_del_personal_es_de_tipo_password():
+def test_el_campo_de_la_contraseña_del_personal_es_de_tipo_password():
     """The password field is masked."""
     codigo = _codigo("src/components/Personal.tsx")
 
     assert 'type="password"' in codigo
 
 
-def test_el_personal_solo_lo_ve_el_dueno():
+def test_el_personal_solo_lo_ve_el_dueño():
     """The staff's screen is in the OWNER's branch of the board.
 
     The `dependiente` operates the counter: administrating the staff is
@@ -284,9 +284,9 @@ def test_el_personal_solo_lo_ve_el_dueno():
     """
     codigo = _codigo("src/surfaces/Posicion.tsx")
 
-    # El componente se renderiza dentro de la rama del dueno.
-    rama = codigo.split("esDelDueno(tablero) ? (", 1)
-    assert len(rama) == 2, "la rama del dueno no esta en la superficie"
+    # El componente se renderiza dentro de la rama del dueño.
+    rama = codigo.split("esDelDueño(tablero) ? (", 1)
+    assert len(rama) == 2, "la rama del dueño no esta en la superficie"
     assert "<Personal" in rama[1].split(") : (", 1)[0]
 
 

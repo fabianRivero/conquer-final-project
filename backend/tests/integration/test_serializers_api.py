@@ -126,7 +126,7 @@ def test_the_client_schema_shares_no_field_with_the_staff_only_list():
 
 def test_the_owner_position_carries_its_seven_fields():
     """The owner's board: the ladder, the position, the buckets and the series."""
-    declarados = fields_de(staff.PosicionDuenoSerializer)
+    declarados = fields_de(staff.PosicionDueñoSerializer)
     for campo in (
         "caja",
         "fiado_pendiente",
@@ -176,12 +176,12 @@ def test_the_dependent_position_answers_an_empty_customer_list():
 
 def test_the_two_closes_differ_in_exactly_one_field():
     """The owner's close carries the date; the dependent's does not."""
-    dueno = fields_de(staff.CierreDuenoSerializer)
+    dueño = fields_de(staff.CierreDueñoSerializer)
     dependiente = fields_de(staff.CierreDependienteSerializer)
 
-    assert dueno == {"date", "esperado", "contado", "desviacion"}
+    assert dueño == {"date", "esperado", "contado", "desviacion"}
     assert dependiente == {"esperado", "contado", "desviacion"}
-    assert dueno - dependiente == {"date"}
+    assert dueño - dependiente == {"date"}
 
 
 def test_the_proposal_screen_carries_the_itemisation_and_nothing_else():

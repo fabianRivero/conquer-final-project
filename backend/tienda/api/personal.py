@@ -78,7 +78,7 @@ class _ApiViewConBorrado(APIView):
     http_method_names = ["get", "post", "delete"]
 
 
-class EsDuenoDelNegocio(BasePermission):
+class EsDueñoDelNegocio(BasePermission):
     """The acting user is the OWNER of the session's business.
 
     **Only the owner gives staff.** Administrating the staff is the
@@ -87,12 +87,12 @@ class EsDuenoDelNegocio(BasePermission):
     """
 
     def has_permission(self, request, view) -> bool:
-        from tienda.api.permissions import current_shop, es_dueno
+        from tienda.api.permissions import current_shop, es_dueño
 
         user = getattr(request, "user", None)
         if user is None or not getattr(user, "is_authenticated", False):
             return False
-        return es_dueno(user, current_shop(request))
+        return es_dueño(user, current_shop(request))
 
     def has_object_permission(self, request, view, obj) -> bool:
         return True
@@ -119,7 +119,7 @@ class LoginTiendaView(_RutaSinSesion):
             return Response(
                 {
                     "codigo_error": "credenciales_invalidas",
-                    "detail": "Usuario o contrasena incorrectos.",
+                    "detail": "Usuario o contraseña incorrectos.",
                 },
                 status=status.HTTP_401_UNAUTHORIZED,
             )
@@ -157,7 +157,7 @@ class LoginTiendaView(_RutaSinSesion):
             return Response(
                 {
                     "codigo_error": "credenciales_invalidas",
-                    "detail": "Usuario o contrasena incorrectos.",
+                    "detail": "Usuario o contraseña incorrectos.",
                 },
                 status=status.HTTP_401_UNAUTHORIZED,
             )
@@ -185,7 +185,7 @@ class PersonalView(_ApiViewBase):
     the membership that says the role and the shop. `GET` lists them.
     """
 
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsDueñoDelNegocio]
 
     def _perfil(self, request):
         from tienda.api.permissions import current_shop
@@ -233,8 +233,8 @@ class PersonalView(_ApiViewBase):
         if len(password) <= 5:
             return Response(
                 {
-                    "codigo_error": "contrasena_corta",
-                    "detail": "La contrasena debe tener mas de cinco caracteres.",
+                    "codigo_error": "contraseña_corta",
+                    "detail": "La contraseña debe tener mas de cinco caracteres.",
                 },
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
@@ -292,7 +292,7 @@ class PersonalMiembroView(_ApiViewConBorrado):
     rows stay, and the person keeps whatever account of her own she had.
     """
 
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsDueñoDelNegocio]
 
     def delete(self, request, user_id):
         from tienda.api.permissions import current_shop

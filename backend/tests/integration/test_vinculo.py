@@ -55,10 +55,10 @@ def negocio(db):
 
     from tienda.models import PerfilTienda, Shop
 
-    dueno = User.objects.create_user(username="dueno", password="secreta123")
+    dueño = User.objects.create_user(username="dueño", password="secreta123")
     tienda = Shop.objects.create(name="Tienda de prueba", opening_cash=D("150.00"))
     perfil = PerfilTienda.objects.create(
-        user=dueno,
+        user=dueño,
         nombre=tienda.name,
         direccion="",
         nif="",
@@ -68,11 +68,11 @@ def negocio(db):
 
 
 @pytest.fixture
-def dueno(negocio):
+def dueño(negocio):
     from tests.conftest import membresia
 
     user = negocio.user
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
     return user
 
 
@@ -95,12 +95,12 @@ def vinculo(db, negocio, cliente):
 
 
 @pytest.fixture
-def api(dueno, negocio):
+def api(dueño, negocio):
     """A client whose session names the shop."""
     from django.contrib.sessions.backends.db import SessionStore
 
     cliente = APIClient()
-    cliente.force_authenticate(dueno)
+    cliente.force_authenticate(dueño)
     sesion = SessionStore()
     sesion["shop_id"] = negocio.shop.id
     sesion.save()
@@ -281,7 +281,7 @@ def test_el_cliente_puede_rechazar(db, negocio, cliente):
     assert vinculo.rechazado_at is not None
 
 
-def test_el_dueno_elimina_sin_preguntar(db, negocio, cliente):
+def test_el_dueño_elimina_sin_preguntar(db, negocio, cliente):
     """The owner removes the client - and **does not ask**.
 
     **The removal is the owner's alone**: the client does not consent to
@@ -294,7 +294,7 @@ def test_el_dueno_elimina_sin_preguntar(db, negocio, cliente):
         credit_limit=Decimal("100.00"),
     )
 
-    _eliminar(dueno := User.objects.get(username="dueno"), negocio.shop, cliente)
+    _eliminar(dueño := User.objects.get(username="dueño"), negocio.shop, cliente)
 
     vinculo = Vinculo.objects.get(cliente=cliente)
     assert vinculo.estado == "eliminado"
@@ -304,7 +304,7 @@ def test_el_dueno_elimina_sin_preguntar(db, negocio, cliente):
     assert Customer.objects.filter(id=cliente.id).exists()
 
 
-def test_el_dueno_re_integra_y_el_cliente_vuelve_a_decidir(db, negocio, cliente):
+def test_el_dueño_re_integra_y_el_cliente_vuelve_a_decidir(db, negocio, cliente):
     """The owner re-adds the client, and **the client decides again**.
 
     **The re-integration creates a PENDING link**, not an accepted one:
@@ -318,7 +318,7 @@ def test_el_dueno_re_integra_y_el_cliente_vuelve_a_decidir(db, negocio, cliente)
         credit_limit=Decimal("100.00"),
     )
 
-    _reintegrar(User.objects.get(username="dueno"), negocio.shop, cliente)
+    _reintegrar(User.objects.get(username="dueño"), negocio.shop, cliente)
 
     vinculo = Vinculo.objects.get(cliente=cliente)
     assert vinculo.estado == "pendiente"
@@ -375,15 +375,15 @@ def _rechazar(cliente, tienda):
     return rechazar_vinculo(cliente, vinculo.id)
 
 
-def _eliminar(dueno, tienda, cliente):
+def _eliminar(dueño, tienda, cliente):
     """The owner takes the client off the shop's trusted list."""
     from tienda.services import eliminar_vinculo
 
-    return eliminar_vinculo(dueno, tienda, cliente)
+    return eliminar_vinculo(dueño, tienda, cliente)
 
 
-def _reintegrar(dueno, tienda, cliente):
+def _reintegrar(dueño, tienda, cliente):
     """The owner asks again."""
     from tienda.services import pedir_vinculo
 
-    return pedir_vinculo(dueno, tienda, cliente)
+    return pedir_vinculo(dueño, tienda, cliente)

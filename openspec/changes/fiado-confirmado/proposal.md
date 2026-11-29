@@ -18,7 +18,7 @@ El contexto lo impone: una tienda de 30–120 m², con 1–3 personas y 100–40
 
 | Principal | Qué es | Qué puede |
 | --- | --- | --- |
-| `dueño` | Usuario Django, grupo `dueno` | Todo: clientes, crédito, `cargo`, `pago`, antigüedad, suspensión, `posición real`, cierre, `codigo`, propuestas, confirmaciones y validación de pagos. |
+| `dueño` | Usuario Django, grupo `dueño` | Todo: clientes, crédito, `cargo`, `pago`, antigüedad, suspensión, `posición real`, cierre, `codigo`, propuestas, confirmaciones y validación de pagos. |
 | `dependiente` | Usuario Django, grupo `dependiente` | Registra `caja` y cierre del día. **El libro de crédito le devuelve 403**, sin alias ni saldos. *Una capacidad estrecha y condicional:* preparar **una** propuesta y registrar su confirmación, sin ver lista, saldo ni antigüedad — y solo si la gate N5 se abre. |
 | `cliente` | **No es un rol.** No es grupo, ni `User`, ni sesión: es una **credencial portadora (`codigo`) acotada a un único `Customer`**, resuelta en el servidor | Ver sus cargos **confirmados** con su desglose completo, y **proponer un pago**. **Nada más**: ni confirmar, ni cancelar, ni disputar, ni registrar un pago, ni la `caja`, ni la `posición real`, ni otro cliente. |
 
@@ -56,7 +56,7 @@ Capacidades **modificadas**: ninguna. Las especificaciones de `tienda-barrio` qu
 | `CashMovement` | `id, kind (`entrada` \| `salida`), amount, occurred_at, concept, FK user` — N—1 `Shop` |
 | `DayClose` | `id, date, esperado, contado, desviacion, FK user` — N—1 `Shop` |
 
-Más el `User` de Django, los grupos `dueno` y `dependiente`, `CustomerCodigo` (la credencial) y `CodigoIntento` (el registro de throttle).
+Más el `User` de Django, los grupos `dueño` y `dependiente`, `CustomerCodigo` (la credencial) y `CodigoIntento` (el registro de throttle).
 
 **Invariantes:**
 - `LedgerEntry.amount == Σ CargoLinea.total`, comprobado en el servidor dentro de la transacción de escritura. **El desglose es obligatorio**: un cargo sin líneas no se puede escribir.
@@ -164,7 +164,7 @@ Toda la diferencia está en **encaje de alcance (−2)** y **riesgo técnico (�
 
 **El instrumento de validación existe, no se ha ejecutado y no se va a ejecutar.** `evidence-annex.md` conserva el guion revisado (las seis preguntas originales, verbatim, más **N1–N7**), la hoja de captura extendida y la lista de comprobación, como **el registro del método que estaba disponible**. Sus campos siguen en `PENDIENTE` y **no contienen ninguna cita, cifra ni respuesta**: no hay datos inventados.
 
-**Que no se vaya a ejecutar no lo vuelve menos bueno ni más malo: lo vuelve DECLARADO.** Un proyecto que dice "esto es una hipótesis y la sé" es más honesto que uno que dice "esto es una hipótesis y la verificaré" y no lo verifica. La diferencia está en el §4 del anexo, que conserva **qué confirmaría cada regla** — por si algún día alguien con acceso a tiendas quiere ejecutarla.
+**Que no se vaya a ejecutar no lo vuelve menos bueño ni más malo: lo vuelve DECLARADO.** Un proyecto que dice "esto es una hipótesis y la sé" es más honesto que uno que dice "esto es una hipótesis y la verificaré" y no lo verifica. La diferencia está en el §4 del anexo, que conserva **qué confirmaría cada regla** — por si algún día alguien con acceso a tiendas quiere ejecutarla.
 
 **Qué cambiaría si algún día alguien ejecutara la validación y contradijera el supuesto.** Si una ronda de entrevistas mostrara que los dueños no piden la confirmación (Regla 4 vacía), el alcance se reduciría a `fiado desglosado` y se retirarían la superficie de cliente, las rutas de cliente y los **10 requisitos condicionados**. Esa reducción está ya diseñada y acotada en `design.md` §19, y **queda documentada aunque la ronda no se vaya a realizar**: es la respuesta a "cómo sería esto sin la superficie de cliente", y el documento le debe esa respuesta a quien lo lea después.
 

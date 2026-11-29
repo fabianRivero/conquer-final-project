@@ -226,7 +226,7 @@ Phase 2 onward are untouched: 2.1–2.6 (data model and constraints), 3.1–3.18
 
 **The twelve entities.** `Shop` · `Customer` · `LedgerEntry` · `CashMovement` · `DayClose` ·
 `Producto` · `CargoLinea` · `Confirmacion` · `StockMovement` · `CustomerCodigo` ·
-`CodigoIntento`, plus Django's own `auth.User` unmodified, with the `dueno` and
+`CodigoIntento`, plus Django's own `auth.User` unmodified, with the `dueño` and
 `dependiente` groups.
 
 **`Confirmacion.cargo_id` is not `LedgerEntry.cargo_id`.** They are two different columns on

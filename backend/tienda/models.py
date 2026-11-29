@@ -983,7 +983,7 @@ class StockMovement(models.Model):
 #: The roles of a shop's staff. The role lives in the RELATION - the
 #: membership - and not in a global Django group: a `dependiente` of one
 #: shop is a `dependiente` of that shop and of no other.
-MIEMBRO_ROLES = ("dueno", "dependiente")
+MIEMBRO_ROLES = ("dueño", "dependiente")
 
 
 class MiembroDeTienda(models.Model):
@@ -1008,7 +1008,7 @@ class MiembroDeTienda(models.Model):
     and each login resolves exactly one shop. That is why the login asks
     for no shop name.
 
-    The owner is a member of their own shop, with the role `dueno`. The
+    The owner is a member of their own shop, with the role `dueño`. The
     owner may also act as one of their staff members - and then the
     session is **that member's**, with that member's credentials, so the
     row that records the act says **the member acted** and not "the

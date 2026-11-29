@@ -17,8 +17,8 @@ def Shop_usuarios_a_membresias(apps, schema_editor):
     This converts what exists into what the model says. For each pair of
     (shop, user) in `Shop.usuarios`:
 
-    * the role comes from the user's `dependiente` group, or is `dueno`
-      when the user has none - the OWNER of a shop is the `dueno` of it;
+    * the role comes from the user's `dependiente` group, or is `dueño`
+      when the user has none - the OWNER of a shop is the `dueño` of it;
     * the business profile is the one that owns the shop, and it is
       CREATED when it does not exist: a shop that has staff has a
       business, and the profile is what the membership names.
@@ -33,20 +33,20 @@ def Shop_usuarios_a_membresias(apps, schema_editor):
     Group = apps.get_model("auth", "Group")
 
     grupo_dependiente = Group.objects.filter(name="dependiente").first()
-    grupo_dueno = Group.objects.filter(name="dueno").first()
+    grupo_dueño = Group.objects.filter(name="dueño").first()
 
     for shop in Shop.objects.all():
         # The business that owns this shop. One per shop: the membership
         # names the BUSINESS, and the business names the shop.
         perfil = PerfilTienda.objects.filter(shop=shop).first()
         if perfil is None:
-            dueno = shop.usuarios.filter(groups=grupo_dueno).first()
-            if dueno is None:
-                dueno = shop.usuarios.first()
-            if dueno is None:
+            dueño = shop.usuarios.filter(groups=grupo_dueño).first()
+            if dueño is None:
+                dueño = shop.usuarios.first()
+            if dueño is None:
                 continue
             perfil = PerfilTienda.objects.create(
-                user=dueno,
+                user=dueño,
                 nombre=shop.name,
                 direccion="",
                 nif="",
@@ -59,7 +59,7 @@ def Shop_usuarios_a_membresias(apps, schema_editor):
             ).exists():
                 rol = "dependiente"
             else:
-                rol = "dueno"
+                rol = "dueño"
             MiembroDeTienda.objects.get_or_create(
                 perfil_tienda=perfil,
                 user=user,
@@ -109,14 +109,14 @@ class Migration(migrations.Migration):
             name='MiembroDeTienda',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('rol', models.CharField(choices=[('dueno', 'dueno'), ('dependiente', 'dependiente')], max_length=20)),
+                ('rol', models.CharField(choices=[('dueño', 'dueño'), ('dependiente', 'dependiente')], max_length=20)),
                 ('creado_en', models.DateTimeField(auto_now_add=True)),
                 ('perfil_tienda', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='miembros', to='tienda.perfiltienda')),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='miembros_de_tienda', to=settings.AUTH_USER_MODEL)),
             ],
             options={
                 'db_table': 'tienda_miembrodetienda',
-                'constraints': [models.CheckConstraint(condition=models.Q(('rol__in', ('dueno', 'dependiente'))), name='chk_miembrodetienda_rol_vocabulary'), models.UniqueConstraint(fields=('perfil_tienda', 'user'), name='uniq_miembrodetienda_one_per_user_per_shop')],
+                'constraints': [models.CheckConstraint(condition=models.Q(('rol__in', ('dueño', 'dependiente'))), name='chk_miembrodetienda_rol_vocabulary'), models.UniqueConstraint(fields=('perfil_tienda', 'user'), name='uniq_miembrodetienda_one_per_user_per_shop')],
             },
         ),
         # The data: the staff of a shop become memberships.

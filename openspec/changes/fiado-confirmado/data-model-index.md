@@ -8,7 +8,7 @@
 | Entity | Fields · relations |
 |---|---|
 | `Shop` | `name` (unique), `opening_cash` (≥ 0), `currency`, `is_demo`, `usuarios` M2M → `User` |
-| `User` | Django `auth.User`, **unmodified**; groups `dueno`, `dependiente` |
+| `User` | Django `auth.User`, **unmodified**; groups `dueño`, `dependiente` |
 | `Customer` | → `Shop` CASCADE, `User`? PROTECT (`created_by_id?`, the staff member who registered the customer; NULL when the customer predates the register), `User`? PROTECT (`suspended_override_by_id?`, the user who lifted the suspension): `alias`, `phone?`, `credit_limit?` (NULL = «sin límite»), `suspended_override_at?`; UNIQUE `(shop_id, alias)` |
 | `FiadoPropuesto` | → `Shop` CASCADE, `Customer` CASCADE, `User` PROTECT (`user`, the preparer — and the ownership): `estado` ∈ {`pendiente`,`confirmado`,`cancelado`}, `total` (≥ 0), `created_at`, `confirmed_at?`, `canceled_at?` |
 | `PropuestaLinea` | → `FiadoPropuesto` CASCADE, `Producto` PROTECT: `producto`, `cantidad` (> 0), `precio_unitario` (≥ 0), `total` = `round(cantidad × precio_unitario, 2)` |

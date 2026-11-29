@@ -169,7 +169,7 @@ Three properties make it not a POS and not a notebook:
 
 ### T3 — The third actor
 
-**The previous claim.** *"Exactly two roles, enforced server-side (Django groups `dueno` and `dependiente`), with the credit book owner-only and a hard 403 for `dependiente`."*
+**The previous claim.** *"Exactly two roles, enforced server-side (Django groups `dueño` and `dependiente`), with the credit book owner-only and a hard 403 for `dependiente`."*
 
 **Decision — the client is not a role.** The client is **not** a Django group, **not** a Django `User`, and **not** a session. It is a **bearer credential scoped to exactly one `Customer`**, resolved server-side on every request, with the scope coming from the credential and from nothing else — never from a URL segment, never from a body field, never from a session key.
 

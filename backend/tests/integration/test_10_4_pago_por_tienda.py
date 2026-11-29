@@ -52,7 +52,7 @@ from tienda.models import (
 
 @pytest.fixture
 def owner(db, negocio):
-    membresia(negocio, negocio.user, "dueno")
+    membresia(negocio, negocio.user, "dueño")
     return negocio.user
 
 
@@ -68,9 +68,9 @@ def otra_tienda(db):
     The person owes in both, and that is the whole point: one person,
     two shops, two debts.
     """
-    dueno = User.objects.create_user(username="dueno2", password="secreta123")
+    dueño = User.objects.create_user(username="dueño2", password="secreta123")
     perfil = PerfilTienda.objects.create(
-        user=dueno,
+        user=dueño,
         nombre="Otra tienda",
         direccion="",
         nif="",
@@ -78,7 +78,7 @@ def otra_tienda(db):
             name="Otra tienda", opening_cash=Decimal("0.00")
         ),
     )
-    membresia(perfil, dueno, "dueno")
+    membresia(perfil, dueño, "dueño")
     return perfil.shop
 
 

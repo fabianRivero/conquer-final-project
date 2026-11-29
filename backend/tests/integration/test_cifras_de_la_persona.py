@@ -50,7 +50,7 @@ def persona_con_dos_tiendas(db, negocio):
         username="ana.perez",
         alias="Ana",
         shop=negocio.shop,
-        dueno=negocio.user,
+        dueño=negocio.user,
     )
     otra = Shop.objects.create(
         name="Tienda de al lado", opening_cash=Decimal("150.00")
@@ -85,7 +85,7 @@ def api_persona(persona_con_dos_tiendas):
     return api
 
 
-def test_las_rutas_de_la_persona_no_traen_las_cifras_del_dueno(
+def test_las_rutas_de_la_persona_no_traen_las_cifras_del_dueño(
     api_persona, persona_con_dos_tiendas
 ):
     """CAC-10, asserted on the routes that actually run.

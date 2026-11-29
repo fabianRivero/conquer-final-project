@@ -54,7 +54,7 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-def api(dueno, perfil, shop, miembro_dueno, db):
+def api(dueño, perfil, shop, miembro_dueño, db):
     """A client whose session names the shop AND whose user is the owner.
 
     **Both.** The shop is the scope and the role is the membership, and
@@ -65,7 +65,7 @@ def api(dueno, perfil, shop, miembro_dueno, db):
     from django.contrib.sessions.backends.db import SessionStore
 
     cliente = APIClient()
-    cliente.force_authenticate(dueno)
+    cliente.force_authenticate(dueño)
     sesion = SessionStore()
     sesion["shop_id"] = shop.id
     sesion.save()
@@ -76,15 +76,15 @@ def api(dueno, perfil, shop, miembro_dueno, db):
 @pytest.fixture
 def perfil(db):
     """The shop's business profile, owned by the owner."""
-    dueno = User.objects.create_user(username="dueno", password="secreta123")
+    dueño = User.objects.create_user(username="dueño", password="secreta123")
     negocio = PerfilTienda.objects.create(
-        user=dueno, nombre="Tienda de Ana", direccion="Calle Mayor 1"
+        user=dueño, nombre="Tienda de Ana", direccion="Calle Mayor 1"
     )
     return negocio
 
 
 @pytest.fixture
-def dueno(perfil):
+def dueño(perfil):
     """The owner, as a member of their own shop."""
     return perfil.user
 
@@ -101,10 +101,10 @@ def shop(perfil, db):
 
 
 @pytest.fixture
-def miembro_dueno(dueno, perfil, db):
+def miembro_dueño(dueño, perfil, db):
     """The owner's membership: the role lives in the relation."""
     return MiembroDeTienda.objects.create(
-        perfil_tienda=perfil, user=dueno, rol="dueno"
+        perfil_tienda=perfil, user=dueño, rol="dueño"
     )
 
 
@@ -150,7 +150,7 @@ def _sesion_de(usuario, tienda):
 # ---------------------------------------------------------------------------
 
 
-def test_el_dueno_da_de_alta_un_dependiente(api, dueno, perfil, shop, db, miembro_dueno):
+def test_el_dueño_da_de_alta_un_dependiente(api, dueño, perfil, shop, db, miembro_dueño):
     """The shop gives its `dependiente` a user.
 
     The row says **the role and the shop**, and it is the ROLE that lives
@@ -170,13 +170,13 @@ def test_el_dueno_da_de_alta_un_dependiente(api, dueno, perfil, shop, db, miembr
     assert miembro.rol == "dependiente"
     # And the owner is a member of their own shop.
     assert MiembroDeTienda.objects.filter(
-        perfil_tienda=perfil, rol="dueno"
+        perfil_tienda=perfil, rol="dueño"
     ).count() == 1
     # And the user can sign in with those credentials.
     assert miembro.user.check_password("secreta123")
 
 
-def test_el_dueno_no_da_de_alta_dos_veces_al_mismo_usuario(api, dueno, perfil, shop, db, miembro_dueno):
+def test_el_dueño_no_da_de_alta_dos_veces_al_mismo_usuario(api, dueño, perfil, shop, db, miembro_dueño):
     """The same user is not a member of the same shop twice."""
     api.post(
         reverse("api:personal"),
@@ -218,7 +218,7 @@ def test_el_dependiente_no_da_de_alta_personal(
     ).count() == 1
 
 
-def test_el_dueno_ve_su_personal(api, dueno, perfil, shop, dependiente, db, miembro_dueno):
+def test_el_dueño_ve_su_personal(api, dueño, perfil, shop, dependiente, db, miembro_dueño):
     """The owner sees the staff of their shop."""
     respuesta = api.get(reverse("api:personal"))
 
@@ -232,7 +232,7 @@ def test_el_dueno_ve_su_personal(api, dueno, perfil, shop, dependiente, db, miem
     assert cuerpo[0]["rol"] == "dependiente"
 
 
-def test_el_dueno_quita_a_un_dependiente(api, dueno, perfil, shop, dependiente, db, miembro_dueno):
+def test_el_dueño_quita_a_un_dependiente(api, dueño, perfil, shop, dependiente, db, miembro_dueño):
     """The owner takes the staff member off the shop.
 
     It is a **removal from the shop**, not a deletion: the user and its
@@ -255,7 +255,7 @@ def test_el_dueno_quita_a_un_dependiente(api, dueno, perfil, shop, dependiente, 
 # ---------------------------------------------------------------------------
 
 
-def test_el_rol_sigue_a_la_relacion_y_no_al_grupo(db, dueno, perfil, shop, dependiente):
+def test_el_rol_sigue_a_la_relacion_y_no_al_grupo(db, dueño, perfil, shop, dependiente):
     """The role is the RELATION's, not a global group's.
 
     The user has **no group at all** and is still a `dependiente` of this
@@ -281,7 +281,7 @@ def test_el_rol_sigue_a_la_relacion_y_no_al_grupo(db, dueno, perfil, shop, depen
 
 
 def test_el_dependiente_de_una_tienda_no_alcanza_otra(
-    db, dueno, perfil, shop, dependiente
+    db, dueño, perfil, shop, dependiente
 ):
     """One shop's staff reach no other shop.
 
@@ -289,7 +289,7 @@ def test_el_dependiente_de_una_tienda_no_alcanza_otra(
     group let one shop's staff act in every shop.
     """
     otra = PerfilTienda.objects.create(
-        user=dueno, nombre="El Kiosco de Ana", direccion="Calle Mayor 2"
+        user=dueño, nombre="El Kiosco de Ana", direccion="Calle Mayor 2"
     )
     otra_shop = Shop.objects.create(
         name="El Kiosco de Ana", opening_cash=Decimal("0.00")
@@ -312,8 +312,8 @@ def test_el_dependiente_de_una_tienda_no_alcanza_otra(
 # ---------------------------------------------------------------------------
 
 
-def test_el_dueno_entra_con_su_usuario_y_contrasena(
-    api, dueno, perfil, shop, db, miembro_dueno):
+def test_el_dueño_entra_con_su_usuario_y_contraseña(
+    api, dueño, perfil, shop, db, miembro_dueño):
     """The owner signs in with his own credentials.
 
     The session names the shop he chose, and the role comes from the
@@ -323,7 +323,7 @@ def test_el_dueno_entra_con_su_usuario_y_contrasena(
         reverse("api:login_tienda"),
         {
             "perfil_tienda": perfil.id,
-            "username": "dueno",
+            "username": "dueño",
             "password": "secreta123",
         },
         format="json",
@@ -331,12 +331,12 @@ def test_el_dueno_entra_con_su_usuario_y_contrasena(
 
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
-    assert cuerpo["rol"] == "dueno"
+    assert cuerpo["rol"] == "dueño"
     assert cuerpo["perfil_tienda"] == perfil.id
 
 
-def test_el_dependiente_entra_con_su_usuario_y_contrasena(
-    api, dueno, perfil, shop, dependiente, db):
+def test_el_dependiente_entra_con_su_usuario_y_contraseña(
+    api, dueño, perfil, shop, dependiente, db):
     """The `dependiente` signs in with the credentials the shop gave him.
 
     **No shop name.** His username already says which shop he belongs
@@ -354,7 +354,7 @@ def test_el_dependiente_entra_con_su_usuario_y_contrasena(
     assert cuerpo["perfil_tienda"] == perfil.id
 
 
-def test_el_login_exige_el_rol_del_dueno(api, dueno, perfil, shop, db, miembro_dueno):
+def test_el_login_exige_el_rol_del_dueño(api, dueño, perfil, shop, db, miembro_dueño):
     """The owner signs in as HIMSELF.
 
     Entering as one of his staff members is a **separate act**: the
@@ -364,7 +364,7 @@ def test_el_login_exige_el_rol_del_dueno(api, dueno, perfil, shop, db, miembro_d
     """
     respuesta = api.post(
         reverse("api:login_tienda"),
-        {"perfil_tienda": perfil.id, "username": "dueno", "password": "incorrecta"},
+        {"perfil_tienda": perfil.id, "username": "dueño", "password": "incorrecta"},
         format="json",
     )
 
@@ -372,8 +372,8 @@ def test_el_login_exige_el_rol_del_dueno(api, dueno, perfil, shop, db, miembro_d
     assert respuesta.json()["codigo_error"] == "credenciales_invalidas"
 
 
-def test_el_dueno_entra_como_su_dependiente_con_sus_credenciales(
-    api, dueno, perfil, shop, dependiente, db, miembro_dueno):
+def test_el_dueño_entra_como_su_dependiente_con_sus_credenciales(
+    api, dueño, perfil, shop, dependiente, db, miembro_dueño):
     """The owner may act as his `dependiente` - with THAT member's credentials.
 
     The owner chose the staff member and writes **his** credentials. The
@@ -396,7 +396,7 @@ def test_el_dueno_entra_como_su_dependiente_con_sus_credenciales(
     assert cuerpo["usuario"] == "ayudante"
 
 
-def test_el_login_refusa_un_usuario_que_no_existe(api, dueno, perfil, shop, db, miembro_dueno):
+def test_el_login_refusa_un_usuario_que_no_existe(api, dueño, perfil, shop, db, miembro_dueño):
     """The refusal is byte-identical for an unknown user and a wrong
     password: "no such user" is an oracle."""
     respuesta = api.post(
@@ -410,7 +410,7 @@ def test_el_login_refusa_un_usuario_que_no_existe(api, dueno, perfil, shop, db, 
 
 
 def test_el_login_de_un_dependiente_necesita_su_nombre_de_tienda(
-    api, dueno, perfil, shop, dependiente, db, miembro_dueno):
+    api, dueño, perfil, shop, dependiente, db, miembro_dueño):
     """A `dependiente` has no shop to choose: his username says it.
 
     And the owner, who may own several shops, names the one he enters.
@@ -420,7 +420,7 @@ def test_el_login_de_un_dependiente_necesita_su_nombre_de_tienda(
         reverse("api:login_tienda"),
         {
             "perfil_tienda": perfil.id,
-            "username": "dueno",
+            "username": "dueño",
             "password": "secreta123",
         },
         format="json",

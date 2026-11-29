@@ -67,7 +67,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def owner(db, negocio):
     user = negocio.user
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
     return user
 
 
@@ -133,7 +133,7 @@ def api_cliente():
 
 
 @pytest.fixture
-def api_dueno(owner, tienda):
+def api_dueño(owner, tienda):
     """The owner's client, with the shop in its session."""
     from django.contrib.sessions.backends.db import SessionStore
 
@@ -243,7 +243,7 @@ def test_the_proposal_names_no_charge(api_cliente, persona, tienda, customer, ow
 
 
 def test_validating_appends_the_pago_and_its_imputations(
-    api_cliente, api_dueno, persona, tienda, customer, owner, producto
+    api_cliente, api_dueño, persona, tienda, customer, owner, producto
 ):
     """PA-09, ADR-27: the validation appends the `pago` and its repartition.
 
@@ -280,7 +280,7 @@ def test_validating_appends_the_pago_and_its_imputations(
     )
     propuesta = PagoPropuesto.objects.get()
 
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:pago_validar", args=[propuesta.id]), {}, format="json"
     )
 
@@ -303,7 +303,7 @@ def test_validating_appends_the_pago_and_its_imputations(
 
 
 def test_a_second_validation_is_refused_and_appends_nothing(
-    api_cliente, api_dueno, persona, tienda, customer, owner, producto
+    api_cliente, api_dueño, persona, tienda, customer, owner, producto
 ):
     """Rule 18: a proposed payment is resolved once."""
     _cargo(tienda, customer, owner, producto)
@@ -313,10 +313,10 @@ def test_a_second_validation_is_refused_and_appends_nothing(
     )
     propuesta = PagoPropuesto.objects.get()
 
-    api_dueno.post(
+    api_dueño.post(
         reverse("api:pago_validar", args=[propuesta.id]), {}, format="json"
     )
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:pago_validar", args=[propuesta.id]), {}, format="json"
     )
 
@@ -325,7 +325,7 @@ def test_a_second_validation_is_refused_and_appends_nothing(
     assert LedgerEntry.objects.filter(kind="pago").count() == 1
 
 
-def test_rejecting_writes_no_pago(api_cliente, api_dueno, persona, tienda, customer, owner, producto):
+def test_rejecting_writes_no_pago(api_cliente, api_dueño, persona, tienda, customer, owner, producto):
     """CC-07: the rejection writes no `pago`."""
     _cargo(tienda, customer, owner, producto)
 
@@ -334,7 +334,7 @@ def test_rejecting_writes_no_pago(api_cliente, api_dueno, persona, tienda, custo
     )
     propuesta = PagoPropuesto.objects.get()
 
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:pago_rechazar", args=[propuesta.id]), {}, format="json"
     )
 
@@ -346,7 +346,7 @@ def test_rejecting_writes_no_pago(api_cliente, api_dueno, persona, tienda, custo
 
 
 def test_an_amount_larger_than_the_outstanding_is_refused(
-    api_cliente, api_dueno, persona, tienda, customer, owner, producto
+    api_cliente, api_dueño, persona, tienda, customer, owner, producto
 ):
     """Rule 19, ADR-26: the excess is change and it never enters the book.
 
@@ -361,7 +361,7 @@ def test_an_amount_larger_than_the_outstanding_is_refused(
     )
     propuesta = PagoPropuesto.objects.get()
 
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:pago_validar", args=[propuesta.id]), {}, format="json"
     )
 

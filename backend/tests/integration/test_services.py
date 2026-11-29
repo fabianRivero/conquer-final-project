@@ -53,7 +53,7 @@ pytestmark = pytest.mark.integration
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user(username="dueno", password="x")
+    return User.objects.create_user(username="dueño", password="x")
 
 
 @pytest.fixture
@@ -403,10 +403,10 @@ def test_a_customer_is_registered_with_its_author(db, shop, user):
 
     cliente = services.crear_cliente(shop, user, alias="luis")
 
-    # **La fila es de ella**, y el dueno solo pregunta.
+    # **La fila es de ella**, y el dueño solo pregunta.
     assert cliente.user_id == persona.user_id
     assert cliente.alias == "Luis"
-    # Y el vinculo lo pidio el dueno, y espera su respuesta.
+    # Y el vinculo lo pidio el dueño, y espera su respuesta.
     vinculo = Vinculo.objects.get(cliente=cliente)
     assert vinculo.pedido_por_id == user.id
     assert vinculo.estado == "pendiente"

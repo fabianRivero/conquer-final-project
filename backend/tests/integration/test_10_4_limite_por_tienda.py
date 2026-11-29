@@ -47,7 +47,7 @@ from tienda.models import (
 
 @pytest.fixture
 def owner(db, negocio):
-    membresia(negocio, negocio.user, "dueno")
+    membresia(negocio, negocio.user, "dueño")
     return negocio.user
 
 
@@ -59,9 +59,9 @@ def tienda(db, negocio):
 @pytest.fixture
 def otra_tienda(db):
     """A second shop, with its own owner and its own business."""
-    dueno = User.objects.create_user(username="dueno2", password="secreta123")
+    dueño = User.objects.create_user(username="dueño2", password="secreta123")
     perfil = PerfilTienda.objects.create(
-        user=dueno,
+        user=dueño,
         nombre="Otra tienda",
         direccion="",
         nif="",
@@ -69,7 +69,7 @@ def otra_tienda(db):
             name="Otra tienda", opening_cash=Decimal("0.00")
         ),
     )
-    membresia(perfil, dueno, "dueno")
+    membresia(perfil, dueño, "dueño")
     return perfil.shop
 
 
@@ -93,7 +93,7 @@ def customer(tienda, otra_tienda):
 
 
 @pytest.fixture
-def api_dueno(owner, tienda):
+def api_dueño(owner, tienda):
     """The owner's client, with the shop in its session."""
     from django.contrib.sessions.backends.db import SessionStore
 
@@ -112,14 +112,14 @@ def api_dueno(owner, tienda):
 
 
 def test_the_owner_sets_the_limit_of_his_own_shop(
-    api_dueno, tienda, customer
+    api_dueño, tienda, customer
 ):
     """The PATCH answers 200 and writes the LINK's limit.
 
     **Before the fix it answered 500**: `shop_id` was read in `patch`
     and never assigned there.
     """
-    respuesta = api_dueno.patch(
+    respuesta = api_dueño.patch(
         reverse("api:cliente_detalle", args=[customer.id]),
         {"credit_limit": "250.00"},
         format="json",
@@ -133,7 +133,7 @@ def test_the_owner_sets_the_limit_of_his_own_shop(
 
 
 def test_the_limit_of_another_shop_is_untouched(
-    api_dueno, tienda, otra_tienda, customer
+    api_dueño, tienda, otra_tienda, customer
 ):
     """The limit is PER SHOP: setting it here does not touch it there.
 
@@ -141,7 +141,7 @@ def test_the_limit_of_another_shop_is_untouched(
     one shop says nothing about the other one, and the two numbers live
     in two different rows.
     """
-    respuesta = api_dueno.patch(
+    respuesta = api_dueño.patch(
         reverse("api:cliente_detalle", args=[customer.id]),
         {"credit_limit": "250.00"},
         format="json",
@@ -154,28 +154,28 @@ def test_the_limit_of_another_shop_is_untouched(
 
 
 def test_the_get_carries_the_limit_of_the_shop_in_the_session(
-    api_dueno, tienda, otra_tienda, customer
+    api_dueño, tienda, otra_tienda, customer
 ):
     """The GET reads the limit of ITS shop, not the first one it finds.
 
     The owner's session names a shop, and that shop's link is the one
     whose limit the answer carries.
     """
-    respuesta = api_dueno.get(reverse("api:cliente_detalle", args=[customer.id]))
+    respuesta = api_dueño.get(reverse("api:cliente_detalle", args=[customer.id]))
 
     assert respuesta.status_code == 200, respuesta.content
     assert respuesta.json()["credit_limit"] == Decimal("100.00")
 
 
 def test_a_null_limit_is_allowed_and_means_no_limit(
-    api_dueno, tienda, customer
+    api_dueño, tienda, customer
 ):
     """`NULL` is **no limit**, and the owner may set it.
 
     The ceiling is a ceiling: a shop that trusts her without one may
     say so, and `NULL` says exactly that.
     """
-    respuesta = api_dueno.patch(
+    respuesta = api_dueño.patch(
         reverse("api:cliente_detalle", args=[customer.id]),
         {"credit_limit": None},
         format="json",
@@ -186,10 +186,10 @@ def test_a_null_limit_is_allowed_and_means_no_limit(
     assert vinculo.credit_limit is None
 
 
-def test_a_negative_limit_is_refused(api_dueno, customer):
+def test_a_negative_limit_is_refused(api_dueño, customer):
     """A negative ceiling is no ceiling at all, and a negative number
     is not one."""
-    respuesta = api_dueno.patch(
+    respuesta = api_dueño.patch(
         reverse("api:cliente_detalle", args=[customer.id]),
         {"credit_limit": "-5.00"},
         format="json",

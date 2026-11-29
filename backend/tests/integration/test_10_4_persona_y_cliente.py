@@ -35,8 +35,8 @@ from tienda.models import Customer, PerfilTienda, Shop, Vinculo
 
 
 @pytest.fixture
-def dueno(db, negocio):
-    membresia(negocio, negocio.user, "dueno")
+def dueño(db, negocio):
+    membresia(negocio, negocio.user, "dueño")
     return negocio.user
 
 
@@ -48,9 +48,9 @@ def tienda(db, negocio):
 @pytest.fixture
 def otra_tienda(db):
     """A SECOND shop, with its own owner and its own business."""
-    dueno = User.objects.create_user(username="dueno2", password="x")
+    dueño = User.objects.create_user(username="dueño2", password="x")
     perfil = PerfilTienda.objects.create(
-        user=dueno,
+        user=dueño,
         nombre="Otra",
         direccion="",
         nif="",
@@ -58,7 +58,7 @@ def otra_tienda(db):
             name="Otra", opening_cash=Decimal("0.00"), currency="EUR"
         ),
     )
-    membresia(perfil, dueno, "dueno")
+    membresia(perfil, dueño, "dueño")
     return perfil.shop
 
 
@@ -149,7 +149,7 @@ def test_a_second_row_for_the_same_person_is_refused(db):
 
 
 def test_the_person_sees_her_links(
-    api_persona, persona, cliente, tienda, otra_tienda, dueno
+    api_persona, persona, cliente, tienda, otra_tienda, dueño
 ):
     """**Her links, and the figures of each shop.**
 
@@ -179,7 +179,7 @@ def test_the_person_sees_her_links(
 
 
 def test_the_person_accepts_a_link_from_her_own_account(
-    api_persona, persona, cliente, tienda, dueno
+    api_persona, persona, cliente, tienda, dueño
 ):
     """**The answer is hers.** She accepts the shop's question.
 

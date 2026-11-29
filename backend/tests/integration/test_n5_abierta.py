@@ -65,7 +65,7 @@ pytestmark = pytest.mark.integration
 @pytest.fixture
 def owner(db, negocio):
     user = negocio.user
-    membresia(negocio, user, "dueno")
+    membresia(negocio, user, "dueño")
     return user
 
 
@@ -294,7 +294,7 @@ def test_el_dependiente_no_cancela_la_propuesta_de_otro(
     assert propuesta.estado == "pendiente"
 
 
-def test_el_dueno_confirma_su_propia_propuesta(api, api_dependiente, customer, producto):
+def test_el_dueño_confirma_su_propia_propuesta(api, api_dependiente, customer, producto):
     """The owner confirms its own proposal - the rule is symmetric.
 
     The `dependiente` does not reach it: the same ownership filter that
@@ -335,7 +335,7 @@ def test_la_confirmacion_del_dependiente_dice_quien_confirmo(
     assert confirmacion.confirmado_por_id == propuesta.user_id
 
 
-def test_la_confirmacion_del_dueno_dice_quien_confirmo(api, customer, producto):
+def test_la_confirmacion_del_dueño_dice_quien_confirmo(api, customer, producto):
     """The owner's confirmation says `tienda` and names the owner."""
     _preparar(api, customer, producto)
     propuesta = FiadoPropuesto.objects.get()
@@ -395,7 +395,7 @@ def test_el_dependiente_ve_las_deudas_del_cliente(api_dependiente, customer, pro
     assert Decimal(str(fila["pendiente"])) == Decimal("3.00")
 
 
-def test_el_dependiente_no_ve_la_politica_del_dueno(
+def test_el_dependiente_no_ve_la_politica_del_dueño(
     api_dependiente, customer, producto, owner
 ):
     """The reduced schema declares NONE of the owner's policy fields.
@@ -421,7 +421,7 @@ def test_el_dependiente_no_ve_la_politica_del_dueno(
         assert prohibido not in fila, f"el dependiente ve {prohibido}"
 
 
-def test_el_dueno_sigue_veiendo_el_schema_completo(api, customer, producto):
+def test_el_dueño_sigue_veiendo_el_schema_completo(api, customer, producto):
     """The owner's schema is unchanged: this decision did not shrink it.
 
     The companion of the reduced schema: without it, "the `dependiente`

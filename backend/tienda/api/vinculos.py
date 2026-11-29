@@ -24,7 +24,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tienda.api.exceptions import DomainValidationError
-from tienda.api.personal import EsDuenoDelNegocio
+from tienda.api.personal import EsDueñoDelNegocio
 from tienda.models import Customer, PerfilCliente, Shop, Vinculo
 
 #: The service layer, for the rules that are the same in every route:
@@ -287,14 +287,14 @@ class FiadoRechazarView(APIView):
         )
 
 
-class VinculosDelDuenoView(APIView):
+class VinculosDelDueñoView(APIView):
     """`GET` and `POST /api/v1/tienda/vinculos/` - the shop's links.
 
     `POST` is the shop ASKING: the link is created `pendiente`, and only
     the client may answer it.
     """
 
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsDueñoDelNegocio]
     http_method_names = ["get", "post"]
 
     def _vinculos(self, request):
@@ -396,7 +396,7 @@ class VinculoEliminarView(APIView):
     history stay - the book is append-only - but the confidence is gone.
     """
 
-    permission_classes = [EsDuenoDelNegocio]
+    permission_classes = [EsDueñoDelNegocio]
     http_method_names = ["delete"]
 
     def delete(self, request, cliente_id):

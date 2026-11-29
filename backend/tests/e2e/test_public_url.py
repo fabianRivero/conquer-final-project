@@ -48,7 +48,7 @@ URL_PUBLICA = os.environ.get("PUBLIC_URL", "").rstrip("/")
 PASSWORD = "tienda-demo-2026"
 
 #: The seeded accounts, one per shop role.
-CUENTAS = ("dueno", "dependiente")
+CUENTAS = ("dueño", "dependiente")
 
 pytestmark = pytest.mark.e2e
 
@@ -131,7 +131,7 @@ class Navegador:
             formulario=True,
         )
 
-    def entrar_persona(self, usuario: str, contrasena: str) -> tuple[int, str]:
+    def entrar_persona(self, usuario: str, contraseña: str) -> tuple[int, str]:
         """Sign in as the PERSON, with her own account.
 
         **The two logins are not the same.** `/login/` is the staff's,
@@ -147,7 +147,7 @@ class Navegador:
         token = self.token_csrf()
         return self.pedir(
             "/api/v1/cuenta/login/",
-            {"username": usuario, "password": contrasena},
+            {"username": usuario, "password": contraseña},
             {
                 "Referer": f"{self.base}/app/cuenta/",
                 "Origin": self.base,
@@ -306,14 +306,14 @@ def test_la_pagina_no_trae_ningun_origen_externo(navegador):
 def test_las_dos_cuentas_entran_y_caen_en_su_conjunto(navegador):
     """Both seeded accounts sign in, and each lands in its own set.
 
-    The `dueno` gets the whole board; the `dependiente` gets the
+    The `dueño` gets the whole board; the `dependiente` gets the
     reduced one. The difference is not a matter of hiding fields in the
     view: the two payloads do not even share the same KEYS.
     """
-    dueno = Navegador(URL_PUBLICA)
-    estado, _ = dueno.entrar("dueno")
+    dueño = Navegador(URL_PUBLICA)
+    estado, _ = dueño.entrar("dueño")
     assert estado == 200, "el dueño no pudo entrar"
-    assert dueno.tiene_sesion(), "el dueño entro sin cookie de sesion"
+    assert dueño.tiene_sesion(), "el dueño entro sin cookie de sesion"
 
     dependiente = Navegador(URL_PUBLICA)
     estado, _ = dependiente.entrar("dependiente")
@@ -321,7 +321,7 @@ def test_las_dos_cuentas_entran_y_caen_en_su_conjunto(navegador):
     assert dependiente.tiene_sesion()
 
     # The owner's board: the whole thing.
-    estado, cuerpo = dueno.pedir("/api/v1/posicion/")
+    estado, cuerpo = dueño.pedir("/api/v1/posicion/")
     assert estado == 200
     completa = json.loads(cuerpo)
     for clave in (
@@ -350,7 +350,7 @@ def test_las_dos_cuentas_entran_y_caen_en_su_conjunto(navegador):
         )
 
 
-def test_el_dependiente_da_403_en_la_politica_del_dueno(navegador):
+def test_el_dependiente_da_403_en_la_politica_del_dueño(navegador):
     """A 403 on the OWNER'S POLICY for the `dependiente`.
 
     **The gate N5 is OPEN**, so the `dependiente` READS the credit book:
@@ -366,8 +366,8 @@ def test_el_dependiente_da_403_en_la_politica_del_dueno(navegador):
     alias, no identifier, no count, not in the body and not in the
     message.
     """
-    dueno = Navegador(URL_PUBLICA)
-    dueno.entrar("dueno")
+    dueño = Navegador(URL_PUBLICA)
+    dueño.entrar("dueño")
 
     dependiente = Navegador(URL_PUBLICA)
     dependiente.entrar("dependiente")
@@ -380,8 +380,8 @@ def test_el_dependiente_da_403_en_la_politica_del_dueno(navegador):
 
     # And the owner DOES reach them.
     for ruta in ("/api/v1/clientes/", "/api/v1/catalogo/"):
-        estado, _ = dueno.pedir(ruta)
-        assert estado == 200, f"el dueno no alcanza {ruta}"
+        estado, _ = dueño.pedir(ruta)
+        assert estado == 200, f"el dueño no alcanza {ruta}"
 
     # **The credit book IS readable by the `dependiente`** - through the
     # reduced schema, which declares the debts and none of the policy.
@@ -402,19 +402,19 @@ def test_ninguna_respuesta_trae_un_alias_ni_un_codigo(navegador):
     design says so. The `codigo` never travels: only its prefix, and
     only in the owner's own view.
     """
-    dueno = Navegador(URL_PUBLICA)
-    dueno.entrar("dueno")
+    dueño = Navegador(URL_PUBLICA)
+    dueño.entrar("dueño")
 
     # The board: the ladder carries the alias - that is the owner's
     # screen. What must NOT appear is the credential's VALUE.
-    estado, cuerpo = dueno.pedir("/api/v1/posicion/")
+    estado, cuerpo = dueño.pedir("/api/v1/posicion/")
     assert estado == 200
     assert "codigo_hash" not in cuerpo
     assert "codigo" not in cuerpo.replace("codigo_duplicado", "")
 
     # The client's statement is where the alias belongs - and the
     # credential's value must not be there either.
-    estado, cuerpo = dueno.pedir("/api/v1/clientes/")
+    estado, cuerpo = dueño.pedir("/api/v1/clientes/")
     assert estado == 200
     assert "codigo_hash" not in cuerpo
 
@@ -425,10 +425,10 @@ def test_las_cifras_sembradas_coinciden(navegador):
     The seed is a contract: one shop, one customer, thirty products, one
     confirmed charge of 3,60, one pending proposal and one cancelled one.
     """
-    dueno = Navegador(URL_PUBLICA)
-    dueno.entrar("dueno")
+    dueño = Navegador(URL_PUBLICA)
+    dueño.entrar("dueño")
 
-    estado, cuerpo = dueno.pedir("/api/v1/posicion/")
+    estado, cuerpo = dueño.pedir("/api/v1/posicion/")
     assert estado == 200
     tablero = json.loads(cuerpo)
 
@@ -453,7 +453,7 @@ def test_las_cifras_sembradas_coinciden(navegador):
     assert escalera[0]["pendiente"] == "30.00"
 
     # The catalogue: about thirty products, the seeded one at 1,20.
-    estado, cuerpo = dueno.pedir("/api/v1/catalogo/")
+    estado, cuerpo = dueño.pedir("/api/v1/catalogo/")
     assert estado == 200
     catalogo = json.loads(cuerpo)
     assert len(catalogo) >= 30
@@ -546,9 +546,9 @@ def test_la_persona_entra_por_su_cuenta_y_ve_sus_cifras(navegador):
     )
     assert float(linea_8["precio_unitario"]) == 3.50
 
-    dueno = Navegador(URL_PUBLICA)
-    dueno.entrar("dueno")
-    estado, cuerpo = dueno.pedir("/api/v1/catalogo/")
+    dueño = Navegador(URL_PUBLICA)
+    dueño.entrar("dueño")
+    estado, cuerpo = dueño.pedir("/api/v1/catalogo/")
     assert estado == 200
     cafe = next(p for p in json.loads(cuerpo) if p["nombre"] == "Café molido")
     assert float(cafe["precio"]) == 3.20

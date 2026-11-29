@@ -48,13 +48,13 @@ from tienda.models import (
 
 
 @pytest.fixture
-def dueno(db, negocio):
+def dueño(db, negocio):
     """The owner, with his membership in the shop.
 
     **The role lives in the MEMBERSHIP**, so a user without one holds no
     role in any shop and every staff route refuses it.
     """
-    membresia(negocio, negocio.user, "dueno")
+    membresia(negocio, negocio.user, "dueño")
     return negocio.user
 
 
@@ -64,9 +64,9 @@ def tienda(db, negocio):
 
 
 @pytest.fixture
-def cliente(tienda, dueno):
+def cliente(tienda, dueño):
 
-    _usuario, fila = crear_persona("ana", alias="Ana", dueno=dueno)
+    _usuario, fila = crear_persona("ana", alias="Ana", dueño=dueño)
     Vinculo.objects.create(
         tienda=tienda,
         cliente=fila,
@@ -89,11 +89,11 @@ def persona(db, cliente):
 
 
 @pytest.fixture
-def api_dueno(dueno, tienda):
+def api_dueño(dueño, tienda):
     from django.contrib.sessions.backends.db import SessionStore
 
     api = APIClient()
-    api.force_authenticate(dueno)
+    api.force_authenticate(dueño)
     sesion = SessionStore()
     sesion["shop_id"] = tienda.id
     sesion.save()
@@ -107,14 +107,14 @@ def api_dueno(dueno, tienda):
 
 
 def test_the_counter_finds_the_person_by_her_username(
-    api_dueno, dueno, tienda, cliente, persona
+    api_dueño, dueño, tienda, cliente, persona
 ):
     """**The attendant types her username and the system finds her.**
 
     The username is NOT the alias: the alias is the shop's name for her
     and the username is hers, and they are different strings.
     """
-    respuesta = api_dueno.get(
+    respuesta = api_dueño.get(
         reverse("api:mostrador_buscar"), {"username": "ana.perez"}
     )
 
@@ -126,7 +126,7 @@ def test_the_counter_finds_the_person_by_her_username(
 
 
 def test_the_search_carries_no_password_field(
-    api_dueno, dueno, tienda, persona
+    api_dueño, dueño, tienda, persona
 ):
     """**The search asks for the username ALONE.**
 
@@ -135,7 +135,7 @@ def test_the_search_carries_no_password_field(
     typed by HER, on her own device, and it never travels to the
     counter.
     """
-    respuesta = api_dueno.post(
+    respuesta = api_dueño.post(
         reverse("api:mostrador_buscar"),
         {"username": "ana.perez", "password": "secreta123"},
         format="json",
@@ -149,10 +149,10 @@ def test_the_search_carries_no_password_field(
 
 
 def test_the_search_finds_nobody_when_the_username_is_unknown(
-    api_dueno, dueno, tienda
+    api_dueño, dueño, tienda
 ):
     """An unknown username answers with an empty list, not a 404."""
-    respuesta = api_dueno.get(
+    respuesta = api_dueño.get(
         reverse("api:mostrador_buscar"), {"username": "nadie"}
     )
 
@@ -161,7 +161,7 @@ def test_the_search_finds_nobody_when_the_username_is_unknown(
 
 
 def test_the_search_only_finds_the_people_of_this_shop(
-    api_dueno, dueno, tienda, persona
+    api_dueño, dueño, tienda, persona
 ):
     """**The scope is the shop.**
 
@@ -177,18 +177,18 @@ def test_the_search_only_finds_the_people_of_this_shop(
         tienda=otra, cliente=ajena, estado="aceptado", credit_limit=None
     )
 
-    respuesta = api_dueno.get(
+    respuesta = api_dueño.get(
         reverse("api:mostrador_buscar"), {"username": "beto"}
     )
 
     assert respuesta.status_code == 200, respuesta.content
     assert respuesta.json() == [], (
-        "el dueno de una tienda encontro a la clienta de otra"
+        "el dueño de una tienda encontro a la clienta de otra"
     )
 
 
 def test_the_search_does_not_ask_for_the_password_of_somebody_elses_account(
-    api_dueno, dueno, tienda, persona
+    api_dueño, dueño, tienda, persona
 ):
     """**The search never authenticates anybody.**
 
@@ -196,7 +196,7 @@ def test_the_search_does_not_ask_for_the_password_of_somebody_elses_account(
     is hers, from her own account, and the counter has no way to answer
     for her - so it has no way to pretend she did.
     """
-    respuesta = api_dueno.get(
+    respuesta = api_dueño.get(
         reverse("api:mostrador_buscar"), {"username": "ana.perez"}
     )
 
@@ -205,11 +205,11 @@ def test_the_search_does_not_ask_for_the_password_of_somebody_elses_account(
     assert isinstance(cuerpo, list)
     for fila in cuerpo:
         assert "password" not in fila
-        assert "contrasena" not in fila
+        assert "contraseña" not in fila
 
 
 def test_a_person_without_an_account_is_not_found_by_username(
-    api_dueno, dueno, tienda, cliente
+    api_dueño, dueño, tienda, cliente
 ):
     """**Only a person with an ACCOUNT is found by username.**
 
@@ -218,7 +218,7 @@ def test_a_person_without_an_account_is_not_found_by_username(
     has her in its list - the alias finds her - but the counter's
     identification is the account.
     """
-    respuesta = api_dueno.get(
+    respuesta = api_dueño.get(
         reverse("api:mostrador_buscar"), {"username": "Ana"}
     )
 

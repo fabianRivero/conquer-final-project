@@ -11,11 +11,11 @@ cerrar la puerta por la que una persona sin cuenta podía tener deuda.
 
 ### S1 - Sin cuenta, no hay vinculo aceptado
 
-La ruta `POST /api/v1/clientes/` (la del dueno) crea hoy a una persona
+La ruta `POST /api/v1/clientes/` (la del dueño) crea hoy a una persona
 con vinculo `aceptado` **sin que tenga cuenta**. Eso permite que una
 persona sin cuenta tenga un cargo, y una deuda que no puede rechazar.
 
-**Sin cuenta, no hay vinculo aceptado.** El dueno registra a la persona
+**Sin cuenta, no hay vinculo aceptado.** El dueño registra a la persona
 y el vinculo queda `pendiente`: ella lo acepta desde su cuenta.
 
 ### S2 - La persona propone el pago desde su cuenta
@@ -61,19 +61,19 @@ deber, y su cuenta es la unica puerta.
 
 ### Analisis
 
-**El razonamiento del dueno cierra el caso del `codigo`.** El `codigo`
+**El razonamiento del dueño cierra el caso del `codigo`.** El `codigo`
 existia para el caso "quien no tiene cuenta": podia leer su estado y
 proponer un pago. Pero **sin cuenta no hay fiado**, y sin fiado no hay
 deuda que pagar. La cuarta audiencia no tenia un caso que la justificara.
 
 **Y al verificarlo aparecio un hueco que el `codigo` tapaba.** La ruta
-`POST /api/v1/clientes/` - la del dueno - crea a la persona con el
+`POST /api/v1/clientes/` - la del dueño - crea a la persona con el
 vinculo **`aceptado`**, sin exigir cuenta. Por esa via, una persona sin
 cuenta puede tener un cargo. El `seed_demo` hace justo eso con "Ana": la
 crea sin `user`, le da el vinculo `aceptado`, le emite una credencial y
 le mete un cargo confirmado.
 
-**Ese camino es el que hay que cerrar.** El dueno registra a la
+**Ese camino es el que hay que cerrar.** El dueño registra a la
 persona y el vinculo nace `pendiente`; ella lo acepta desde su cuenta.
 La persona sin cuenta deja de existir como deuda.
 

@@ -86,7 +86,7 @@ def login_view(
             return render(
                 request,
                 template_name,
-                {"error": "Usuario o contrasena incorrectos."},
+                {"error": "Usuario o contraseña incorrectos."},
                 status=401,
             )
 

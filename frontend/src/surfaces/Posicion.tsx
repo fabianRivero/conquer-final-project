@@ -34,7 +34,7 @@ import { staff } from "../api/staff";
 import { cuerpo } from "../api/http";
 
 /** The owner's payload. */
-interface TableroDueno {
+interface TableroDueño {
   caja: string;
   fiado_pendiente: string;
   posicion_real: string;
@@ -82,13 +82,13 @@ interface ClienteDependiente {
   cargos: unknown[];
 }
 
-type Tablero = TableroDueno | TableroDependiente;
+type Tablero = TableroDueño | TableroDependiente;
 
 /** How often the board polls. The poll doubles as the keep-alive. */
 export const SEGUNDOS_ENTRE_POLL = 20;
 
 /** Whether the payload is the owner's. */
-function esDelDueno(tablero: Tablero): tablero is TableroDueno {
+function esDelDueño(tablero: Tablero): tablero is TableroDueño {
   return "fiado_pendiente" in tablero;
 }
 
@@ -230,7 +230,7 @@ export function Posicion() {
       <h1>Tablero</h1>
       {error ? <p role="alert">{error}</p> : null}
 
-      {esDelDueno(tablero) ? (
+      {esDelDueño(tablero) ? (
         <>
           <Ecuacion
             caja={tablero.caja}
@@ -276,10 +276,10 @@ export function Posicion() {
           */}
           <Personal
             miembros={miembros}
-            onAlta={async (username, contrasena, rol) => {
+            onAlta={async (username, contraseña, rol) => {
               const respuesta = await personalApi.alta(
                 username,
-                contrasena,
+                contraseña,
                 rol,
               );
               if (!respuesta.ok) {

@@ -29,7 +29,7 @@ def crear_persona(
     shop=None,
     limite=Decimal("100.00"),
     vinculo="aceptado",
-    dueno=None,
+    dueño=None,
 ):
     """La persona: su cuenta, su perfil de cliente y su ficha.
 
@@ -38,7 +38,7 @@ def crear_persona(
     no es una persona.
 
     **El vinculo nace `aceptado`** o `pendiente`, segun lo que pida la
-    prueba. El dueno lo crea con `pendiente` y ella lo acepta; una
+    prueba. El dueño lo crea con `pendiente` y ella lo acepta; una
     prueba que necesita a alguien de confianza lo pide `aceptado` de
     entrada, porque lo que prueba es OTRA cosa.
     """
@@ -52,7 +52,7 @@ def crear_persona(
     cliente = Customer.objects.create(
         user=usuario,
         alias=alias or username,
-        created_by=dueno,
+        created_by=dueño,
     )
 
     if shop is not None:
@@ -86,6 +86,6 @@ def persona_de_la_tienda(db, negocio):
     """
     usuario, cliente = crear_persona(
         shop=negocio.shop,
-        dueno=negocio.user,
+        dueño=negocio.user,
     )
     return usuario, cliente
