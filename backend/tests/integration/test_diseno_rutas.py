@@ -42,6 +42,51 @@ def _seccion_de_rutas() -> str:
     return texto[inicio:fin]
 
 
+def test_la_tabla_no_se_parte_con_un_parrafo():
+    """**A paragraph in the middle of a table breaks it.**
+
+    In GFM a paragraph ends the table: the rows after it lose their
+    header and stop being a table. The route table is the contract of
+    §9.1, and a broken table is a contract nobody can read.
+    """
+    seccion = _seccion_de_rutas()
+    lineas = seccion.splitlines()
+
+    inicio = next(
+        i for i, linea in enumerate(lineas) if linea.startswith("| Method |")
+    )
+    # The rows go on until a line that is not a row.
+    fin = next(
+        i
+        for i, linea in enumerate(lineas[inicio + 2 :], inicio + 2)
+        if not linea.startswith("|")
+    )
+
+    for linea in lineas[inicio + 2 : fin]:
+        assert linea.count("|") >= 5, (
+            f"the route table is broken at: {linea}"
+        )
+
+
+def test_la_fila_del_logout_dice_lo_que_hace():
+    """The row of the page's sign-out says what the code does.
+
+    **A row that lies is worse than no row**: an implementer follows
+    it. The page's `/logout/` closes the WHOLE session and answers
+    `/login/`; the business's own sign-out is the API's
+    `/negocios/salir/`, and the row says so.
+    """
+    filas = [
+        linea
+        for linea in _seccion_de_rutas().splitlines()
+        if linea.startswith("| POST | `/logout/`")
+    ]
+
+    assert filas, "the table does not name the page's sign-out"
+    assert "/login/" in filas[0]
+    assert "/api/v1/negocios/salir/" in filas[0]
+
+
 def _a_patrono(ruta: str) -> str:
     """`{pago_id}` of the document is `<int:pago_id>` of the map."""
     return re.sub(

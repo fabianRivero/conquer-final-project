@@ -238,8 +238,7 @@ class CuentaLoginView(_RutaSinSesion):
         return Response({"id": usuario.id, "username": usuario.username})
 
 
-@method_decorator(csrf_exempt, name="dispatch")
-class CuentaLogoutView(_RutaSinSesion):
+class CuentaLogoutView(_ApiViewBase):
     """`POST /api/v1/cuenta/logout/` - the person signs out.
 
     **It closes the CENTRAL account, and nothing else.** The session
@@ -252,7 +251,17 @@ class CuentaLogoutView(_RutaSinSesion):
     The response carries the **route the person goes to next**: the
     central login, `/login/`. The route is named by the server, not by
     the client, so the contract lives in one place.
+
+    **It is NOT a route that authenticates, and it says so.** The
+    authentication routes are CSRF-exempt because their authority is
+    the BODY - a username and a password travel in it, and a cookie
+    says nothing about who the person is. **This one carries no
+    credentials at all**: its authority is the session, and the session
+    is a cookie, so the CSRF check applies. A third-party page must not
+    be able to close the account of the person who is reading.
     """
+
+    permission_classes = []
 
     def post(self, request):
         django_logout(request)

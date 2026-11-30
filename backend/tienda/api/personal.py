@@ -177,7 +177,12 @@ class LoginTiendaView(_RutaSinSesion):
 
         django_login(request, usuario)
         request.session["shop_id"] = perfil.shop_id
+        # **The whole scope, written together.** The two keys say WHICH
+        # business and WHICH membership opened it, and a scope that keeps
+        # the keys of another business is a lie: the sign-out would send
+        # the person back to a business she is not in.
         request.session.pop("perfil_tienda_id", None)
+        request.session.pop("miembro_tienda_id", None)
 
         return Response(
             {
@@ -250,15 +255,37 @@ def _perfil_de_la_sesion(request) -> int | None:
     The session names it directly when it was opened through
     `POST /api/v1/negocios/entrar/`. The legacy staff sign-in writes
     only the shop, and the profile is found through it.
+
+    **The two must agree.** A scope whose profile names another shop is
+    inconsistent - and an inconsistent scope sends the person back to
+    the wrong business. So the profile is only trusted when it names the
+    session's own shop, and otherwise the business is found through the
+    membership the person holds in it.
     """
-    perfil_id = request.session.get("perfil_tienda_id")
-    if perfil_id is not None:
-        return perfil_id
+    from tienda.models import MiembroDeTienda
+
     shop_id = current_shop(request)
     if shop_id is None:
         return None
-    perfil = PerfilTienda.objects.filter(shop_id=shop_id).first()
-    return perfil.id if perfil is not None else None
+
+    perfil_id = request.session.get("perfil_tienda_id")
+    if perfil_id is not None:
+        perfil = PerfilTienda.objects.filter(
+            id=perfil_id, shop_id=shop_id
+        ).first()
+        if perfil is not None:
+            return perfil.id
+
+    # The session names only the shop: the business is the one the
+    # person is a member of.
+    return (
+        MiembroDeTienda.objects.filter(
+            perfil_tienda__shop_id=shop_id, user=request.user
+        )
+        .order_by("id")
+        .values_list("perfil_tienda_id", flat=True)
+        .first()
+    )
 
 
 class SalirNegocioView(_ApiViewBase):

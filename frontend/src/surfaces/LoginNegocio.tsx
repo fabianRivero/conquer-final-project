@@ -111,6 +111,15 @@ export function LoginNegocio() {
             Entrar al negocio →
           </button>
         </form>
+        {/*
+          **The way back.** The business's sign-out lands here - this
+          business's login - and the account is one click away: the
+          person is still signed in, and the account is where the
+          businesses are listed.
+        */}
+        <p className="cuenta-enlace">
+          <a href="/app/cuenta/">Volver a mi cuenta</a>
+        </p>
         {error ? <p role="alert">{error}</p> : null}
       </section>
     </main>

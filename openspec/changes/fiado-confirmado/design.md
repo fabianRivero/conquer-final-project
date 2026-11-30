@@ -392,22 +392,22 @@ Two consequences: **the client never gets a cookie** — client responses set no
 Enforcement is by test, not by discipline: a test asserts that `current_shop` and `resolver_credencial` are the only readers of their source, that no view calls both, that a request presenting both a session and a `codigo` is refused by the client routes and ignored by the staff routes, and that a client-authenticated request writes no `LedgerEntry`, no `CargoLinea` and no `Confirmacion`.
 ## 9. API Contracts
 
-All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching no database) and the HTML mounts `/login/`, `/app/cuenta/`, `/<tienda_id>/login/`, `/app/posicion/`, `/app/propuesta/{id}/` and `/app/cliente/`. **No pagination anywhere** — bare JSON lists. `Decimal` crosses the wire as a **string**, instants as ISO-8601.
+All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching no database), the bundle's assets `GET /assets/{name}`, and the HTML mounts `/login/`, `/app/cuenta/`, `/<tienda_id>/login/`, `/app/posicion/`, `/app/propuesta/{id}/`, `/app/mostrador/` and `/app/cliente/`. **No pagination anywhere** — bare JSON lists. `Decimal` crosses the wire as a **string**, instants as ISO-8601.
 
 ### 9.1 Routes
 
 | Method | Path | Who | Body | Result |
 |---|---|---|---|---|
 | GET | `/health/` | public | — | 200 `{"status":"ok"}` |
+| GET | `/assets/{name}` | public | — | 200 the bundle's file; 404 for anything that is not a plain name inside the bundle |
 | GET | `/login/` | public | — | 200 HTML + mount — **the PERSON's central login**. It is public: the bundle is served before she has any session |
 | GET | `/app/cuenta/` | person | — | 200 HTML + mount; **302 to `/login/`** without a person's session |
 | GET | `/<tienda_id>/login/` | person + membership | — | 200 HTML + mount; **302 to `/login/`** without a person's session; **302 to `/app/cuenta/`** without a membership in that business |
 | GET / POST | `/tienda/login/` | public | — | the **legacy** staff sign-in, kept during the migration: 200 the form; 401 the refusal; 302 the board |
-| POST | `/logout/` | any session | — | **the session knows which sign-out it is**: a session that names a shop loses the shop scope and the person stays → 302 `/<tienda_id>/login/`; a session that names no shop is flushed → 302 `/login/` |
+| POST | `/logout/` | any session | — | **it closes the WHOLE session** — the person and every scope she held in it — and answers 302 `/login/`. **The business's own sign-out is a different route**: `POST /api/v1/negocios/salir/`, which closes the shop scope, leaves the person signed in, and answers `/<tienda_id>/login/` |
 | GET | `/app/posicion/`, `/app/propuesta/{id}/` | staff | — | 200 HTML + mount + CSRF token; 302 to login |
+| GET | `/app/mostrador/` | staff | — | 200 HTML + mount; 302 to login |
 | GET | `/app/cliente/` | public \* | — | 200 HTML + mount |
-
-**The CSRF token of the SPA is a COOKIE, and the pages with a session hand it out.** The bundle's own HTML carries no token - the SPA reads the cookie and sends it as `X-CSRFToken` - so every page that carries a session (`/app/cuenta/`, `/<tienda_id>/login/`, `/app/posicion/`) asks Django for the cookie. The pages without a session do not: the person's login is CSRF-exempt, and the client's page has no session for CSRF to protect (ADR-4). **Without the cookie, the SPA cannot write anything** - the middleware refuses an unsafe request with no token, and a page that never asks for one never gets it.
 | GET | `/api/v1/posicion/` | staff | — | 200 the owner payload, or the **reduced** `dependiente` payload (`caja`, `clientes`, `cierre_hoy` only — no ladder, no `posicion_real`, no `fiado_pendiente`, no `buckets`); 403 |
 | POST | `/api/v1/caja/` | staff | `{kind, concept, amount}` | 201; 422; 403 |
 | GET | `/api/v1/cierre/` | staff | — | 200 `{date, esperado, contado, desviacion}` (`dueño`); 200 `{esperado, contado, desviacion}` (`dependiente`); 403 |
@@ -447,6 +447,10 @@ All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching
 | POST | `/api/v1/tienda/personal/{miembro_id}/credenciales/` | `dueño` | `{usuario_negocio, clave_negocio}` | 200 with the rotated business credential; 422; 403; 404 |
 | GET / POST | `/api/v1/tienda/vinculos/` | `dueño` | `{alias, credit_limit?}` | 200 the shop's links; 201 — the `POST` is the shop ASKING; 422 `cliente_no_existe`; 403 |
 | DELETE | `/api/v1/tienda/vinculos/{cliente_id}/` | `dueño` | — | 200 — the owner removes WITHOUT asking; 404 |
+
+**The CSRF token of the SPA is a COOKIE, and the pages with a session hand it out.** The bundle's own HTML carries no token - the SPA reads the cookie and sends it as `X-CSRFToken` - so every page that carries a session (`/app/cuenta/`, `/<tienda_id>/login/`, `/app/posicion/`) asks Django for the cookie. The pages without a session do not: the person's login is CSRF-exempt, and the client's page has no session for CSRF to protect (ADR-4). **Without the cookie, the SPA cannot write anything** - the middleware refuses an unsafe request with no token, and a page that never asks for one never gets it.
+
+**And the business scope is ONE business.** A session names one shop, one profile and one membership, and the three are written together: the sign-in that opens a business clears the keys of the previous one, so the sign-out answers with the business that was actually closed and not with the one the session used to name.
 
 \* conditional. `POST /api/v1/existencias/` was gated by **Regla 6**, which the owner CUT on '2026-11-26': the route is gone and CP-07 is declared not-built. The four proposal routes were gated by **N5** — which on the current decision is open.
 

@@ -98,6 +98,13 @@ def login_view(
 
         django_login(request, usuario)
         request.session["shop_id"] = tienda
+        # **The whole scope, written together.** The session may be
+        # coming from another business - the one the person entered
+        # through its own door - and a scope that keeps the keys of that
+        # other business is a lie: the sign-out would send her back to a
+        # business she is not in.
+        request.session.pop("perfil_tienda_id", None)
+        request.session.pop("miembro_tienda_id", None)
         return redirect(reverse("app_posicion"))
 
     return render(request, template_name)

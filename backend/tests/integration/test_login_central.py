@@ -30,6 +30,8 @@ membership that holds the business credentials hangs off it.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from django.contrib.auth.models import User
 from django.contrib.sessions.backends.db import SessionStore
@@ -348,6 +350,82 @@ def test_la_superficie_del_cliente_no_entrega_la_cookie_csrf():
     assert "csrftoken" not in respuesta.cookies
 
 
+def test_el_ambito_obsoleto_no_engaña_al_cierre(db):
+    """The sign-out answers with the business that was REALLY closed.
+
+    **The scope is ONE business**, and the legacy sign-in can open
+    another one: the keys of the previous business must not survive it.
+    A scope that says "shop B" while it still names the profile of shop
+    A is a lie, and the sign-out would send the person back to a
+    business she is not in.
+    """
+    from tienda.models import Shop
+
+    dueño = User.objects.create_user(username="dos", password="personal123")
+
+    # The business the LEGACY sign-in picks: the first membership, the
+    # one with the lowest profile id.
+    shop_b = Shop.objects.create(name="Negocio B")
+    perfil_b = PerfilTienda.objects.create(
+        user=dueño, nombre="Negocio B", shop=shop_b
+    )
+    miembro_b = membresia(perfil_b, dueño, "dueño")
+    miembro_b.establecer_credencial("caja-b", "negocio123")
+    miembro_b.save(update_fields=["credencial_usuario", "credencial_clave"])
+
+    # The business the NEW door opens.
+    shop_a = Shop.objects.create(name="Negocio A")
+    perfil_a = PerfilTienda.objects.create(
+        user=dueño, nombre="Negocio A", shop=shop_a
+    )
+    miembro_a = membresia(perfil_a, dueño, "dueño")
+    miembro_a.establecer_credencial("caja-a", "negocio123")
+    miembro_a.save(update_fields=["credencial_usuario", "credencial_clave"])
+
+    cliente = Client()
+    cliente.post(
+        reverse("api:cuenta_login"),
+        json.dumps({"username": "dos", "password": "personal123"}),
+        content_type="application/json",
+    )
+
+    # The new door opens A.
+    respuesta = cliente.post(
+        reverse("api:negocio_entrar"),
+        json.dumps(
+            {
+                "perfil_tienda": perfil_a.id,
+                "usuario": "caja-a",
+                "clave": "negocio123",
+            }
+        ),
+        content_type="application/json",
+    )
+    assert respuesta.status_code == 200, respuesta.content
+
+    # The legacy sign-in opens B - the first membership's shop.
+    respuesta = cliente.post(
+        reverse("login_tienda"),
+        {"username": "dos", "password": "personal123"},
+    )
+    assert respuesta.status_code in (302, 303), respuesta.content
+
+    sesion = _sesion_de(cliente)
+    assert sesion.get("shop_id") == shop_b.id
+    # **And the keys of A are gone.**
+    assert sesion.get("perfil_tienda_id") is None
+    assert sesion.get("miembro_tienda_id") is None
+
+    # The sign-out answers with B - the business that was closed.
+    respuesta = cliente.post(
+        reverse("api:negocio_salir"),
+        "{}",
+        content_type="application/json",
+    )
+    assert respuesta.status_code == 200, respuesta.content
+    assert respuesta.json()["redirigir"] == f"/{perfil_b.id}/login/"
+
+
 # ---------------------------------------------------------------------------
 # F. The whole flow, with the CSRF checks ON
 # ---------------------------------------------------------------------------
@@ -362,8 +440,6 @@ def test_el_flujo_completo_funciona_con_el_csrf_de_verdad(negocio):
     exactly how the SPA's writes were unreachable until the pages with
     a session began to hand out the cookie.
     """
-    import json
-
     cliente = Client(enforce_csrf_checks=True)
 
     # 1. The person's door.
