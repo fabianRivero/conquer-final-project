@@ -424,6 +424,7 @@ All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching
 | GET | `/api/v1/perfiles/` | person | — | 200 the client profile (one) and the business profiles (several) |
 | POST | `/api/v1/perfiles/cliente/` | person | `{}` | 201; 422 `perfil_ya_existe` |
 | POST | `/api/v1/perfiles/tienda/` | person | `{nombre, direccion?, nif?}` | 201; 422 `nombre_requerido` |
+| POST | `/api/v1/negocios/entrar/` | person session | `{perfil_tienda, usuario, clave}` | 200 with the selected role and shop scope; 401 `credenciales_invalidas`; 422 `negocio_sin_tienda` |
 | GET | `/api/v1/cuenta/vinculos/` | person | — | 200 the links — **a pending link shows the shop's name and nothing else** |
 | POST | `/api/v1/cuenta/vinculos/aceptar/` | person | `{vinculo_id}` | 200; 422 `vinculo_no_pendiente`, `vinculo_requerido` |
 | POST | `/api/v1/cuenta/vinculos/rechazar/` | person | `{vinculo_id}` | 200; 422 `vinculo_no_pendiente`, `vinculo_requerido` |

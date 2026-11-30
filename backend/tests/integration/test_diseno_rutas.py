@@ -111,6 +111,7 @@ def test_the_table_names_the_routes_of_the_account_rewrite():
         "perfiles/",
         "perfiles/cliente/",
         "perfiles/tienda/",
+        "negocios/entrar/",
         "cuenta/vinculos/",
         "cuenta/vinculos/aceptar/",
         "cuenta/vinculos/rechazar/",
@@ -159,4 +160,3 @@ def test_the_parameter_names_of_the_table_are_the_ones_of_the_map():
         "the design names parameters the map does not have: "
         + ", ".join(sorted(nombres_documento - nombres_mapa - genericos))
     )
-
