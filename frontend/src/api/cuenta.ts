@@ -29,6 +29,8 @@ export interface PerfilTienda {
   nombre: string;
   direccion: string;
   nif: string;
+  rol: "dueño" | "dependiente";
+  puede_entrar: boolean;
 }
 
 /** Everything the person has: one client profile, several businesses. */
@@ -63,6 +65,14 @@ export const cuenta = {
 
   /** Her profiles: one client, several businesses. */
   perfiles: () => peticion("/perfiles/", { credentials: "same-origin" }),
+
+  /** Enter a selected business with its independent credential. */
+  entrarNegocio: (perfilTienda: number, usuario: string, clave: string) =>
+    peticion("/negocios/entrar/", {
+      method: "POST",
+      credentials: "same-origin",
+      cuerpo: { perfil_tienda: perfilTienda, usuario, clave },
+    }),
 
   /** Create the client profile - "I am a client in the world of credit". */
   crearPerfilCliente: () =>

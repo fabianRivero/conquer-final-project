@@ -34,7 +34,7 @@ import { vinculos as vinculosApi, Vinculo } from "../api/vinculos";
 import { cuerpo } from "../api/http";
 
 /** What the surface is showing. */
-type Pantalla = "acceso" | "perfiles";
+type Pantalla = "acceso" | "selector" | "cliente";
 
 export function Cuenta() {
   const [pantalla, setPantalla] = useState<Pantalla>("acceso");
@@ -52,7 +52,7 @@ export function Cuenta() {
       return;
     }
     setPerfiles(await cuerpo<Perfiles>(respuesta));
-    setPantalla("perfiles");
+    setPantalla("selector");
 
     // The links: the shops that asked her, and the answer she gave.
     const delVinculo = await vinculosApi.misVinculos();
@@ -98,6 +98,25 @@ export function Cuenta() {
             }
             setError(null);
             setAviso("Cuenta creada. Ya puedes entrar.");
+          }}
+          error={error}
+        />
+      ) : pantalla === "selector" ? (
+        <SelectorCuentas
+          perfiles={perfiles}
+          onEntrarCliente={() => setPantalla("cliente")}
+          onEntrarNegocio={async (perfilTienda, usuario, clave) => {
+            const respuesta = await cuenta.entrarNegocio(
+              perfilTienda,
+              usuario,
+              clave,
+            );
+            if (!respuesta.ok) {
+              const fallo = await cuerpo<{ detail?: string }>(respuesta);
+              setError(fallo?.detail ?? "no se pudo entrar al negocio");
+              return;
+            }
+            window.location.assign("/app/posicion/");
           }}
           error={error}
         />
@@ -279,6 +298,99 @@ export function Cuenta() {
           />
         </section>
       )}
+    </main>
+  );
+}
+
+interface SelectorCuentasProps {
+  perfiles: Perfiles | null;
+  onEntrarCliente: () => void;
+  onEntrarNegocio: (
+    perfilTienda: number,
+    usuario: string,
+    clave: string,
+  ) => Promise<void>;
+  error?: string | null;
+}
+
+function SelectorCuentas({
+  perfiles,
+  onEntrarCliente,
+  onEntrarNegocio,
+  error,
+}: SelectorCuentasProps) {
+  const [seleccionado, setSeleccionado] = useState<PerfilTienda | null>(null);
+  const [usuario, setUsuario] = useState("");
+  const [clave, setClave] = useState("");
+
+  async function entrar(evento: React.FormEvent) {
+    evento.preventDefault();
+    if (!seleccionado) return;
+    await onEntrarNegocio(seleccionado.id, usuario.trim(), clave);
+    setClave("");
+  }
+
+  return (
+    <main aria-labelledby="selector-cuentas">
+      <p>Sesión personal iniciada</p>
+      <h1 id="selector-cuentas">¿Con qué cuenta quieres entrar?</h1>
+
+      <section aria-labelledby="cuenta-cliente">
+        <h2 id="cuenta-cliente">Cuenta de cliente</h2>
+        <p>Consulta tus fiados, saldos y pagos en tus tiendas de confianza.</p>
+        <button type="button" onClick={onEntrarCliente}>
+          Entrar como cliente →
+        </button>
+      </section>
+
+      <section aria-labelledby="mis-negocios">
+        <h2 id="mis-negocios">Mis negocios</h2>
+        {perfiles?.tiendas.length ? (
+          <ul>
+            {perfiles.tiendas.map((tienda) => (
+              <li key={tienda.id}>
+                <button
+                  type="button"
+                  disabled={!tienda.puede_entrar}
+                  onClick={() => setSeleccionado(tienda)}
+                >
+                  {tienda.nombre} — {tienda.rol}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>Aún no tienes negocios disponibles.</p>
+        )}
+      </section>
+
+      {seleccionado ? (
+        <section aria-labelledby="entrar-negocio">
+          <h2 id="entrar-negocio">Entrar a {seleccionado.nombre}</h2>
+          <p>Estas credenciales son independientes de tu cuenta personal.</p>
+          <form onSubmit={entrar}>
+            <label htmlFor="negocio-usuario">Usuario del negocio</label>
+            <input
+              id="negocio-usuario"
+              value={usuario}
+              onChange={(evento) => setUsuario(evento.target.value)}
+              autoComplete="username"
+              required
+            />
+            <label htmlFor="negocio-clave">Contraseña del negocio</label>
+            <input
+              id="negocio-clave"
+              type="password"
+              value={clave}
+              onChange={(evento) => setClave(evento.target.value)}
+              autoComplete="current-password"
+              required
+            />
+            <button type="submit">Entrar al negocio →</button>
+          </form>
+          {error ? <p role="alert">{error}</p> : null}
+        </section>
+      ) : null}
     </main>
   );
 }

@@ -39,8 +39,8 @@ Checks: frontend build and focused UI tests.
 ## Tasks
 
 - T1 — S1-S2 — inline — map existing auth/session contracts, choose additive data model, and document compatibility — complete — migration/model/API tests green; commit: pending
-- T2 — S1-S2 — inline — implement central/business authentication and session boundaries — in progress — central-session business entry endpoint and membership credentials implemented; commit: pending
-- T3 — S1-S3 — inline — implement account-selection and business-login UI using the UX reference — pending — commit: none
+- T2 — S1-S2 — inline — implement central/business authentication and session boundaries — complete — central-session business entry endpoint, membership credentials, migration compatibility, and tests; commit: d4a3307
+- T3 — S1-S3 — inline — implement account-selection and business-login UI using the UX reference — in progress — central selector and business credential form implemented; visual system styling remains; commit: pending
 - T4 — S1-S3 — inline — run focused checks, full suite, and update user-facing documentation — pending — commit: none
 
 ## Log
