@@ -196,8 +196,13 @@ def test_la_contraseña_de_la_persona_no_se_guarda():
     It is not in `localStorage`, not in `sessionStorage`, not in the URL.
     A password in the browser's storage is a password in every script
     that runs on the page.
+
+    **The password field of the person lives in the access surface**,
+    `/login/`, and the account surface holds none - so both are read.
     """
-    codigo = _codigo("src/surfaces/Cuenta.tsx")
+    codigo = (
+        _codigo("src/surfaces/Acceso.tsx") + _codigo("src/surfaces/Cuenta.tsx")
+    )
 
     for prohibido in ("localStorage", "sessionStorage"):
         assert prohibido not in codigo, (
@@ -207,7 +212,7 @@ def test_la_contraseña_de_la_persona_no_se_guarda():
 
 def test_la_contraseña_se_limpia_tras_enviarla():
     """The password is cleared as soon as the request is sent."""
-    codigo = _codigo("src/surfaces/Cuenta.tsx")
+    codigo = _codigo("src/surfaces/Acceso.tsx")
 
     assert 'setContraseña("")' in codigo
 
@@ -218,7 +223,7 @@ def test_el_campo_de_la_contraseña_es_de_tipo_password():
     It is a password, and it is the person's own: the shop does not know
     it, and the screen in front of the shopkeeper does not show it.
     """
-    codigo = _codigo("src/surfaces/Cuenta.tsx")
+    codigo = _codigo("src/surfaces/Acceso.tsx")
 
     assert 'type="password"' in codigo
 
@@ -235,16 +240,19 @@ def test_la_cuenta_vive_en_su_propia_ruta():
     assert 'from "./surfaces/Cuenta"' in router
 
 
-def test_la_cuenta_es_una_tercera_audiencia_en_el_servidor():
-    """The server serves the account's page, and it is public.
+def test_la_cuenta_exige_la_sesion_de_la_persona():
+    """The server serves the account's page only to a signed-in person.
 
-    She signs in FROM it, so the bundle has to be served before she has
-    any session - exactly like the client's page.
+    **It is not public any more**: the sign-in moved to `/login/`, and
+    the account is what the session opens - the selector between the
+    client account and the businesses. Without a person's session there
+    is nothing to show, so the answer is a redirect to the door.
     """
     urls = (REPO / "backend" / "config" / "urls.py").read_text(encoding="utf-8")
 
     assert "app/cuenta/" in urls
-    assert "spa_publico" in urls
+    assert "spa_cuenta" in urls
+    assert "es_sesion_de_persona" in urls
 
 
 def test_la_contraseña_del_personal_no_se_guarda():

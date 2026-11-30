@@ -55,12 +55,25 @@ class SesionDePersona(BasePermission):
     """
 
     def has_permission(self, request, view) -> bool:
-        user = getattr(request, "user", None)
-        if user is None or not getattr(user, "is_authenticated", False):
-            return False
-        # A staff session is a session that names a shop. The person's
-        # session does not, and the two never meet.
-        return not request.session.get("shop_id")
+        return es_sesion_de_persona(request)
+
+
+def es_sesion_de_persona(request) -> bool:
+    """Whether the request carries a PERSON's session.
+
+    **One definition, and every surface uses it.** The API's permission
+    class and the pages of the service ask the same question, and two
+    answers to one question is how a person ends up on a page that the
+    API refuses - or the other way round.
+
+    The session is a person's when it is **authenticated** and it
+    **names no shop**. A staff session names a shop, and the absence of
+    the `shop_id` is what keeps the two apart.
+    """
+    user = getattr(request, "user", None)
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    return not request.session.get("shop_id")
 
 
 class _ApiViewBase(APIView):
@@ -227,11 +240,23 @@ class CuentaLoginView(_RutaSinSesion):
 
 @method_decorator(csrf_exempt, name="dispatch")
 class CuentaLogoutView(_RutaSinSesion):
-    """`POST /api/v1/cuenta/logout/` - the person signs out."""
+    """`POST /api/v1/cuenta/logout/` - the person signs out.
+
+    **It closes the CENTRAL account, and nothing else.** The session
+    is flushed, so the person and every scope she held in it - the shop
+    she was working in included - are gone.
+
+    The refusal is not a thing here: signing out is always possible,
+    and a signed-out person is a signed-out person.
+
+    The response carries the **route the person goes to next**: the
+    central login, `/login/`. The route is named by the server, not by
+    the client, so the contract lives in one place.
+    """
 
     def post(self, request):
         django_logout(request)
-        return Response({"ok": True})
+        return Response({"ok": True, "redirigir": "/login/"})
 
 
 class PerfilesView(_ApiViewBase):

@@ -267,6 +267,7 @@ def test_the_api_map_declares_every_route_of_the_design():
         "perfiles/cliente/",
         "perfiles/tienda/",
         "negocios/entrar/",
+        "negocios/salir/",
         "cuenta/vinculos/",
         "cuenta/vinculos/aceptar/",
         "cuenta/vinculos/rechazar/",
@@ -331,6 +332,7 @@ def test_the_api_map_declares_every_route_of_the_design():
         "cuenta/cargos/",
         "cuenta/pagos/proponer/",
         "negocios/entrar/",
+        "negocios/salir/",
         "tienda/login/",
         "tienda/personal/",
         "tienda/personal/<int:user_id>/",
@@ -518,7 +520,10 @@ def test_the_client_routes_live_under_their_own_prefix():
     assert len(cliente_rutas) == 0
     assert len(persona_rutas) == 14
     assert len(tienda_rutas) == 6
-    assert len(personal_rutas) == 17
+    # The staff's own bucket, and it carries the business's entry and
+    # its exit: `negocios/entrar/` opens the business scope and
+    # `negocios/salir/` closes it.
+    assert len(personal_rutas) == 18
     # And no route serves two audiences.
     assert not set(cliente_rutas) & set(personal_rutas)
     assert not set(persona_rutas) & set(personal_rutas)

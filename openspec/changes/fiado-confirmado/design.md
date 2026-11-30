@@ -392,15 +392,22 @@ Two consequences: **the client never gets a cookie** — client responses set no
 Enforcement is by test, not by discipline: a test asserts that `current_shop` and `resolver_credencial` are the only readers of their source, that no view calls both, that a request presenting both a session and a `codigo` is refused by the client routes and ignored by the staff routes, and that a client-authenticated request writes no `LedgerEntry`, no `CargoLinea` and no `Confirmacion`.
 ## 9. API Contracts
 
-All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching no database) and the HTML mounts `/app/posicion/`, `/app/propuesta/{id}/` and `/app/cliente/`. **No pagination anywhere** — bare JSON lists. `Decimal` crosses the wire as a **string**, instants as ISO-8601.
+All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching no database) and the HTML mounts `/login/`, `/app/cuenta/`, `/<tienda_id>/login/`, `/app/posicion/`, `/app/propuesta/{id}/` and `/app/cliente/`. **No pagination anywhere** — bare JSON lists. `Decimal` crosses the wire as a **string**, instants as ISO-8601.
 
 ### 9.1 Routes
 
 | Method | Path | Who | Body | Result |
 |---|---|---|---|---|
 | GET | `/health/` | public | — | 200 `{"status":"ok"}` |
+| GET | `/login/` | public | — | 200 HTML + mount — **the PERSON's central login**. It is public: the bundle is served before she has any session |
+| GET | `/app/cuenta/` | person | — | 200 HTML + mount; **302 to `/login/`** without a person's session |
+| GET | `/<tienda_id>/login/` | person + membership | — | 200 HTML + mount; **302 to `/login/`** without a person's session; **302 to `/app/cuenta/`** without a membership in that business |
+| GET / POST | `/tienda/login/` | public | — | the **legacy** staff sign-in, kept during the migration: 200 the form; 401 the refusal; 302 the board |
+| POST | `/logout/` | any session | — | **the session knows which sign-out it is**: a session that names a shop loses the shop scope and the person stays → 302 `/<tienda_id>/login/`; a session that names no shop is flushed → 302 `/login/` |
 | GET | `/app/posicion/`, `/app/propuesta/{id}/` | staff | — | 200 HTML + mount + CSRF token; 302 to login |
 | GET | `/app/cliente/` | public \* | — | 200 HTML + mount |
+
+**The CSRF token of the SPA is a COOKIE, and the pages with a session hand it out.** The bundle's own HTML carries no token - the SPA reads the cookie and sends it as `X-CSRFToken` - so every page that carries a session (`/app/cuenta/`, `/<tienda_id>/login/`, `/app/posicion/`) asks Django for the cookie. The pages without a session do not: the person's login is CSRF-exempt, and the client's page has no session for CSRF to protect (ADR-4). **Without the cookie, the SPA cannot write anything** - the middleware refuses an unsafe request with no token, and a page that never asks for one never gets it.
 | GET | `/api/v1/posicion/` | staff | — | 200 the owner payload, or the **reduced** `dependiente` payload (`caja`, `clientes`, `cierre_hoy` only — no ladder, no `posicion_real`, no `fiado_pendiente`, no `buckets`); 403 |
 | POST | `/api/v1/caja/` | staff | `{kind, concept, amount}` | 201; 422; 403 |
 | GET | `/api/v1/cierre/` | staff | — | 200 `{date, esperado, contado, desviacion}` (`dueño`); 200 `{esperado, contado, desviacion}` (`dependiente`); 403 |
@@ -425,6 +432,7 @@ All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching
 | POST | `/api/v1/perfiles/cliente/` | person | `{}` | 201; 422 `perfil_ya_existe` |
 | POST | `/api/v1/perfiles/tienda/` | person | `{nombre, direccion?, nif?}` | 201; 422 `nombre_requerido` |
 | POST | `/api/v1/negocios/entrar/` | person session | `{perfil_tienda, usuario, clave}` | 200 with the selected role and shop scope; 401 `credenciales_invalidas`; 422 `negocio_sin_tienda` |
+| POST | `/api/v1/negocios/salir/` | business session | `{}` | 200 with the **route the person goes to next** — `/<perfil_tienda_id>/login/`. **It closes the business, not the account**: the shop scope leaves the session and the person stays signed in |
 | GET | `/api/v1/cuenta/vinculos/` | person | — | 200 the links — **a pending link shows the shop's name and nothing else** |
 | POST | `/api/v1/cuenta/vinculos/aceptar/` | person | `{vinculo_id}` | 200; 422 `vinculo_no_pendiente`, `vinculo_requerido` |
 | POST | `/api/v1/cuenta/vinculos/rechazar/` | person | `{vinculo_id}` | 200; 422 `vinculo_no_pendiente`, `vinculo_requerido` |

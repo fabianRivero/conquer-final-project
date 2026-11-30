@@ -39,7 +39,19 @@ from rest_framework.views import APIView
 
 from tienda.api.exceptions import DomainValidationError
 from tienda.api.cuenta import SesionDePersona
+from tienda.api.permissions import SesionDeNegocio, current_shop
 from tienda.models import MiembroDeTienda, PerfilTienda
+
+#: The keys of the **business scope** in the session.
+#:
+#: `shop_id` IS the scope - `current_shop` reads it and every staff
+#: queryset is filtered through it - and the other two say WHICH
+#: business and WHICH membership opened it.
+#:
+#: They live together and they leave together: the sign-out that closes
+#: a business removes the three of them, and the sign-out that closes
+#: the central account removes the session itself.
+CLAVES_DE_NEGOCIO = ("shop_id", "perfil_tienda_id", "miembro_tienda_id")
 
 
 class _RutaSinSesion(APIView):
@@ -228,6 +240,57 @@ class EntrarNegocioView(_ApiViewBase):
                 "rol": miembro.rol,
                 "perfil_tienda": perfil.id,
                 "shop": perfil.shop_id,
+            }
+        )
+
+
+def _perfil_de_la_sesion(request) -> int | None:
+    """The business profile the session is in, or `None`.
+
+    The session names it directly when it was opened through
+    `POST /api/v1/negocios/entrar/`. The legacy staff sign-in writes
+    only the shop, and the profile is found through it.
+    """
+    perfil_id = request.session.get("perfil_tienda_id")
+    if perfil_id is not None:
+        return perfil_id
+    shop_id = current_shop(request)
+    if shop_id is None:
+        return None
+    perfil = PerfilTienda.objects.filter(shop_id=shop_id).first()
+    return perfil.id if perfil is not None else None
+
+
+class SalirNegocioView(_ApiViewBase):
+    """`POST /api/v1/negocios/salir/` - the person closes the business.
+
+    **It closes the BUSINESS, not the person.** The shop scope leaves
+    the session - the shop, the profile and the membership - and the
+    central account stays open: the person is still signed in, and she
+    can pick another business or read her client account.
+
+    That is the whole point of the split the user asked for: signing
+    out of a shop is not signing out of the account. The session is
+    **not** flushed, because the flush would take the person with it.
+
+    The response names the route she goes to next: **that business's
+    own login**, `/<perfil_tienda_id>/login/`. The route is named by
+    the server, so the contract lives in one place.
+    """
+
+    permission_classes = [SesionDeNegocio]
+
+    def post(self, request):
+        perfil_id = _perfil_de_la_sesion(request)
+        for clave in CLAVES_DE_NEGOCIO:
+            request.session.pop(clave, None)
+
+        return Response(
+            {
+                "ok": True,
+                "redirigir": (
+                    f"/{perfil_id}/login/" if perfil_id is not None else "/login/"
+                ),
             }
         )
 

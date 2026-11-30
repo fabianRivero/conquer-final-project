@@ -210,3 +210,23 @@ class IsDueño(BasePermission):
         return True
 
 
+class SesionDeNegocio(BasePermission):
+    """The request carries a BUSINESS session.
+
+    It is the session of a person who is working in a shop: it is
+    **authenticated** and it **names a shop**. It is the mirror of
+    `SesionDePersona`, and the two never meet: a session is one or the
+    other, never both.
+
+    It is the permission of the routes that close the business scope -
+    the sign-out that takes the shop away and leaves the central
+    account open.
+    """
+
+    def has_permission(self, request, view) -> bool:
+        user = getattr(request, "user", None)
+        if user is None or not getattr(user, "is_authenticated", False):
+            return False
+        return current_shop(request) is not None
+
+

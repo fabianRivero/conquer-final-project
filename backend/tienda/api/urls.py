@@ -47,6 +47,7 @@ from tienda.api.personal import (
     LoginTiendaView,
     PersonalMiembroView,
     PersonalView,
+    SalirNegocioView,
 )
 from tienda.api.vinculos import (
     CargosDelClienteView,
@@ -138,6 +139,7 @@ app_name = "api"
 
 urlpatterns = [
     path("negocios/entrar/", EntrarNegocioView.as_view(), name="negocio_entrar"),
+    path("negocios/salir/", SalirNegocioView.as_view(), name="negocio_salir"),
     path(
         "tienda/personal/<int:miembro_id>/credenciales/",
         CredencialesNegocioView.as_view(),

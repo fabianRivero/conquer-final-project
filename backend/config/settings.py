@@ -281,9 +281,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-LOGIN_URL = "/app/login/"
+# **The doors.** `/login/` is the PERSON's central login, and it is the
+# one a signed-out person is sent to. The staff's own door is the
+# business's: `/<tienda_id>/login/`.
+LOGIN_URL = "/login/"
 LOGIN_REDIRECT_URL = "/app/posicion/"
-LOGOUT_REDIRECT_URL = "/app/login/"
+LOGOUT_REDIRECT_URL = "/login/"
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"

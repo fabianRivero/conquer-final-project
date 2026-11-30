@@ -66,7 +66,13 @@ def _tienda_del_usuario(usuario):
 def login_view(
     request: HttpRequest, template_name: str = "tienda/login.html"
 ) -> HttpResponse:
-    """`GET`/`POST /login/` - the staff sign-in.
+    """`GET`/`POST /tienda/login/` - the **legacy** staff sign-in.
+
+    **It is the migration path, and it says so.** The staff who has no
+    central account yet signs in here, with the credentials the shop
+    gave them. The route moved from `/login/` when `/login/` became the
+    person's own door: one URL, one audience, and the legacy one keeps
+    its own.
 
     On a successful sign-in it writes `session["shop_id"]` and redirects
     to the owner's board. On a refusal it re-renders the form and writes
@@ -99,9 +105,21 @@ def login_view(
 
 @login_required
 def logout_view(request: HttpRequest) -> HttpResponse:
-    """`POST /logout/` - the staff sign-out.
+    """`POST /logout/` - the sign-out of the **whole session**.
 
-    The session is flushed, so the shop scope goes with it.
+    The person and every scope she held in it - the shop she was
+    working in included - are gone, and the answer is the central
+    login, `/login/`.
+
+    **The business's own sign-out is a DIFFERENT route.** Closing a
+    business is not closing the account: it is
+    `POST /api/v1/negocios/salir/`, it takes the shop scope away and
+    leaves the person signed in, and it answers with that business's
+    own login, `/<tienda_id>/login/`.
+
+    Two acts, two doors, and the route is what tells them apart: a
+    session can hold both the account and the business, and only the
+    act says which one is being closed.
     """
     django_logout(request)
     return redirect(reverse("login"))

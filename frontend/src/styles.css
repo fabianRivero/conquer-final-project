@@ -24,6 +24,22 @@ button { cursor: pointer; }
 .cuenta-page h2 { font-size: 1.5rem; margin: 0 0 10px; }
 .cuenta-page p { color: #6f766f; }
 
+/** The header of a surface: the title, and the button that leaves it. */
+.cuenta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.cuenta-header h1 { margin: 0; }
+.cuenta-page button.action-secondary {
+  background: #e9eee8;
+  color: #17452f;
+}
+.cuenta-page button.action-secondary:hover { filter: brightness(0.97); }
+
 .selector-header { max-width: 700px; margin: 0 auto 34px; text-align: center; }
 .selector-header p:first-child { color: #14603f; font-weight: 700; }
 .selector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }

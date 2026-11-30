@@ -3,27 +3,23 @@
  *
  * **The person owns her account.** She creates it, she chose the
  * username and the password, and she is the only one who changes them.
- * The shop neither issues them nor knows them.
- *
- * **The password lives in React state and nowhere else.** It is not in
- * `localStorage`, not in `sessionStorage`, not in the URL, and it is
- * cleared as soon as the request is sent. A password in the browser's
- * storage is a password in every script that runs on the page.
+ * The shop neither issues them nor knows them. **The sign-in lives at
+ * `/login/`**, which is the door of the whole application.
  *
  * **This surface is not the staff's.** It lives under its own path, and
  * the session it opens carries no shop: the person is not in a shop.
  * That is what keeps this session away from the staff routes.
  *
- * The three things she can do here:
+ * The two things she can do here:
  *
- * 1. create her account;
- * 2. sign in;
- * 3. hold her profiles - **one** client profile, because she is one
+ * 1. hold her profiles - **one** client profile, because she is one
  *    client wherever she buys on credit, and **several** business
- *    profiles, because a person may own more than one shop.
+ *    profiles, because a person may own more than one shop;
+ * 2. pick a door - the client account, or one of her businesses, which
+ *    has **its own** login and **its own** credentials.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Cargos } from "../components/Cargos";
 import { Fiados } from "../components/Fiados";
@@ -34,10 +30,10 @@ import { vinculos as vinculosApi, Vinculo } from "../api/vinculos";
 import { cuerpo } from "../api/http";
 
 /** What the surface is showing. */
-type Pantalla = "acceso" | "selector" | "cliente";
+type Pantalla = "selector" | "cliente";
 
 export function Cuenta() {
-  const [pantalla, setPantalla] = useState<Pantalla>("acceso");
+  const [pantalla, setPantalla] = useState<Pantalla>("selector");
   const [perfiles, setPerfiles] = useState<Perfiles | null>(null);
   const [susVinculos, setSusVinculos] = useState<Vinculo[]>([]);
   const [susFiados, setSusFiados] = useState<Fiado[]>([]);
@@ -48,7 +44,12 @@ export function Cuenta() {
   const refrescar = useCallback(async () => {
     const respuesta = await cuenta.perfiles();
     if (!respuesta.ok) {
-      setError("los perfiles no se pudieron leer");
+      /*
+       * **No person's session: the account is not here.** The session is
+       * the truth and the server holds it, so the answer is the door:
+       * the central login.
+       */
+      window.location.assign("/login/");
       return;
     }
     setPerfiles(await cuerpo<Perfiles>(respuesta));
@@ -71,53 +72,46 @@ export function Cuenta() {
     }
   }, []);
 
+  /**
+   * **The account reads itself when it opens.**
+   *
+   * The sign-in lives at `/login/` now, so the account is reached with
+   * the session already open - and the session is the truth about what
+   * she has: the client profile, the businesses, the links and the
+   * fiados that wait for her answer.
+   */
+  useEffect(() => {
+    void refrescar();
+  }, [refrescar]);
+
   return (
     <main className="cuenta-page">
-      <h1>Tu cuenta</h1>
+      <header className="cuenta-header">
+        <h1>Tu cuenta</h1>
+        {/*
+          **The account's sign-out**, and it goes back to the account's
+          own door: `/login/`. The route is named by the server, so the
+          contract lives in one place.
+        */}
+        <button
+          type="button"
+          className="action-secondary"
+          onClick={async () => {
+            const respuesta = await cuenta.logout();
+            const datos = await cuerpo<{ redirigir?: string }>(respuesta);
+            window.location.assign(datos?.redirigir ?? "/login/");
+          }}
+        >
+          Cerrar sesión
+        </button>
+      </header>
       {error ? <p role="alert">{error}</p> : null}
       {aviso ? <p role="status">{aviso}</p> : null}
 
-      {pantalla === "acceso" ? (
-        <AccesoPersona
-          onEntrar={async (usuario, contraseña) => {
-            const respuesta = await cuenta.login(usuario, contraseña);
-            if (!respuesta.ok) {
-              const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-              setError(fallo?.codigo_error ?? "no se pudo entrar");
-              return;
-            }
-            setError(null);
-            await refrescar();
-          }}
-          onRegistrar={async (usuario, contraseña) => {
-            const respuesta = await cuenta.registro(usuario, contraseña);
-            if (!respuesta.ok) {
-              const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-              setError(fallo?.codigo_error ?? "no se pudo crear la cuenta");
-              return;
-            }
-            setError(null);
-            setAviso("Cuenta creada. Ya puedes entrar.");
-          }}
-          error={error}
-        />
-      ) : pantalla === "selector" ? (
+      {pantalla === "selector" ? (
         <SelectorCuentas
           perfiles={perfiles}
           onEntrarCliente={() => setPantalla("cliente")}
-          onEntrarNegocio={async (perfilTienda, usuario, clave) => {
-            const respuesta = await cuenta.entrarNegocio(
-              perfilTienda,
-              usuario,
-              clave,
-            );
-            if (!respuesta.ok) {
-              const fallo = await cuerpo<{ detail?: string }>(respuesta);
-              setError(fallo?.detail ?? "no se pudo entrar al negocio");
-              return;
-            }
-            window.location.assign("/app/posicion/");
-          }}
           error={error}
         />
       ) : (
@@ -307,31 +301,10 @@ export function Cuenta() {
 interface SelectorCuentasProps {
   perfiles: Perfiles | null;
   onEntrarCliente: () => void;
-  onEntrarNegocio: (
-    perfilTienda: number,
-    usuario: string,
-    clave: string,
-  ) => Promise<void>;
   error?: string | null;
 }
 
-function SelectorCuentas({
-  perfiles,
-  onEntrarCliente,
-  onEntrarNegocio,
-  error,
-}: SelectorCuentasProps) {
-  const [seleccionado, setSeleccionado] = useState<PerfilTienda | null>(null);
-  const [usuario, setUsuario] = useState("");
-  const [clave, setClave] = useState("");
-
-  async function entrar(evento: React.FormEvent) {
-    evento.preventDefault();
-    if (!seleccionado) return;
-    await onEntrarNegocio(seleccionado.id, usuario.trim(), clave);
-    setClave("");
-  }
-
+function SelectorCuentas({ perfiles, onEntrarCliente, error }: SelectorCuentasProps) {
   return (
     <section aria-labelledby="selector-cuentas">
       <header className="selector-header">
@@ -354,10 +327,20 @@ function SelectorCuentas({
           <ul className="business-list">
             {perfiles.tiendas.map((tienda) => (
               <li key={tienda.id}>
+                {/*
+                  **The business has its own door.** Clicking it does not
+                  ask for the credentials here: it opens that business's
+                  own login, `/<tienda_id>/login/`, which asks for the
+                  credentials the business gave - the owner's and the
+                  dependent's alike - and which only a person signed in
+                  to this account can reach.
+                */}
                 <button
                   type="button"
                   disabled={!tienda.puede_entrar}
-                  onClick={() => setSeleccionado(tienda)}
+                  onClick={() =>
+                    window.location.assign(`/${tienda.id}/login/`)
+                  }
                 >
                   {tienda.nombre} — {tienda.rol}
                 </button>
@@ -369,125 +352,8 @@ function SelectorCuentas({
         )}
       </section>
       </div>
-
-      {seleccionado ? (
-        <section className="business-login" aria-labelledby="entrar-negocio">
-          <h2 id="entrar-negocio">Entrar a {seleccionado.nombre}</h2>
-          <p>Estas credenciales son independientes de tu cuenta personal.</p>
-          <form onSubmit={entrar}>
-            <label htmlFor="negocio-usuario">Usuario del negocio</label>
-            <input
-              id="negocio-usuario"
-              value={usuario}
-              onChange={(evento) => setUsuario(evento.target.value)}
-              autoComplete="username"
-              required
-            />
-            <label htmlFor="negocio-clave">Contraseña del negocio</label>
-            <input
-              id="negocio-clave"
-              type="password"
-              value={clave}
-              onChange={(evento) => setClave(evento.target.value)}
-              autoComplete="current-password"
-              required
-            />
-            <button className="action-primary action-amber" type="submit">Entrar al negocio →</button>
-          </form>
-          {error ? <p role="alert">{error}</p> : null}
-        </section>
-      ) : null}
-    </section>
-  );
-}
-
-interface AccesoPersonaProps {
-  onEntrar: (usuario: string, contraseña: string) => Promise<void>;
-  onRegistrar: (usuario: string, contraseña: string) => Promise<void>;
-  error?: string | null;
-}
-
-function AccesoPersona({ onEntrar, onRegistrar, error }: AccesoPersonaProps) {
-  const [usuario, setUsuario] = useState("");
-  const [contraseña, setContraseña] = useState("");
-
-  async function enviar(evento: React.FormEvent) {
-    evento.preventDefault();
-    await onEntrar(usuario.trim(), contraseña);
-    // The password is cleared as soon as the request is sent: it lived
-    // in the state and nowhere else.
-    setContraseña("");
-  }
-
-  async function registrar(evento: React.FormEvent) {
-    evento.preventDefault();
-    await onRegistrar(usuario.trim(), contraseña);
-    setContraseña("");
-  }
-
-  return (
-    <>
-      <div className="auth-panel">
-      <section aria-labelledby="entrar">
-        <h2 id="entrar">Entrar</h2>
-        <form className="cuenta-form" onSubmit={enviar}>
-          <label htmlFor="cuenta-usuario">Tu nombre de usuario</label>
-          <input
-            id="cuenta-usuario"
-            name="username"
-            type="text"
-            autoComplete="username"
-            value={usuario}
-            onChange={(e) => setUsuario(e.target.value)}
-            required
-          />
-          <label htmlFor="cuenta-contraseña">Tu contraseña</label>
-          <input
-            id="cuenta-contraseña"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={contraseña}
-            onChange={(e) => setContraseña(e.target.value)}
-            required
-          />
-          <button type="submit">Entrar</button>
-        </form>
-      </section>
-
-      <section aria-labelledby="crear-cuenta">
-        <h2 id="crear-cuenta">Crear una cuenta</h2>
-        <p>
-          Eliges tu nombre de usuario y tu contraseña. La tienda no los
-          conoce y no puede cambiarlos.
-        </p>
-        <form className="cuenta-form" onSubmit={registrar}>
-          <label htmlFor="registro-usuario">Nombre de usuario</label>
-          <input
-            id="registro-usuario"
-            name="username"
-            type="text"
-            autoComplete="username"
-            value={usuario}
-            onChange={(e) => setUsuario(e.target.value)}
-            required
-          />
-          <label htmlFor="registro-contraseña">Contraseña</label>
-          <input
-            id="registro-contraseña"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={contraseña}
-            onChange={(e) => setContraseña(e.target.value)}
-            required
-          />
-          <button type="submit">Crear cuenta</button>
-        </form>
-      </section>
-      </div>
       {error ? <p role="alert">{error}</p> : null}
-    </>
+    </section>
   );
 }
 

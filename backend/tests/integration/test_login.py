@@ -95,7 +95,7 @@ def test_el_login_escribe_el_shop_id_en_la_sesion(dueño, tienda):
 
     cliente = Client()
     respuesta = cliente.post(
-        reverse("login"),
+        reverse("login_tienda"),
         {"username": "dueño", "password": "secreto-123"},
     )
 
@@ -118,7 +118,7 @@ def test_el_login_acepta_las_credenciales_del_dueño_y_del_dependiente(
     for usuario in (dueño, dependiente):
         cliente = Client()
         respuesta = cliente.post(
-            reverse("login"),
+            reverse("login_tienda"),
             {"username": usuario.username, "password": "secreto-123"},
         )
 
@@ -138,7 +138,7 @@ def test_el_login_refusa_una_contraseña_incorrecta(dueño, tienda):
 
     cliente = Client()
     respuesta = cliente.post(
-        reverse("login"),
+        reverse("login_tienda"),
         {"username": "dueño", "password": "no-es-la-contraseña"},
     )
 
@@ -160,7 +160,7 @@ def test_el_login_nombra_una_sola_tienda(dueño, tienda, otra_tienda):
 
     cliente = Client()
     cliente.post(
-        reverse("login"),
+        reverse("login_tienda"),
         {"username": "dueño", "password": "secreto-123"},
     )
 
@@ -178,7 +178,7 @@ def test_el_login_exige_el_token_csrf(dueño):
     cliente = Client(enforce_csrf_checks=True)
 
     respuesta = cliente.post(
-        reverse("login"),
+        reverse("login_tienda"),
         {"username": "dueño", "password": "secreto-123"},
     )
 
@@ -197,7 +197,7 @@ def test_el_login_rechaza_a_un_usuario_sin_tienda(db, negocio):
 
     cliente = Client()
     cliente.post(
-        reverse("login"),
+        reverse("login_tienda"),
         {"username": "nada", "password": "secreto-123"},
     )
 
@@ -271,14 +271,17 @@ def test_la_superficie_del_cliente_no_lleva_el_csrf_del_personal(credencial_plac
 
 
 def test_la_pagina_de_login_lleva_el_csrf(dueño):
-    """The login page carries the CSRF token, so the form can post it.
+    """The legacy staff page carries the CSRF token, so the form can post it.
 
     The token is the ONLY place the client page does not carry it - and
     the login page is not the client page.
+
+    **The page is the legacy one**, `/tienda/login/`: `/login/` is the
+    person's own door now, and the SPA reads the token from the cookie.
     """
     cliente = Client()
 
-    respuesta = cliente.get(reverse("login"))
+    respuesta = cliente.get(reverse("login_tienda"))
 
     assert respuesta.status_code == 200
     assert b"csrfmiddlewaretoken" in _cuerpo(respuesta)

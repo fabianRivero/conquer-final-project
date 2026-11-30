@@ -1,10 +1,18 @@
 /**
- * The routes of design 11.
+ * The routes of design 11, and the two doors of the account.
  *
+ * * `/login` - **the PERSON's central account**. It is the door the
+ *   whole application opens, and the account that holds her client
+ *   profile and her businesses.
+ * * `/app/cuenta` - the account itself: the selector between the
+ *   client account and the businesses, and the client side.
+ * * `/:tiendaId/login` - **the BUSINESS's own staff login**. It is a
+ *   different door, and the business is entered from the account: the
+ *   person signs in centrally, picks the business, and only then does
+ *   the business ask for its own credentials.
  * * `/app/posicion` - the owner's board.
  * * `/app/propuesta/:id` - the shop's screen, the place the
  *   confirmation is given.
- * * `/app/cuenta` - the person's own account.
  *
  * **The routes are paths WITHOUT the trailing slash**, because Django
  * mounts them with one - `/app/posicion/` - and the two would not be
@@ -20,7 +28,9 @@
 
 import { createBrowserRouter } from "react-router-dom";
 
+import { Acceso } from "./surfaces/Acceso";
 import { Cuenta } from "./surfaces/Cuenta";
+import { LoginNegocio } from "./surfaces/LoginNegocio";
 import { Mostrador } from "./surfaces/Mostrador";
 import { Posicion } from "./surfaces/Posicion";
 import { Propuesta } from "./surfaces/Propuesta";
@@ -35,6 +45,14 @@ import { Propuesta } from "./surfaces/Propuesta";
 export function crearRouter() {
   return createBrowserRouter([
     {
+      path: "/login",
+      element: <Acceso />,
+    },
+    {
+      path: "/app/cuenta",
+      element: <Cuenta />,
+    },
+    {
       path: "/app/posicion",
       element: <Posicion />,
     },
@@ -43,20 +61,26 @@ export function crearRouter() {
       element: <Propuesta />,
     },
     {
-      path: "/app/cuenta",
-      element: <Cuenta />,
-    },
-    {
       path: "/app/mostrador",
       element: <Mostrador />,
+    },
+    {
+      /*
+       * The business's own login. **It goes last**, because its shape -
+       * a segment before `/login` - could swallow the routes above.
+       */
+      path: "/:tiendaId/login",
+      element: <LoginNegocio />,
     },
   ]);
 }
 
 /** The paths, as the tests and the links name them. */
 export const RUTAS = {
+  login: "/login",
   posicion: "/app/posicion",
   propuesta: (id: number | string) => `/app/propuesta/${id}`,
   cuenta: "/app/cuenta",
   mostrador: "/app/mostrador",
+  loginNegocio: (id: number | string) => `/${id}/login`,
 } as const;

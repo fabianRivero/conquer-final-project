@@ -111,45 +111,48 @@ class Navegador:
         return any(c.name == "sessionid" for c in self.tarjeta)
 
     def entrar(self, usuario: str) -> tuple[int, str]:
-        """Sign in, the way the form does.
+        """Sign in, the way the LEGACY staff form does.
 
         The token goes in the BODY, in a form-encoded POST. The
         `X-CSRFToken` header with a JSON body does NOT authenticate, and
         the refusal looks like a wrong password when it is a wrong
         request shape.
+
+        **The page is `/tienda/login/`**, the legacy staff sign-in:
+        `/login/` is the person's own door now, and it serves the SPA.
         """
-        self.pedir("/login/")
+        self.pedir("/tienda/login/")
         token = self.token_csrf()
         return self.pedir(
-            "/login/",
+            "/tienda/login/",
             {
                 "username": usuario,
                 "password": PASSWORD,
                 "csrfmiddlewaretoken": token,
             },
-            {"Referer": f"{self.base}/login/"},
+            {"Referer": f"{self.base}/tienda/login/"},
             formulario=True,
         )
 
     def entrar_persona(self, usuario: str, contraseña: str) -> tuple[int, str]:
         """Sign in as the PERSON, with her own account.
 
-        **The two logins are not the same.** `/login/` is the staff's,
-        and its session names a shop; hers names none, because a person
-        belongs to no shop. Signing her in through the staff login
-        answers 403 on every route of hers, and it looks like a
-        permissions bug - it is not.
+        **The two logins are not the same.** `/login/` is the PERSON's,
+        and its session names no shop; the staff's legacy page is
+        `/tienda/login/`, and its session names one. Signing her in
+        through the staff login answers 403 on every route of hers, and
+        it looks like a permissions bug - it is not.
 
         The API takes JSON, and the CSRF token goes in the header with
         the `Referer` a browser would send.
         """
-        self.pedir("/app/cuenta/")
+        self.pedir("/login/")
         token = self.token_csrf()
         return self.pedir(
             "/api/v1/cuenta/login/",
             {"username": usuario, "password": contraseña},
             {
-                "Referer": f"{self.base}/app/cuenta/",
+                "Referer": f"{self.base}/login/",
                 "Origin": self.base,
                 "X-CSRFToken": token or "",
             },
@@ -507,10 +510,11 @@ def test_la_persona_entra_por_su_cuenta_y_ve_sus_cifras(navegador):
     heart of the product - the shop asks and SHE answers - and it was
     verified only against the database, never against the deployment.
 
-    **And the two logins are not the same.** `/login/` is the staff's,
-    and its session names a shop; hers names none, because a person
-    belongs to no shop. Signing her in through the staff login answers
-    403 on every route of hers, and it looks like a permissions bug.
+    **And the two logins are not the same.** `/login/` is the PERSON's,
+    and its session names no shop; the staff's legacy page is
+    `/tienda/login/`, and its session names one. Signing her in through
+    the staff login answers 403 on every route of hers, and it looks
+    like a permissions bug.
     """
     persona = Navegador(URL_PUBLICA)
     estado, cuerpo = persona.entrar_persona("ana", PASSWORD)

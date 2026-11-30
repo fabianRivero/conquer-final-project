@@ -112,6 +112,7 @@ def test_the_table_names_the_routes_of_the_account_rewrite():
         "perfiles/cliente/",
         "perfiles/tienda/",
         "negocios/entrar/",
+        "negocios/salir/",
         "cuenta/vinculos/",
         "cuenta/vinculos/aceptar/",
         "cuenta/vinculos/rechazar/",

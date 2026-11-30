@@ -203,12 +203,15 @@ def test_el_personal_manda_el_csrf():
 
 
 def test_el_enrutador_declara_las_tres_rutas():
-    """The routes of design 11.
+    """The routes of design 11, and the two doors of the account.
 
     `/app/posicion`, `/app/propuesta/:id` and `/app/cuenta` - plus
     `/app/mostrador`, the counter. The paths carry NO trailing slash:
     Django mounts them with one, and the two would not be the same
     route.
+
+    **And the two logins are two routes**: `/login` is the person's
+    central account, and `/:tiendaId/login` is the business's own.
 
     **There is no `/app/cliente`**: the credential's audience is gone,
     and the person's account is her only door.
@@ -219,11 +222,69 @@ def test_el_enrutador_declara_las_tres_rutas():
     assert '"/app/propuesta/:id"' in fuente
     assert '"/app/cuenta"' in fuente
     assert '"/app/mostrador"' in fuente
+    # **The two doors.**
+    assert '"/login"' in fuente
+    assert '"/:tiendaId/login"' in fuente
     # And none of them carries a trailing slash.
     assert '"/app/posicion/"' not in fuente
     assert '"/app/cuenta/"' not in fuente
     # **And the client's route is gone.**
     assert '"/app/cliente"' not in fuente
+
+
+def test_la_seleccion_de_negocio_va_a_su_propio_login():
+    """Clicking a business opens THAT business's login.
+
+    **It does not ask for the credentials inline.** The business has
+    its own door, `/<tienda_id>/login/`, and the door is guarded by the
+    server: only a person signed in to the central account reaches it.
+    """
+    fuente = (FRONTEND / "src" / "surfaces" / "Cuenta.tsx").read_text(
+        encoding="utf-8"
+    )
+
+    assert "window.location.assign(`/${tienda.id}/login/`)" in fuente
+    # And the inline form is gone: the business asks for its own.
+    assert "onEntrarNegocio" not in fuente
+
+
+def test_la_cuenta_se_lee_al_abrirse():
+    """The account reads itself when it opens.
+
+    **The sign-in lives at `/login/` now**, so the account is reached
+    with the session already open - and the session is the truth about
+    what she has. Without this read, the selector shows an empty list
+    and the person sees "you have no businesses" while she has one.
+    """
+    codigo = (FRONTEND / "src" / "surfaces" / "Cuenta.tsx").read_text(
+        encoding="utf-8"
+    )
+
+    assert "useEffect" in codigo
+    assert "void refrescar();" in codigo
+
+
+def test_los_dos_sign_outs_van_a_su_propia_puerta():
+    """Each sign-out goes back to the door it came from.
+
+    The account's sign-out answers `/login/`, and the business's answers
+    `/<tienda_id>/login/` - **and the route is named by the server**,
+    so the contract lives in one place.
+    """
+    cuenta = (FRONTEND / "src" / "surfaces" / "Cuenta.tsx").read_text(
+        encoding="utf-8"
+    )
+    posicion = (FRONTEND / "src" / "surfaces" / "Posicion.tsx").read_text(
+        encoding="utf-8"
+    )
+
+    # The account's sign-out.
+    assert "cuenta.logout()" in cuenta
+    # The business's sign-out - and it is NOT the account's.
+    assert "cuentaApi.salirNegocio()" in posicion
+    # Both read the route the server named.
+    assert 'datos?.redirigir ?? "/login/"' in cuenta
+    assert 'datos?.redirigir ?? "/login/"' in posicion
 
 
 def test_el_documento_carga_la_politica_de_seguridad():

@@ -12,7 +12,7 @@ Three kinds of mount:
 from django.conf import settings
 from django.http import FileResponse, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect
-from django.urls import include, path, re_path
+from django.urls import include, path, re_path, reverse
 from django.views.static import serve as serve_static
 
 import mimetypes
@@ -95,6 +95,30 @@ def asset_del_bundle(request: HttpRequest, nombre: str) -> HttpResponse:
     )
 
 
+def _bundle_con_csrf(request: HttpRequest, view_name: str = "") -> HttpResponse:
+    """The bundle, and the CSRF token the session's mutations need.
+
+    **The token is a COOKIE, and the SPA reads it from there.** The
+    bundle's own HTML carries no token - the SPA reads the cookie and
+    sends it as `X-CSRFToken` - so the page has to make Django set
+    that cookie, and `get_token` is what makes it.
+
+    **Without it, the SPA cannot write anything.** The middleware
+    refuses an unsafe request with no CSRF cookie, and a page that
+    never asks for the token never gets the cookie: the sign-in, the
+    close of the day, the staff's high - every mutation of the
+    application was unreachable from the browser.
+
+    **The pages without a session do not get one.** The person's login
+    is CSRF-exempt, and the client's page has no session for CSRF to
+    protect (ADR-4).
+    """
+    from django.middleware.csrf import get_token
+
+    get_token(request)
+    return _bundle(request, view_name)
+
+
 def spa_publico(request: HttpRequest, view_name: str = "") -> HttpResponse:
     """The PUBLIC surface: the bundle, and never a redirect.
 
@@ -106,18 +130,94 @@ def spa_publico(request: HttpRequest, view_name: str = "") -> HttpResponse:
     return _bundle(request, view_name)
 
 
+def spa_persona(request: HttpRequest, view_name: str = "") -> HttpResponse:
+    """`/login/` - the PERSON's central login.
+
+    **It is public, and it has to be.** The bundle is served before she
+    has any session - that is the whole point of a login page - and the
+    session it opens is the central account's.
+    """
+    return _bundle(request, view_name)
+
+
+def spa_cuenta(request: HttpRequest, view_name: str = "") -> HttpResponse:
+    """`/app/cuenta/` - the account: the selector and the client side.
+
+    **It needs a PERSON's session.** Without one there is nothing to
+    show - the selector lists her businesses and the client page lists
+    her debts - so the answer is a redirect to the central login.
+
+    The test of the session is the SAME one the API uses
+    (`es_sesion_de_persona`), because a page the API refuses is a page
+    that lies.
+    """
+    from tienda.api.cuenta import es_sesion_de_persona
+
+    if not es_sesion_de_persona(request):
+        return redirect(reverse("login"))
+    return _bundle_con_csrf(request, view_name)
+
+
+def _es_miembro_del_negocio(user, tienda_id) -> bool:
+    """Whether the person holds a membership in that business.
+
+    The membership is what carries the business credentials, and the
+    route asks for exactly those credentials - so a person with no
+    membership in that business has nothing to enter it with.
+    """
+    from tienda.models import MiembroDeTienda
+
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    return MiembroDeTienda.objects.filter(
+        user=user, perfil_tienda_id=tienda_id
+    ).exists()
+
+
+def spa_login_negocio(request: HttpRequest, tienda_id: str) -> HttpResponse:
+    """`/<tienda_id>/login/` - the BUSINESS's own staff login.
+
+    **Two conditions, and both of them are needed.**
+
+    * a **PERSON's session**: the business is entered from the central
+      account, and this route says so - without it, the answer is the
+      central login;
+    * a **MEMBERSHIP** in that business: the credentials the form asks
+      for belong to a membership of it - the owner's and the
+      dependent's alike - and to no other. Without it, the answer is
+      the account, where the businesses are listed.
+
+    The guard is the page's; the membership is checked again by the API
+    that receives the credentials, so neither one is alone.
+    """
+    from tienda.api.cuenta import es_sesion_de_persona
+
+    if not es_sesion_de_persona(request):
+        return redirect(reverse("login"))
+    if not _es_miembro_del_negocio(request.user, tienda_id):
+        return redirect(reverse("app_cuenta"))
+    return _bundle_con_csrf(request, "login-negocio")
+
+
 def spa_staff(request: HttpRequest, view_name: str = "") -> HttpResponse:
     """The STAFF surface: the bundle, or a redirect to the login.
 
     The staff scope lives in the session, so a request without one has
     no scope and the surface answers "302 to login" - which is what the
     design's route table says.
+
+    **A person who is signed in to the central account but is not in a
+    shop** is sent to her account instead: the businesses are there, and
+    the central login would ask her for what she already has.
     """
+    from tienda.api.cuenta import es_sesion_de_persona
     from tienda.api.permissions import current_shop
 
     if current_shop(request) is None:
-        return redirect("/login/")
-    return _bundle(request, view_name)
+        if es_sesion_de_persona(request):
+            return redirect(reverse("app_cuenta"))
+        return redirect(reverse("login"))
+    return _bundle_con_csrf(request, view_name)
 
 
 def _api_urlpatterns():
@@ -152,19 +252,34 @@ urlpatterns = [
         asset_del_bundle,
         name="asset_del_bundle",
     ),
-    # The staff sign-in. It is the route that writes the session's
-    # `shop_id` - the one source of the staff scope - and the plan did
-    # not have it.
-    path("login/", login_view, name="login"),
+    # **The PERSON's login.** It is the central account's door, and it
+    # is public: the bundle has to be served before she has any
+    # session. The staff's own sign-in is a DIFFERENT route - the
+    # business's own, `/<tienda_id>/login/`.
+    path("login/", lambda request: spa_persona(request, "login"), name="login"),
+    # The sign-out. It knows WHICH sign-out it is: the session says.
     path("logout/", logout_view, name="logout"),
+    # **The LEGACY staff sign-in**, kept during the migration for the
+    # staff who has no central account yet. It moved from `/login/`
+    # when `/login/` became the person's own door.
+    path("tienda/login/", login_view, name="login_tienda"),
+    # **The BUSINESS's own staff login**: `/<tienda_id>/login/`. It is
+    # reachable only by a person who is signed in to the central
+    # account and who holds a membership in that business.
+    re_path(
+        r"^(?P<tienda_id>\d+)/login/$",
+        spa_login_negocio,
+        name="login_negocio",
+    ),
     # The owner's board: staff, so it redirects to the login without a
     # session.
     path("app/posicion/", lambda request: spa_staff(request, "posicion"), name="app_posicion"),
     # The client's statement: public.
     path("app/cliente/", lambda request: spa_publico(request, "cliente"), name="app_cliente"),
-    # The person's own account: public too - she signs in from it, and
-    # the bundle has to be served before she has any session.
-    path("app/cuenta/", lambda request: spa_publico(request, "cuenta"), name="app_cuenta"),
+    # **The person's own account**: the selector and the client side.
+    # It needs a person's session - without one, it redirects to the
+    # central login.
+    path("app/cuenta/", lambda request: spa_cuenta(request, "cuenta"), name="app_cuenta"),
     # The SPA owns its own sub-paths. The shop's screen is
     # `/app/propuesta/{id}/`, so the pattern has to accept a segment with
     # an id in it - not only a word.

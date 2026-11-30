@@ -30,6 +30,7 @@ import {
   PropuestaForm,
 } from "../components";
 import { personal as personalApi, Miembro } from "../api/personal";
+import { cuenta as cuentaApi } from "../api/cuenta";
 import { staff } from "../api/staff";
 import { cuerpo } from "../api/http";
 
@@ -227,7 +228,25 @@ export function Posicion() {
 
   return (
     <main className="dashboard-page">
-      <h1>Tablero</h1>
+      <header className="cuenta-header">
+        <h1>Tablero</h1>
+        {/*
+          **Leaving the business is not leaving the account.** The shop
+          scope goes and the person stays signed in, and the route she
+          goes to next is that business's own login.
+        */}
+        <button
+          type="button"
+          className="action-secondary"
+          onClick={async () => {
+            const respuesta = await cuentaApi.salirNegocio();
+            const datos = await cuerpo<{ redirigir?: string }>(respuesta);
+            window.location.assign(datos?.redirigir ?? "/login/");
+          }}
+        >
+          Salir del negocio
+        </button>
+      </header>
       {error ? <p role="alert">{error}</p> : null}
 
       {esDelDueño(tablero) ? (

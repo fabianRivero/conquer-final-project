@@ -74,6 +74,20 @@ export const cuenta = {
       cuerpo: { perfil_tienda: perfilTienda, usuario, clave },
     }),
 
+  /**
+   * Close the business, keeping the central account open.
+   *
+   * **It is not the account's sign-out.** The shop scope leaves the
+   * session and the person stays signed in, and the answer names the
+   * route she goes to next: that business's own login.
+   */
+  salirNegocio: () =>
+    peticion("/negocios/salir/", {
+      method: "POST",
+      credentials: "same-origin",
+      cuerpo: {},
+    }),
+
   /** Create the client profile - "I am a client in the world of credit". */
   crearPerfilCliente: () =>
     peticion("/perfiles/cliente/", {
