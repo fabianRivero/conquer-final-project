@@ -15,6 +15,8 @@ import { cuerpo, peticion } from "./http";
 export interface Miembro {
   id: number;
   username: string;
+  usuario_personal?: string;
+  usuario_negocio?: string;
   rol: string;
   creado_en?: string;
 }
@@ -23,12 +25,30 @@ export const personal = {
   /** The staff of the shop. */
   listar: () => peticion("/tienda/personal/", { credentials: "same-origin" }),
 
-  /** Give a staff member a user: a username and a password of the shop's. */
-  alta: (username: string, password: string, rol: string) =>
+  /** Link an existing central account and assign business credentials. */
+  alta: (
+    usuarioPersonal: string,
+    usuarioNegocio: string,
+    claveNegocio: string,
+    rol: string,
+  ) =>
     peticion("/tienda/personal/", {
       method: "POST",
       credentials: "same-origin",
-      cuerpo: { username, password, rol },
+      cuerpo: {
+        usuario_personal: usuarioPersonal,
+        usuario_negocio: usuarioNegocio,
+        clave_negocio: claveNegocio,
+        rol,
+      },
+    }),
+
+  /** Rotate one member's business credential. */
+  cambiarCredenciales: (miembroId: number, usuarioNegocio: string, claveNegocio: string) =>
+    peticion(`/tienda/personal/${miembroId}/credenciales/`, {
+      method: "POST",
+      credentials: "same-origin",
+      cuerpo: { usuario_negocio: usuarioNegocio, clave_negocio: claveNegocio },
     }),
 
   /** Take a staff member off the shop. The user and its rows stay. */

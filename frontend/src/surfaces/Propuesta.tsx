@@ -60,7 +60,7 @@ export function Propuesta() {
 
   if (!pantalla) {
     return (
-      <main>
+      <main className="dashboard-page proposal-page">
         <h1>Propuesta</h1>
         {error ? <p role="alert">{error}</p> : <p>Cargando...</p>}
       </main>
@@ -68,7 +68,7 @@ export function Propuesta() {
   }
 
   return (
-    <main>
+    <main className="dashboard-page proposal-page">
       <h1>Propuesta</h1>
       <Pantalla
         lineas={pantalla.lineas}

@@ -42,6 +42,7 @@ from tienda.api.cuenta import (
 from tienda.api.cuenta_pagos import PagoProponerView
 from tienda.api.mostrador import MostradorBuscarView
 from tienda.api.personal import (
+    CredencialesNegocioView,
     EntrarNegocioView,
     LoginTiendaView,
     PersonalMiembroView,
@@ -137,6 +138,11 @@ app_name = "api"
 
 urlpatterns = [
     path("negocios/entrar/", EntrarNegocioView.as_view(), name="negocio_entrar"),
+    path(
+        "tienda/personal/<int:miembro_id>/credenciales/",
+        CredencialesNegocioView.as_view(),
+        name="personal_credenciales",
+    ),
     path("posicion/", PosicionView.as_view(), name="posicion"),
     path("caja/", CajaView.as_view(), name="caja"),
     path("cierre/", CierreView.as_view(), name="cierre"),

@@ -258,6 +258,8 @@ class PersonalView(_ApiViewBase):
                 {
                     "id": miembro.id,
                     "username": miembro.user.username,
+                    "usuario_personal": miembro.user.username,
+                    "usuario_negocio": miembro.credencial_usuario,
                     "rol": miembro.rol,
                     "creado_en": miembro.creado_en,
                 }
@@ -272,11 +274,22 @@ class PersonalView(_ApiViewBase):
         if perfil is None:
             return Response(status=status.HTTP_403_FORBIDDEN)
 
-        username = (request.data.get("username") or "").strip()
-        password = request.data.get("password") or ""
+        # New flow: the person must already own a central account, and the
+        # business credential is a separate username/password pair. The old
+        # fields remain accepted for gradual migration.
+        legacy = not request.data.get("usuario_personal")
+        usuario_personal = (request.data.get("usuario_personal") or "").strip()
+        usuario_negocio = (
+            request.data.get("usuario_negocio") or request.data.get("username") or ""
+        ).strip()
+        clave_negocio = (
+            request.data.get("clave_negocio") or request.data.get("password") or ""
+        )
         rol = request.data.get("rol") or "dependiente"
 
-        if not username:
+        if not usuario_personal:
+            usuario_personal = usuario_negocio
+        if not usuario_negocio:
             return Response(
                 {
                     "codigo_error": "usuario_requerido",
@@ -284,7 +297,7 @@ class PersonalView(_ApiViewBase):
                 },
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
-        if len(password) <= 5:
+        if len(clave_negocio) <= 5:
             return Response(
                 {
                     "codigo_error": "contraseña_corta",
@@ -301,8 +314,34 @@ class PersonalView(_ApiViewBase):
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
 
+        usuario = User.objects.filter(username=usuario_personal).first()
+        if usuario is None:
+            if legacy:
+                usuario = User.objects.create_user(
+                    username=usuario_personal,
+                    password=clave_negocio,
+                )
+            else:
+                return Response(
+                    {
+                        "codigo_error": "cuenta_personal_no_existe",
+                        "detail": "La cuenta personal no existe.",
+                    },
+                    status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                )
+        if usuario is None:
+            return Response(
+                {
+                    "codigo_error": "cuenta_personal_no_existe",
+                    "detail": "La cuenta personal no existe.",
+                },
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+
         if MiembroDeTienda.objects.filter(
-            perfil_tienda=perfil, user__username=username
+            perfil_tienda=perfil, user=usuario
+        ).exists() or MiembroDeTienda.objects.filter(
+            perfil_tienda=perfil, credencial_usuario=usuario_negocio
         ).exists():
             return Response(
                 {
@@ -314,12 +353,11 @@ class PersonalView(_ApiViewBase):
 
         try:
             with transaction.atomic():
-                usuario, _ = User.objects.get_or_create(username=username)
-                usuario.set_password(password)
-                usuario.save()
                 miembro = MiembroDeTienda.objects.create(
                     perfil_tienda=perfil, user=usuario, rol=rol
                 )
+                miembro.establecer_credencial(usuario_negocio, clave_negocio)
+                miembro.save(update_fields=["credencial_usuario", "credencial_clave"])
         except IntegrityError:
             return Response(
                 {
@@ -333,6 +371,8 @@ class PersonalView(_ApiViewBase):
             {
                 "id": miembro.id,
                 "username": usuario.username,
+                "usuario_personal": usuario.username,
+                "usuario_negocio": miembro.credencial_usuario,
                 "rol": miembro.rol,
             },
             status=status.HTTP_201_CREATED,
@@ -367,3 +407,60 @@ class PersonalMiembroView(_ApiViewConBorrado):
 
         miembro.delete()
         return Response({"ok": True})
+
+
+class CredencialesNegocioView(_ApiViewBase):
+    """`POST /api/v1/tienda/personal/{id}/credenciales/`.
+
+    Only the business owner may rotate a member's business credential. The
+    central personal password is never read or changed by this route.
+    """
+
+    permission_classes = [EsDueñoDelNegocio]
+
+    def post(self, request, miembro_id):
+        from tienda.api.permissions import current_shop
+
+        miembro = (
+            MiembroDeTienda.objects.select_related("perfil_tienda", "user")
+            .filter(
+                id=miembro_id,
+                perfil_tienda__shop_id=current_shop(request),
+            )
+            .first()
+        )
+        if miembro is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+
+        usuario_negocio = (request.data.get("usuario_negocio") or "").strip()
+        clave_negocio = request.data.get("clave_negocio") or ""
+        if not usuario_negocio or len(clave_negocio) <= 5:
+            return Response(
+                {
+                    "codigo_error": "credencial_invalida",
+                    "detail": "El usuario y la contraseña del negocio son obligatorios.",
+                },
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+        if MiembroDeTienda.objects.filter(
+            perfil_tienda=miembro.perfil_tienda,
+            credencial_usuario=usuario_negocio,
+        ).exclude(id=miembro.id).exists():
+            return Response(
+                {
+                    "codigo_error": "credencial_duplicada",
+                    "detail": "Ese usuario ya existe en este negocio.",
+                },
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+
+        miembro.establecer_credencial(usuario_negocio, clave_negocio)
+        miembro.save(update_fields=["credencial_usuario", "credencial_clave"])
+        return Response(
+            {
+                "id": miembro.id,
+                "usuario_personal": miembro.user.username,
+                "usuario_negocio": miembro.credencial_usuario,
+                "rol": miembro.rol,
+            }
+        )

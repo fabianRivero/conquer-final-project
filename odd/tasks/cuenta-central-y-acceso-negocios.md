@@ -40,8 +40,8 @@ Checks: frontend build and focused UI tests.
 
 - T1 — S1-S2 — inline — map existing auth/session contracts, choose additive data model, and document compatibility — complete — migration/model/API tests green; commit: pending
 - T2 — S1-S2 — inline — implement central/business authentication and session boundaries — complete — central-session business entry endpoint, membership credentials, migration compatibility, route contract, and tests; commit: d4a3307
-- T3 — S1-S3 — inline — implement account-selection and business-login UI using the UX reference — in progress — central selector, business credential form, responsive base styling, and account auth styling implemented; broader business/board visual pass remains; commit: pending
-- T4 — S1-S3 — inline — run focused checks, full suite, and update user-facing documentation — pending — commit: none
+- T3 — S1-S3 — inline — implement account-selection and business-login UI using the UX reference — complete — central selector, business credential forms, responsive account/dashboard/counter/proposal styling, and credential rotation UI implemented; commit: pending
+- T4 — S1-S3 — inline — run focused checks, full suite, and update user-facing documentation — complete — 579 tests passed, 12 skipped, frontend build passed, route design updated; commit: pending
 
 ## Log
 
@@ -56,3 +56,5 @@ L3c: User decision: "Añadir y migrar gradualmente (Recommended)" — the new ce
 L3: Existing evidence: `PerfilCliente` is one per Django user and `PerfilTienda` already supports several businesses per user. Current `/login/` authenticates staff directly and writes one `shop_id` into the session; `/api/v1/cuenta/login/` authenticates the person separately and explicitly has no `shop_id`. `MiembroDeTienda` currently models staff membership with a Django user and role, so the migration must preserve `dueño`/`dependiente` permissions and avoid silently conflating personal and business credentials.
 
 L4: Route declaration: inline, because this is one coherent authentication behavior and no independent writer unit has been authorized or required. High-risk item 2 applies: authentication, authorization, and session boundaries.
+
+L5: Verification evidence: the complete backend test suite passed with 579 tests and 12 intentional skips; `npm --prefix frontend run build` passed after the final visual pass; `git diff --check` reported no whitespace errors.

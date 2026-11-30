@@ -436,6 +436,7 @@ All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching
 | POST | `/api/v1/tienda/login/` | public | `{username, password}` | 200 — **three questions**: which shop, which role, which credentials; 422 `credenciales_invalidas` |
 | GET / POST | `/api/v1/tienda/personal/` | `dueño` | `{username, email?, rol}` | 200/201 the staff; 422; 403 |
 | DELETE | `/api/v1/tienda/personal/{user_id}/` | `dueño` | — | 200 — the membership is removed, the user and the rows it wrote stay; 403; 404 |
+| POST | `/api/v1/tienda/personal/{miembro_id}/credenciales/` | `dueño` | `{usuario_negocio, clave_negocio}` | 200 with the rotated business credential; 422; 403; 404 |
 | GET / POST | `/api/v1/tienda/vinculos/` | `dueño` | `{alias, credit_limit?}` | 200 the shop's links; 201 — the `POST` is the shop ASKING; 422 `cliente_no_existe`; 403 |
 | DELETE | `/api/v1/tienda/vinculos/{cliente_id}/` | `dueño` | — | 200 — the owner removes WITHOUT asking; 404 |
 

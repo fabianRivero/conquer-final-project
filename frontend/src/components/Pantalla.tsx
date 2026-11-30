@@ -93,6 +93,7 @@ export function Pantalla({
       </table>
 
       <button
+        className="action-amber"
         type="button"
         disabled={ocupado}
         onClick={() => actuar(onConfirmar)}
@@ -100,6 +101,7 @@ export function Pantalla({
         Confirmar
       </button>
       <button
+        className="action-secondary"
         type="button"
         disabled={ocupado}
         onClick={() => actuar(onCancelar)}

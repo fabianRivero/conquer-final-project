@@ -83,11 +83,23 @@ export const cuenta = {
     }),
 
   /** Create a business profile. */
-  crearPerfilTienda: (nombre: string, direccion: string, nif: string) =>
+  crearPerfilTienda: (
+    nombre: string,
+    direccion: string,
+    nif: string,
+    usuarioNegocio = "",
+    claveNegocio = "",
+  ) =>
     peticion("/perfiles/tienda/", {
       method: "POST",
       credentials: "same-origin",
-      cuerpo: { nombre, direccion, nif },
+      cuerpo: {
+        nombre,
+        direccion,
+        nif,
+        usuario_negocio: usuarioNegocio,
+        clave_negocio: claveNegocio,
+      },
     }),
 
   /**

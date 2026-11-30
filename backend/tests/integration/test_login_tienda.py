@@ -197,6 +197,53 @@ def test_el_dueño_no_da_de_alta_dos_veces_al_mismo_usuario(api, dueño, perfil,
     ).count() == 2
 
 
+def test_el_dueño_asigna_credenciales_de_negocio_a_una_cuenta_personal(
+    api, dueño, perfil, shop, db, miembro_dueño
+):
+    """The new flow links an existing central account to the business."""
+    persona = User.objects.create_user(username="ana", password="personal123")
+
+    respuesta = api.post(
+        reverse("api:personal"),
+        {
+            "usuario_personal": persona.username,
+            "usuario_negocio": "ana-caja",
+            "clave_negocio": "business123",
+            "rol": "dependiente",
+        },
+        format="json",
+    )
+
+    assert respuesta.status_code == 201, respuesta.content
+    miembro = MiembroDeTienda.objects.get(user=persona, perfil_tienda=perfil)
+    assert miembro.credencial_usuario == "ana-caja"
+    assert miembro.comprobar_credencial("ana-caja", "business123")
+    assert persona.check_password("personal123")
+
+
+def test_el_dueño_puede_rotar_credenciales_de_negocio(
+    api, perfil, shop, db, miembro_dueño
+):
+    miembro = MiembroDeTienda.objects.create(
+        perfil_tienda=perfil,
+        user=User.objects.create_user(username="ana", password="personal123"),
+        rol="dependiente",
+    )
+    miembro.establecer_credencial("ana-caja", "business123")
+    miembro.save(update_fields=["credencial_usuario", "credencial_clave"])
+
+    respuesta = api.post(
+        reverse("api:personal_credenciales", args=[miembro.id]),
+        {"usuario_negocio": "ana-caja-nuevo", "clave_negocio": "rotated123"},
+        format="json",
+    )
+
+    assert respuesta.status_code == 200, respuesta.content
+    miembro.refresh_from_db()
+    assert miembro.comprobar_credencial("ana-caja-nuevo", "rotated123")
+    assert not miembro.comprobar_credencial("ana-caja", "business123")
+
+
 def test_el_dependiente_no_da_de_alta_personal(
     api_dependiente, dependiente, perfil, shop, db
 ):

@@ -263,10 +263,10 @@ def test_la_contraseña_del_personal_no_se_guarda():
 
 
 def test_la_contraseña_del_personal_se_limpia_tras_enviarla():
-    """The password is cleared as soon as the request is sent."""
+    """The business password is cleared as soon as the request is sent."""
     codigo = _codigo("src/components/Personal.tsx")
 
-    assert 'setPassword("")' in codigo
+    assert 'setClaveNegocio("")' in codigo
 
 
 def test_el_campo_de_la_contraseña_del_personal_es_de_tipo_password():

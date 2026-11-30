@@ -29,7 +29,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from tienda.models import PerfilCliente, PerfilTienda
+from tienda.models import MiembroDeTienda, PerfilCliente, PerfilTienda
 
 pytestmark = pytest.mark.integration
 
@@ -268,6 +268,30 @@ def test_el_perfil_de_tienda_exige_su_nombre(api, db):
     assert respuesta.status_code == 422
     assert respuesta.json()["codigo_error"] == "nombre_requerido"
     assert PerfilTienda.objects.count() == 0
+
+
+def test_crear_negocio_asigna_credenciales_separadas(api, db):
+    """Creating a business can create its owner business credential."""
+    usuario = User.objects.create_user(username="ana", password="personal123")
+    api.force_authenticate(usuario)
+
+    respuesta = api.post(
+        reverse("api:perfiles_tienda"),
+        {
+            "nombre": "Tienda de Ana",
+            "usuario_negocio": "ana-negocio",
+            "clave_negocio": "business123",
+        },
+        format="json",
+    )
+
+    assert respuesta.status_code == 201, respuesta.content
+    perfil = PerfilTienda.objects.get(user=usuario)
+    miembro = MiembroDeTienda.objects.get(perfil_tienda=perfil, user=usuario)
+    assert perfil.shop_id is not None
+    assert miembro.rol == "dueño"
+    assert miembro.comprobar_credencial("ana-negocio", "business123")
+    assert usuario.check_password("personal123")
 
 
 def test_los_perfiles_de_una_persona_son_suyos(api, db):

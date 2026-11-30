@@ -38,7 +38,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tienda.api.exceptions import DomainValidationError
-from tienda.models import Customer, MiembroDeTienda, PerfilCliente, PerfilTienda
+from tienda.models import Customer, MiembroDeTienda, PerfilCliente, PerfilTienda, Shop
 
 #: The shortest password the owner accepted: **more than** five
 #: characters. The rule lives here, next to the refusal that carries it.
@@ -331,12 +331,38 @@ class PerfilTiendaView(_ApiViewBase):
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
 
-        perfil = PerfilTienda.objects.create(
-            user=request.user,
-            nombre=nombre,
-            direccion=(request.data.get("direccion") or "").strip(),
-            nif=(request.data.get("nif") or "").strip(),
-        )
+        usuario_negocio = (request.data.get("usuario_negocio") or "").strip()
+        clave_negocio = request.data.get("clave_negocio") or ""
+
+        with transaction.atomic():
+            shop = None
+            if usuario_negocio or clave_negocio:
+                if not usuario_negocio or len(clave_negocio) <= 5:
+                    return Response(
+                        {
+                            "codigo_error": "credencial_invalida",
+                            "detail": "El usuario y la contraseña del negocio son obligatorios.",
+                        },
+                        status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    )
+                shop = Shop.objects.create(name=nombre)
+
+            perfil = PerfilTienda.objects.create(
+                user=request.user,
+                nombre=nombre,
+                direccion=(request.data.get("direccion") or "").strip(),
+                nif=(request.data.get("nif") or "").strip(),
+                shop=shop,
+            )
+
+            if shop is not None:
+                miembro = MiembroDeTienda.objects.create(
+                    perfil_tienda=perfil,
+                    user=request.user,
+                    rol="dueño",
+                )
+                miembro.establecer_credencial(usuario_negocio, clave_negocio)
+                miembro.save(update_fields=["credencial_usuario", "credencial_clave"])
 
         return Response(
             {
@@ -344,6 +370,7 @@ class PerfilTiendaView(_ApiViewBase):
                 "nombre": perfil.nombre,
                 "direccion": perfil.direccion,
                 "nif": perfil.nif,
+                "puede_entrar": shop is not None,
             },
             status=status.HTTP_201_CREATED,
         )

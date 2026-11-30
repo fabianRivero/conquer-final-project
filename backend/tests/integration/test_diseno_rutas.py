@@ -121,6 +121,7 @@ def test_the_table_names_the_routes_of_the_account_rewrite():
         "cuenta/cargos/",
         "tienda/login/",
         "tienda/personal/",
+        "tienda/personal/<int:miembro_id>/credenciales/",
         "tienda/vinculos/",
     ):
         assert esperado in tabla, (

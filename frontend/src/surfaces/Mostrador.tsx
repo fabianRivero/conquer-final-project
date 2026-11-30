@@ -54,7 +54,7 @@ export function Mostrador() {
   }, [username]);
 
   return (
-    <main>
+    <main className="dashboard-page counter-page">
       <h1>Mostrador</h1>
       {error ? <p role="alert">{error}</p> : null}
       {aviso ? <p role="status">{aviso}</p> : null}

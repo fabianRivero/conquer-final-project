@@ -218,7 +218,7 @@ export function Posicion() {
   }, [recargarClientes, recargarClientesDependiente, recargarPersonal]);
   if (!tablero) {
     return (
-      <main>
+      <main className="dashboard-page">
         <h1>Tablero</h1>
         {error ? <p role="alert">{error}</p> : <p>Cargando...</p>}
       </main>
@@ -226,7 +226,7 @@ export function Posicion() {
   }
 
   return (
-    <main>
+    <main className="dashboard-page">
       <h1>Tablero</h1>
       {error ? <p role="alert">{error}</p> : null}
 
@@ -276,15 +276,30 @@ export function Posicion() {
           */}
           <Personal
             miembros={miembros}
-            onAlta={async (username, contraseña, rol) => {
+            onAlta={async (usuarioPersonal, usuarioNegocio, claveNegocio, rol) => {
               const respuesta = await personalApi.alta(
-                username,
-                contraseña,
+                usuarioPersonal,
+                usuarioNegocio,
+                claveNegocio,
                 rol,
               );
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
                 setError(fallo?.codigo_error ?? "no se pudo dar de alta");
+                return;
+              }
+              setError(null);
+              await recargarPersonal();
+            }}
+            onCambiarCredenciales={async (miembroId, usuarioNegocio, claveNegocio) => {
+              const respuesta = await personalApi.cambiarCredenciales(
+                miembroId,
+                usuarioNegocio,
+                claveNegocio,
+              );
+              if (!respuesta.ok) {
+                const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+                setError(fallo?.codigo_error ?? "no se pudieron renovar las credenciales");
                 return;
               }
               setError(null);
