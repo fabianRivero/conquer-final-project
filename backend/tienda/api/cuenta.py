@@ -27,6 +27,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
 from django.contrib.auth.models import User
+from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from django.db import IntegrityError, transaction
@@ -37,7 +38,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tienda.api.exceptions import DomainValidationError
-from tienda.models import Customer, PerfilCliente, PerfilTienda
+from tienda.models import Customer, MiembroDeTienda, PerfilCliente, PerfilTienda
 
 #: The shortest password the owner accepted: **more than** five
 #: characters. The rule lives here, next to the refusal that carries it.
@@ -246,15 +247,32 @@ class PerfilesView(_ApiViewBase):
     def get(self, request):
         cliente = PerfilCliente.objects.filter(user=request.user).first()
 
-        tiendas = [
-            {
-                "id": perfil.id,
-                "nombre": perfil.nombre,
-                "direccion": perfil.direccion,
-                "nif": perfil.nif,
-            }
-            for perfil in PerfilTienda.objects.filter(user=request.user).order_by("id")
-        ]
+        tiendas = []
+        perfiles = (
+            PerfilTienda.objects.filter(
+                Q(user=request.user) | Q(miembros__user=request.user)
+            )
+            .distinct()
+            .order_by("id")
+        )
+        for perfil in perfiles:
+            miembro = (
+                MiembroDeTienda.objects.filter(
+                    perfil_tienda=perfil, user=request.user
+                )
+                .order_by("id")
+                .first()
+            )
+            tiendas.append(
+                {
+                    "id": perfil.id,
+                    "nombre": perfil.nombre,
+                    "direccion": perfil.direccion,
+                    "nif": perfil.nif,
+                    "rol": miembro.rol if miembro is not None else "dueño",
+                    "puede_entrar": miembro is not None and perfil.shop_id is not None,
+                }
+            )
 
         return Response(
             {

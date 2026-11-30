@@ -38,6 +38,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from tienda.api.exceptions import DomainValidationError
+from tienda.api.cuenta import SesionDePersona
 from tienda.models import MiembroDeTienda, PerfilTienda
 
 
@@ -172,6 +173,59 @@ class LoginTiendaView(_RutaSinSesion):
                 "rol": MiembroDeTienda.objects.filter(
                     user=usuario, perfil_tienda=perfil
                 ).values_list("rol", flat=True).first(),
+                "perfil_tienda": perfil.id,
+                "shop": perfil.shop_id,
+            }
+        )
+
+
+class EntrarNegocioView(_ApiViewBase):
+    """`POST /api/v1/negocios/entrar/` - enter one business context.
+
+    The central personal session identifies which businesses the person may
+    enter. The submitted credential belongs to the selected membership, not
+    to the personal account. The legacy `/api/v1/tienda/login/` route remains
+    available during migration.
+    """
+
+    permission_classes = [SesionDePersona]
+
+    def post(self, request):
+        perfil_id = request.data.get("perfil_tienda")
+        usuario = (request.data.get("usuario") or "").strip()
+        clave = request.data.get("clave") or ""
+
+        miembro = (
+            MiembroDeTienda.objects.select_related("perfil_tienda")
+            .filter(user=request.user, perfil_tienda_id=perfil_id)
+            .first()
+        )
+        if miembro is None or not miembro.comprobar_credencial(usuario, clave):
+            return Response(
+                {
+                    "codigo_error": "credenciales_invalidas",
+                    "detail": "Usuario o contraseña incorrectos.",
+                },
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        perfil = miembro.perfil_tienda
+        if perfil.shop_id is None:
+            return Response(
+                {
+                    "codigo_error": "negocio_sin_tienda",
+                    "detail": "Este negocio todavia no esta habilitado.",
+                },
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+
+        request.session["shop_id"] = perfil.shop_id
+        request.session["perfil_tienda_id"] = perfil.id
+        request.session["miembro_tienda_id"] = miembro.id
+        return Response(
+            {
+                "usuario": miembro.credencial_usuario,
+                "rol": miembro.rol,
                 "perfil_tienda": perfil.id,
                 "shop": perfil.shop_id,
             }

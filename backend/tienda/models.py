@@ -24,6 +24,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.contrib.auth.hashers import check_password, make_password
 from django.db import models
 from django.db.models import BooleanField, DecimalField, Q
 from django.db.models.expressions import CombinedExpression
@@ -1027,7 +1028,25 @@ class MiembroDeTienda(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="miembros_de_tienda"
     )
     rol = models.CharField(max_length=20, choices=[(r, r) for r in MIEMBRO_ROLES])
+    # Business credentials are deliberately separate from the central
+    # person's Django password. The legacy login remains available during
+    # migration, but the new business-entry flow verifies these values.
+    credencial_usuario = models.CharField(max_length=150, blank=True)
+    credencial_clave = models.CharField(max_length=128, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
+
+    def establecer_credencial(self, usuario, clave):
+        """Set the credential owned by this business membership."""
+        self.credencial_usuario = usuario
+        self.credencial_clave = make_password(clave)
+
+    def comprobar_credencial(self, usuario, clave):
+        """Verify business credentials without exposing the stored digest."""
+        return (
+            usuario == self.credencial_usuario
+            and bool(self.credencial_clave)
+            and check_password(clave, self.credencial_clave)
+        )
 
     class Meta:
         db_table = "tienda_miembrodetienda"

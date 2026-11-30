@@ -273,11 +273,16 @@ class Command(BaseCommand):
             perfil.shop = tienda
             perfil.save()
 
-            MiembroDeTienda.objects.update_or_create(
+            miembro, _ = MiembroDeTienda.objects.update_or_create(
                 perfil_tienda=perfil,
                 user=usuario,
                 defaults={"rol": rol},
             )
+            # Keep the demo's business credential in its own digest. It is
+            # intentionally stored separately from the central account
+            # password so the two flows can diverge after migration.
+            miembro.establecer_credencial(nombre, PASSWORD_DEMO)
+            miembro.save(update_fields=["credencial_usuario", "credencial_clave"])
             usuarios[nombre] = usuario
         return usuarios
 
