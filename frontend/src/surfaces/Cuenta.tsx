@@ -72,7 +72,7 @@ export function Cuenta() {
   }, []);
 
   return (
-    <main>
+    <main className="cuenta-page">
       <h1>Tu cuenta</h1>
       {error ? <p role="alert">{error}</p> : null}
       {aviso ? <p role="status">{aviso}</p> : null}
@@ -331,22 +331,25 @@ function SelectorCuentas({
   }
 
   return (
-    <main aria-labelledby="selector-cuentas">
-      <p>Sesión personal iniciada</p>
-      <h1 id="selector-cuentas">¿Con qué cuenta quieres entrar?</h1>
+    <section aria-labelledby="selector-cuentas">
+      <header className="selector-header">
+        <p>Sesión personal iniciada</p>
+        <h1 id="selector-cuentas">¿Con qué cuenta quieres entrar?</h1>
+      </header>
 
-      <section aria-labelledby="cuenta-cliente">
+      <div className="selector-grid">
+      <section className="account-card" aria-labelledby="cuenta-cliente">
         <h2 id="cuenta-cliente">Cuenta de cliente</h2>
         <p>Consulta tus fiados, saldos y pagos en tus tiendas de confianza.</p>
-        <button type="button" onClick={onEntrarCliente}>
+        <button className="action-primary" type="button" onClick={onEntrarCliente}>
           Entrar como cliente →
         </button>
       </section>
 
-      <section aria-labelledby="mis-negocios">
+      <section className="account-card business-card" aria-labelledby="mis-negocios">
         <h2 id="mis-negocios">Mis negocios</h2>
         {perfiles?.tiendas.length ? (
-          <ul>
+          <ul className="business-list">
             {perfiles.tiendas.map((tienda) => (
               <li key={tienda.id}>
                 <button
@@ -363,9 +366,10 @@ function SelectorCuentas({
           <p>Aún no tienes negocios disponibles.</p>
         )}
       </section>
+      </div>
 
       {seleccionado ? (
-        <section aria-labelledby="entrar-negocio">
+        <section className="business-login" aria-labelledby="entrar-negocio">
           <h2 id="entrar-negocio">Entrar a {seleccionado.nombre}</h2>
           <p>Estas credenciales son independientes de tu cuenta personal.</p>
           <form onSubmit={entrar}>
@@ -386,12 +390,12 @@ function SelectorCuentas({
               autoComplete="current-password"
               required
             />
-            <button type="submit">Entrar al negocio →</button>
+            <button className="action-primary action-amber" type="submit">Entrar al negocio →</button>
           </form>
           {error ? <p role="alert">{error}</p> : null}
         </section>
       ) : null}
-    </main>
+    </section>
   );
 }
 
@@ -421,9 +425,10 @@ function AccesoPersona({ onEntrar, onRegistrar, error }: AccesoPersonaProps) {
 
   return (
     <>
+      <div className="auth-panel">
       <section aria-labelledby="entrar">
         <h2 id="entrar">Entrar</h2>
-        <form onSubmit={enviar}>
+        <form className="cuenta-form" onSubmit={enviar}>
           <label htmlFor="cuenta-usuario">Tu nombre de usuario</label>
           <input
             id="cuenta-usuario"
@@ -454,7 +459,7 @@ function AccesoPersona({ onEntrar, onRegistrar, error }: AccesoPersonaProps) {
           Eliges tu nombre de usuario y tu contraseña. La tienda no los
           conoce y no puede cambiarlos.
         </p>
-        <form onSubmit={registrar}>
+        <form className="cuenta-form" onSubmit={registrar}>
           <label htmlFor="registro-usuario">Nombre de usuario</label>
           <input
             id="registro-usuario"
@@ -478,6 +483,7 @@ function AccesoPersona({ onEntrar, onRegistrar, error }: AccesoPersonaProps) {
           <button type="submit">Crear cuenta</button>
         </form>
       </section>
+      </div>
       {error ? <p role="alert">{error}</p> : null}
     </>
   );

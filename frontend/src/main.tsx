@@ -15,6 +15,7 @@ import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 
 import { crearRouter } from "./router";
+import "./styles.css";
 
 const contenedor = document.getElementById("root");
 
