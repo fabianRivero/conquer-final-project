@@ -113,12 +113,12 @@ export function LoginNegocio() {
         </form>
         {/*
           **The way back.** The business's sign-out lands here - this
-          business's login - and the account is one click away: the
-          person is still signed in, and the account is where the
-          businesses are listed.
+          business's login - and the MENU is one click away: the
+          account is where she decides between the client account and
+          her businesses, and the person is still signed in.
         */}
         <p className="cuenta-enlace">
-          <a href="/app/cuenta/">Volver a mi cuenta</a>
+          <a href="/app/cuenta/">← Volver al menú</a>
         </p>
         {error ? <p role="alert">{error}</p> : null}
       </section>

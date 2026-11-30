@@ -116,6 +116,20 @@ export function Cuenta() {
         />
       ) : (
         <section aria-labelledby="perfiles">
+          {/*
+            **The way back.** The account is a MENU - the client account
+            or one of the businesses - and every door of it returns to
+            the menu. The person who came in as a client goes back to
+            the menu to become a shopkeeper, or the other way round.
+          */}
+          <button
+            type="button"
+            className="action-secondary"
+            onClick={() => setPantalla("selector")}
+          >
+            ← Volver al menú
+          </button>
+
           <h2 id="perfiles">Tus perfiles</h2>
 
           <h3>Cliente</h3>

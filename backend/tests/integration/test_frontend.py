@@ -264,6 +264,27 @@ def test_la_cuenta_se_lee_al_abrirse():
     assert "void refrescar();" in codigo
 
 
+def test_cada_puerta_de_la_cuenta_vuelve_al_menu():
+    """**The account is a menu, and every door returns to it.**
+
+    The client account and the businesses are two doors of the same
+    menu: the person who came in as a client goes back to the menu to
+    become a shopkeeper, and the one who is at the business's door goes
+    back to decide again. **A door with no way back is a dead end.**
+    """
+    cuenta = (FRONTEND / "src" / "surfaces" / "Cuenta.tsx").read_text(
+        encoding="utf-8"
+    )
+    negocio = (FRONTEND / "src" / "surfaces" / "LoginNegocio.tsx").read_text(
+        encoding="utf-8"
+    )
+
+    # The client view returns to the menu.
+    assert 'onClick={() => setPantalla("selector")}' in cuenta
+    # And the business's door returns to it too.
+    assert 'href="/app/cuenta/"' in negocio
+
+
 def test_los_dos_sign_outs_van_a_su_propia_puerta():
     """Each sign-out goes back to the door it came from.
 
