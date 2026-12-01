@@ -23,6 +23,11 @@ vocabulary the code speaks.
 
 **It is safe on a database that is already correct**: the drop and the
 add are the same constraint, and the rewrite touches no row.
+
+**It goes one way, and that is deliberate.** The reverse is a no-op: a
+database that went back to `dueno` would be a database the code does
+not understand - the same lockout, in the other direction. The old
+spelling is not a state worth returning to.
 """
 
 from django.db import migrations
@@ -61,15 +66,6 @@ def rol_al_vocabulario_nuevo(apps, schema_editor):
 
     Miembro = apps.get_model("tienda", "MiembroDeTienda")
     Miembro.objects.filter(rol=ROL_ANTIGUO).update(rol=ROL_NUEVO)
-
-    with schema_editor.connection.cursor() as cursor:
-        # **The deferred checks are fired NOW.** The foreign keys of the
-        # table are DEFERRABLE INITIALLY DEFERRED, so the UPDATE left
-        # their trigger events pending - and PostgreSQL refuses an
-        # ALTER TABLE on a table with pending events. Firing them
-        # immediately is what lets the constraint come back in the same
-        # transaction.
-        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
     with schema_editor.connection.cursor() as cursor:
         cursor.execute(

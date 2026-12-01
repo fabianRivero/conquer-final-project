@@ -105,6 +105,11 @@ def test_el_vocabulario_del_modelo_y_el_de_la_base_dicen_lo_mismo(db):
 
     They drifted once: the code was renamed and the database was not,
     and the difference was a 403 on every route of the business.
+
+    **Both directions.** A constraint that admitted the old spelling
+    AND the new one would pass a test that only looks for what the model
+    declares - and the old spelling is exactly the one that has to be
+    gone.
     """
     from tienda.models import MIEMBRO_ROLES
 
@@ -114,3 +119,6 @@ def test_el_vocabulario_del_modelo_y_el_de_la_base_dicen_lo_mismo(db):
         assert rol in definicion, (
             f"la base no admite el rol {rol!r} que el modelo declara"
         )
+    assert ROL_ANTIGUO not in definicion, (
+        "la base todavia admite el rol antiguo"
+    )
