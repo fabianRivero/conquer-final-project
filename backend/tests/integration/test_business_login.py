@@ -59,6 +59,18 @@ def test_central_session_enters_selected_business_with_business_credential(
 
 
 def test_central_account_lists_business_memberships(business_context):
+    """**The answer's shape, exactly.**
+
+    **The shape grew and the test grew with it.** The account's page of
+    "Mis negocios" shows the figures of the business and when she last
+    entered it, so the answer carries them - and the assertion is still
+    an EQUALITY, so any field that appears or disappears without a
+    decision fails here.
+
+    The figures are there because this person is the `dueño`: a
+    `dependiente` does not get them, and the absence of the field is the
+    boundary.
+    """
     user, perfil, _ = business_context
     api = APIClient()
     api.force_authenticate(user)
@@ -74,6 +86,9 @@ def test_central_account_lists_business_memberships(business_context):
             "nif": "",
             "rol": "dueño",
             "puede_entrar": True,
+            "ultimo_acceso": None,
+            "clientes_con_fiado": 0,
+            "por_cobrar": "0.00",
         }
     ]
 

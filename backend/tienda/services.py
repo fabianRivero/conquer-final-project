@@ -214,6 +214,77 @@ def pendiente_de(customer: Customer, at=None, tienda=None) -> Decimal:
     return reglas_posicion.outstanding(cargos + pagos, at)
 
 
+def escalera_del_negocio(shop, at=None) -> list:
+    """The risk ladder: the customers of a shop with something pending.
+
+    **It is computed HERE, once.** The board reads it, and the account's
+    page of "Mis negocios" counts it - and two implementations of the
+    same ladder are two answers to one question, and the second one
+    drifts.
+
+    The customers are the ones with an **ACCEPTED** link: a pending link
+    is a question and a refused one is nothing at all, and neither is a
+    debt of the shop.
+
+    The ladder is sorted by the age of the oldest debt, **descending**:
+    the riskiest customer is the first row.
+    """
+    if at is None:
+        at = timezone.now()
+
+    escalera = []
+    for vinculo in Vinculo.objects.filter(tienda=shop, estado="aceptado"):
+        customer = vinculo.cliente
+        cargos, pagos = pendientes_de(customer, at, tienda=shop)
+        pendiente = reglas_posicion.outstanding(cargos + pagos, at)
+        if pendiente <= 0:
+            continue
+        estado = estado_de(customer, at, tienda=shop)
+        escalera.append(
+            {
+                "alias": customer.alias,
+                "pendiente": pendiente,
+                "antiguedad_max_dias": estado.antiguedad_max_dias,
+                "suspendido": estado.suspendido,
+                "motivo": estado.motivo.value if estado.motivo else None,
+            }
+        )
+    escalera.sort(key=lambda fila: fila["antiguedad_max_dias"], reverse=True)
+    return escalera
+
+
+def figuras_del_negocio(shop, at=None) -> dict:
+    """The shop's own figures: the customers who owe, and what they owe.
+
+    **These are the OWNER's figures, and they are the owner's alone.**
+    The credit book belongs to the `dueño` among the staff (CAC-02), and
+    the `dependiente`'s reduced board answers `clientes: []`. So this
+    function is called for the person who OWNS the shop, and its answer
+    never reaches a `dependiente` of it.
+
+    The two figures are **the ladder's size** and **the book's
+    outstanding**: the customers with something pending, and the total
+    they owe. The second is the same sum the board calls
+    `fiado_pendiente`, computed by the same rule.
+    """
+    if at is None:
+        at = timezone.now()
+
+    cargos = pendientes_de_shop(shop, at)
+    pagos = [
+        linea_ledger(r)
+        for r in LedgerEntry.objects.filter(
+            shop=shop, kind="pago", occurred_at__lte=at
+        )
+    ]
+    por_cobrar = reglas_posicion.outstanding(cargos + pagos, at)
+
+    return {
+        "clientes_con_fiado": len(escalera_del_negocio(shop, at)),
+        "por_cobrar": por_cobrar,
+    }
+
+
 # ---------------------------------------------------------------------------
 # The per-row twins of the database CHECKs
 # ---------------------------------------------------------------------------

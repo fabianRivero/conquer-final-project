@@ -39,6 +39,7 @@ from rest_framework.views import APIView
 
 from tienda.api.exceptions import DomainValidationError
 from tienda.models import Customer, MiembroDeTienda, PerfilCliente, PerfilTienda, Shop
+from tienda import services
 
 #: The shortest password the owner accepted: **more than** five
 #: characters. The rule lives here, next to the refusal that carries it.
@@ -274,6 +275,18 @@ class PerfilesView(_ApiViewBase):
     The client profile is **one** - she is one client, wherever she buys
     on credit - and the shop profiles are **several**, the businesses she
     owns.
+
+    **Each business carries the figures its OWNER may see.** The
+    `dueño` of a business reads the customers that owe it and the total
+    they owe it; the `dependiente` of that same business reads **neither**
+    - the keys are not in her answer at all, and the card says "Sin
+    permiso" in their place. The credit book is the owner's alone among
+    the staff (CAC-02), and the boundary is the absence of the field and
+    not a filter applied afterwards.
+
+    **The last access is the entry, and not the sign-in.** It is the
+    instant she last entered that business, and it is `None` until she
+    does.
     """
 
     permission_classes = [SesionDePersona]
@@ -289,6 +302,7 @@ class PerfilesView(_ApiViewBase):
             .distinct()
             .order_by("id")
         )
+        ahora = timezone.now()
         for perfil in perfiles:
             miembro = (
                 MiembroDeTienda.objects.filter(
@@ -297,16 +311,37 @@ class PerfilesView(_ApiViewBase):
                 .order_by("id")
                 .first()
             )
-            tiendas.append(
-                {
-                    "id": perfil.id,
-                    "nombre": perfil.nombre,
-                    "direccion": perfil.direccion,
-                    "nif": perfil.nif,
-                    "rol": miembro.rol if miembro is not None else "dueño",
-                    "puede_entrar": miembro is not None and perfil.shop_id is not None,
-                }
-            )
+            rol = miembro.rol if miembro is not None else "dueño"
+            fila = {
+                "id": perfil.id,
+                "nombre": perfil.nombre,
+                "direccion": perfil.direccion,
+                "nif": perfil.nif,
+                "rol": rol,
+                "puede_entrar": miembro is not None and perfil.shop_id is not None,
+                "ultimo_acceso": (
+                    miembro.ultimo_acceso.isoformat()
+                    if miembro is not None and miembro.ultimo_acceso is not None
+                    else None
+                ),
+            }
+            # **The figures are the OWNER's.** They are built only for
+            # the `dueño` of the business, and only when the business
+            # has a shop to read: a business without one is a name and
+            # an address, and there is nothing to count.
+            if rol == "dueño" and perfil.shop_id is not None:
+                figuras = services.figuras_del_negocio(perfil.shop, ahora)
+                fila.update(
+                    {
+                        "clientes_con_fiado": figuras["clientes_con_fiado"],
+                        # **El Decimal cruza como cadena**, como en el
+                        # resto de la API: un `float` no es un dinero.
+                        # Y con **dos decimales**, porque es una cifra
+                        # de dinero y no una cuenta.
+                        "por_cobrar": f"{figuras['por_cobrar']:.2f}",
+                    }
+                )
+            tiendas.append(fila)
 
         return Response(
             {

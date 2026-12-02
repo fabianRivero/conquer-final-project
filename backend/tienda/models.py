@@ -1034,6 +1034,16 @@ class MiembroDeTienda(models.Model):
     credencial_usuario = models.CharField(max_length=150, blank=True)
     credencial_clave = models.CharField(max_length=128, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
+    #: **When the person last entered this business.** It is `None` until
+    #: she does, and it is written by the entry - never by a read, and
+    #: never by the sign-in of the central account: entering a business is
+    #: what the access is.
+    #:
+    #: **It lives on the MEMBERSHIP and not on the user.** The access is
+    #: of ONE person into ONE business, and the membership is the relation
+    #: that says both. A single field on the user could not say whose
+    #: access it was.
+    ultimo_acceso = models.DateTimeField(blank=True, null=True)
 
     def establecer_credencial(self, usuario, clave):
         """Set the credential owned by this business membership."""

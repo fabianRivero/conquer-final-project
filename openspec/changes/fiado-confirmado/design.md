@@ -428,7 +428,7 @@ All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching
 | POST | `/api/v1/cuenta/registro/` | public | `{username, password}` | 201; 422 `usuario_duplicado`, `usuario_requerido`, `contraseña_corta` |
 | POST | `/api/v1/cuenta/login/` | public | `{username, password}` | 200 — the refusal is **byte-identical** for an unknown user and a wrong password; 422 `credenciales_invalidas` |
 | POST | `/api/v1/cuenta/logout/` | person | `{}` | 200 |
-| GET | `/api/v1/perfiles/` | person | — | 200 the client profile (one) and the business profiles (several) |
+| GET | `/api/v1/perfiles/` | person | — | 200 the client profile (one) and the business profiles (several) — **each business carries its `rol`, its `ultimo_acceso`, and, for the `dueño`, the two figures `clientes_con_fiado` and `por_cobrar`**; the `dependiente` of that business gets **neither figure** — the keys are absent, and the card says "Sin permiso" in their place |
 | POST | `/api/v1/perfiles/cliente/` | person | `{}` | 201; 422 `perfil_ya_existe` |
 | POST | `/api/v1/perfiles/tienda/` | person | `{nombre, direccion?, nif?}` | 201; 422 `nombre_requerido` |
 | POST | `/api/v1/negocios/entrar/` | person session | `{perfil_tienda, usuario, clave}` | 200 with the selected role and shop scope; 401 `credenciales_invalidas`; 422 `negocio_sin_tienda` |

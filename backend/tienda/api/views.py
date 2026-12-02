@@ -211,30 +211,14 @@ def _cierre_de_hoy(shop):
 
 
 def _escalera_de(shop, ahora):
-    """The risk ladder: the customers with something pending."""
-    from tienda.domain import ageing as reglas_antiguedad
+    """The risk ladder: the customers with something pending.
 
-    escalera = []
-    for vinculo in Vinculo.objects.filter(tienda=shop, estado="aceptado"):
-        customer = vinculo.cliente
-        cargos, pagos = services.pendientes_de(customer, ahora, tienda=shop)
-        from tienda.domain import position as reglas_posicion
-
-        pendiente = reglas_posicion.outstanding(cargos + pagos, ahora)
-        if pendiente <= 0:
-            continue
-        estado = services.estado_de(customer, ahora, tienda=shop)
-        escalera.append(
-            {
-                "alias": customer.alias,
-                "pendiente": pendiente,
-                "antiguedad_max_dias": estado.antiguedad_max_dias,
-                "suspendido": estado.suspendido,
-                "motivo": estado.motivo.value if estado.motivo else None,
-            }
-        )
-    escalera.sort(key=lambda fila: fila["antiguedad_max_dias"], reverse=True)
-    return escalera
+    **The service computes it, and this function only asks.** The
+    account's page of "Mis negocios" counts the same ladder, and the
+    ladder has ONE implementation - two of them would be two answers to
+    one question, and the second one would drift.
+    """
+    return services.escalera_del_negocio(shop, ahora)
 
 
 def _buckets_de(cargos, pagos, ahora):

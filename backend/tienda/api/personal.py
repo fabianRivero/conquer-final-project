@@ -184,12 +184,21 @@ class LoginTiendaView(_RutaSinSesion):
         request.session.pop("perfil_tienda_id", None)
         request.session.pop("miembro_tienda_id", None)
 
+        # **The access is the entry, whichever door it came through.**
+        # The legacy door opens the same business, and the page of "Mis
+        # negocios" says when she last entered it - so the answer must
+        # not depend on which door was used.
+        miembro = MiembroDeTienda.objects.filter(
+            user=usuario, perfil_tienda=perfil
+        ).first()
+        if miembro is not None:
+            miembro.ultimo_acceso = timezone.now()
+            miembro.save(update_fields=["ultimo_acceso"])
+
         return Response(
             {
                 "usuario": usuario.username,
-                "rol": MiembroDeTienda.objects.filter(
-                    user=usuario, perfil_tienda=perfil
-                ).values_list("rol", flat=True).first(),
+                "rol": (miembro.rol if miembro is not None else None),
                 "perfil_tienda": perfil.id,
                 "shop": perfil.shop_id,
             }
@@ -239,6 +248,15 @@ class EntrarNegocioView(_ApiViewBase):
         request.session["shop_id"] = perfil.shop_id
         request.session["perfil_tienda_id"] = perfil.id
         request.session["miembro_tienda_id"] = miembro.id
+
+        # **The access is the entry, and it is written here.** The
+        # account's page of "Mis negocios" says when she last entered
+        # this business, and this is the act that answers it - the
+        # central sign-in does not, because signing in to Confía is not
+        # entering a business.
+        miembro.ultimo_acceso = timezone.now()
+        miembro.save(update_fields=["ultimo_acceso"])
+
         return Response(
             {
                 "usuario": miembro.credencial_usuario,
