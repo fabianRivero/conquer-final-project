@@ -217,6 +217,77 @@ def test_la_contraseña_se_limpia_tras_enviarla():
     assert 'setContraseña("")' in codigo
 
 
+def _campo_del_formulario(codigo: str, id_campo: str) -> tuple[str, str]:
+    """The state a field shows and the state it writes.
+
+    A controlled React input is a PAIR: the `value` it renders and the
+    setter that changes it. **A field whose value and setter belong to
+    different states is a field nobody can type in**, and two fields
+    that share the pair are the same field written twice.
+    """
+    bloque = re.search(rf'id="{id_campo}"(.*?)/>', codigo, re.S)
+    assert bloque is not None, f"el campo {id_campo} no existe"
+    valor = re.search(r"value=\{(\w+)\}", bloque.group(1))
+    escritura = re.search(r"set(\w+)\(", bloque.group(1))
+    assert valor is not None, f"el campo {id_campo} no declara su value"
+    assert escritura is not None, f"el campo {id_campo} no declara su onChange"
+    return valor.group(1), escritura.group(1)
+
+
+def test_los_dos_formularios_de_la_puerta_no_comparten_el_texto():
+    """**The sign-in and the sign-up hold their OWN text.**
+
+    `/login/` shows TWO forms: "Entrar" and "Crear una cuenta". They ask
+    for the same two things - a username and a password - and they are
+    two different acts: entering with an account that already exists,
+    and creating one that does not.
+
+    **A shared field is a shared mistake.** Typing the username in one
+    form wrote it in the other, so the person could not try one account
+    and create another without erasing what she had typed. The four
+    fields hold four separate states, each form SENDS its own, and the
+    two forms never share one.
+    """
+    codigo = _codigo("src/surfaces/Acceso.tsx")
+
+    entrar_usuario, entrar_escribe = _campo_del_formulario(
+        codigo, "cuenta-usuario"
+    )
+    entrar_clave, clave_escribe = _campo_del_formulario(codigo, "cuenta-contraseña")
+    registro_usuario, registro_escribe = _campo_del_formulario(
+        codigo, "registro-usuario"
+    )
+    registro_clave, registro_clave_escribe = _campo_del_formulario(
+        codigo, "registro-contraseña"
+    )
+
+    # **Each field writes the state it shows.**
+    for valor, escritura in (
+        (entrar_usuario, entrar_escribe),
+        (entrar_clave, clave_escribe),
+        (registro_usuario, registro_escribe),
+        (registro_clave, registro_clave_escribe),
+    ):
+        assert valor[:1].upper() + valor[1:] == escritura, (
+            f"el campo {valor} escribe {escritura}: no es su propio estado"
+        )
+
+    # **And no state is shared between the two forms.**
+    assert entrar_usuario != registro_usuario, "las dos puertas comparten el usuario"
+    assert entrar_clave != registro_clave, "las dos puertas comparten la contraseña"
+
+    # **And each form SENDS its own state.**
+    inicio = codigo.find("async function entrar")
+    registro = codigo.find("async function registrar")
+    devuelto = codigo.find("return (")
+    assert inicio != -1 and registro != -1 and devuelto != -1
+    puerta = codigo[inicio:registro]
+    alta = codigo[registro:devuelto]
+
+    assert entrar_usuario in puerta and entrar_clave in puerta
+    assert registro_usuario in alta and registro_clave in alta
+
+
 def test_el_campo_de_la_contraseña_es_de_tipo_password():
     """The password field is masked.
 

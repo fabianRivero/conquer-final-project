@@ -27,8 +27,19 @@ import { cuerpo } from "../api/http";
 const CUENTA = "/app/cuenta/";
 
 export function Acceso() {
+  /*
+   * **The two forms hold their OWN text.** "Entrar" and "Crear una
+   * cuenta" ask for the same two things, and they are two different
+   * acts: entering with an account that exists, and creating one that
+   * does not. A single pair of fields would be a single pair of
+   * mistakes - typing the username in one form would write it in the
+   * other, and the person could not try one account and create another
+   * without erasing what she had typed.
+   */
   const [usuario, setUsuario] = useState("");
   const [contraseña, setContraseña] = useState("");
+  const [usuarioRegistro, setUsuarioRegistro] = useState("");
+  const [contraseñaRegistro, setContraseñaRegistro] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -63,14 +74,17 @@ export function Acceso() {
 
   async function registrar(evento: React.FormEvent) {
     evento.preventDefault();
-    const respuesta = await cuenta.registro(usuario.trim(), contraseña);
+    const respuesta = await cuenta.registro(
+      usuarioRegistro.trim(),
+      contraseñaRegistro,
+    );
     if (!respuesta.ok) {
       const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
       setError(fallo?.codigo_error ?? "no se pudo crear la cuenta");
       return;
     }
     setError(null);
-    setContraseña("");
+    setContraseñaRegistro("");
     setAviso("Cuenta creada. Ya puedes entrar.");
   }
 
@@ -126,8 +140,8 @@ export function Acceso() {
               name="username"
               type="text"
               autoComplete="username"
-              value={usuario}
-              onChange={(e) => setUsuario(e.target.value)}
+              value={usuarioRegistro}
+              onChange={(e) => setUsuarioRegistro(e.target.value)}
               required
             />
             <label htmlFor="registro-contraseña">Contraseña</label>
@@ -136,8 +150,8 @@ export function Acceso() {
               name="password"
               type="password"
               autoComplete="new-password"
-              value={contraseña}
-              onChange={(e) => setContraseña(e.target.value)}
+              value={contraseñaRegistro}
+              onChange={(e) => setContraseñaRegistro(e.target.value)}
               required
             />
             <button type="submit">Crear cuenta</button>
