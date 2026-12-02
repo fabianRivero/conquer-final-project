@@ -279,6 +279,32 @@ def test_la_pagina_de_negocios_muestra_las_cifras_y_el_acceso():
     assert "window.location.assign(`/${tienda.id}/login/`)" in fuente
 
 
+def test_el_cuadro_de_los_negocios_muestra_cinco_y_ofrece_la_pagina():
+    """**The account's business card shows FIVE, and the door to the rest.**
+
+    **A card is a menu, and a menu has a size.** A person may own a
+    dozen businesses, and a menu of twelve rows is a menu that is not a
+    menu any more - so the card shows the first five and the page of
+    "Mis negocios" has them all, with their figures and the finder.
+
+    **The button is at the bottom right** and it goes to that page.
+    """
+    fuente = (FRONTEND / "src" / "surfaces" / "Cuenta.tsx").read_text(
+        encoding="utf-8"
+    )
+
+    # **The cap of five.**
+    assert "NEGOCIOS_EN_EL_CUADRO = 5" in fuente
+    assert "perfiles.tiendas.slice(0, NEGOCIOS_EN_EL_CUADRO)" in fuente
+    # **And the door to the page.**
+    assert "Ver mis negocios" in fuente
+    assert 'href="/app/negocios/"' in fuente
+    # **The footer of the card** - and it is at the bottom right.
+    estilos = (FRONTEND / "src" / "styles.css").read_text(encoding="utf-8")
+    assert ".business-card-pie" in estilos
+    assert "justify-content: flex-end" in estilos
+
+
 def test_el_formulario_de_negocio_es_uno():
     """**The form that creates a business lives in a component.**
 

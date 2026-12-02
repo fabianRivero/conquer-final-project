@@ -33,6 +33,15 @@ import { cuerpo } from "../api/http";
 /** What the surface is showing. */
 type Pantalla = "selector" | "cliente";
 
+/**
+ * **How many businesses the card shows.**
+ *
+ * **The card is a MENU, and a menu has a size.** The page of "Mis
+ * negocios" has them all, with their figures and the finder; the card
+ * shows the first five and the door to that page.
+ */
+const NEGOCIOS_EN_EL_CUADRO = 5;
+
 export function Cuenta() {
   const [pantalla, setPantalla] = useState<Pantalla>("selector");
   const [perfiles, setPerfiles] = useState<Perfiles | null>(null);
@@ -340,7 +349,7 @@ function SelectorCuentas({ perfiles, onEntrarCliente, error }: SelectorCuentasPr
         <h2 id="mis-negocios">Mis negocios</h2>
         {perfiles?.tiendas.length ? (
           <ul className="business-list">
-            {perfiles.tiendas.map((tienda) => (
+            {perfiles.tiendas.slice(0, NEGOCIOS_EN_EL_CUADRO).map((tienda) => (
               <li key={tienda.id}>
                 {/*
                   **The business has its own door.** Clicking it does not
@@ -365,6 +374,18 @@ function SelectorCuentas({ perfiles, onEntrarCliente, error }: SelectorCuentasPr
         ) : (
           <p>Aún no tienes negocios disponibles.</p>
         )}
+
+        {/*
+          **The door to the whole list.** The card is a MENU and it shows
+          the first five - a person may own a dozen, and un menu de doce
+          filas es un menu que ya no es un menu. The page has them all,
+          with their figures, their last access and the finder.
+        */}
+        <p className="business-card-pie">
+          <a className="action-primary" href="/app/negocios/">
+            Ver mis negocios
+          </a>
+        </p>
       </section>
       </div>
       {error ? <p role="alert">{error}</p> : null}
