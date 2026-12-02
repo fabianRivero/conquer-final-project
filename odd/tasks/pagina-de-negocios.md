@@ -44,9 +44,9 @@ Checks: the integration test of the redirect, and the browser walk.
 
 ## Tasks
 
-- T1 — S3 — inline — the data the page needs: the last access of the membership, the two figures of a shop in a shared service, and the account's answer carrying them — complete — `0012_el_ultimo_acceso_del_miembro`, `services.figuras_del_negocio`, `services.escalera_del_negocio` (the board's ladder now reads the same one), `PerfilesView` carries the figures for the `dueño` only; 609 passed
-- T2 — S2-S4 — inline — the page: the mount, the route, the surface, the styles, the design's row and the source tests — pending
-- T3 — S1 — inline — the account's business card: the cap of five and the "Ver mis negocios" button — pending
+- T1 — S3 — inline — the data the page needs: the last access of the membership, the two figures of a shop in a shared service, and the account's answer carrying them — complete — `0012_el_ultimo_acceso_del_miembro`, `services.figuras_del_negocio`, `services.escalera_del_negocio` (the board's ladder now reads the same one), `PerfilesView` carries the figures for the `dueño` only; commit 418e01f
+- T2 — S2-S4 — inline — the page: the mount, the route, the surface, the styles, the design's row and the source tests — complete — two commits: the page with its finder and its cards (851e121) and the door to a new business (c5da8ad)
+- T3 — S1 — inline — the account's business card: the cap of five and the "Ver mis negocios" button — complete — commit 1de5e3e
 
 ## Log
 
@@ -69,3 +69,19 @@ L8: **El `Decimal` cruza como cadena con dos decimales.** La API lo hace desde l
 L9: **El shape de `/perfiles/` crecio, y la prueba que lo fijaba crecio con el.** `test_central_account_lists_business_memberships` comparaba la lista ENTERA, y fallo - que es lo que hacia: el campo nuevo es el que la pagina necesita, y la igualdad exacta sigue viendo cualquier campo que aparezca o desaparezca sin decision.
 
 L10: Verification evidence of T1: `609 passed` (the unit and integration suites), including the five new ones of `test_figuras_del_negocio.py`.
+
+L11: **La pagina se partio en DOS commits, y no por tamano.** La superficie y su CSS son una sola cosa - las clases que el TSX nombra las nombra el CSS - y partir por capas deja una puerta que abre en nada (L13 de la feature anterior). La division es por COMPORTIMIENTO: primero la pagina con su buscador y sus tarjetas (`851e121`), y despues la puerta a un negocio nuevo con el formulario que la abre (`c5da8ad`).
+
+L12: **El ultimo acceso del `dependiente` es "nunca" - y no un "-".** El `Cafe de la Esquina` no tiene membresia con acceso, y su tarjeta dice "nunca" porque no hubo entrada. Un guion es un silencio, y un silencio no es una respuesta.
+
+L13: **El navegador NO veia las cifras de la tarjeta, y la API si.** El arbol de accesibilidad mostraba la `<dl>` de las cifras vacia - el `<dl>` con `<div>` intermedios no la expone como la lista que es -, pero el DOM si traia "Clientes con fiado3" y "Por cobrar3 mil EUR". **La prueba de fuente mira el DOM, no el arbol**: la cifra esta en la pagina, y lo que el arbol no cuenta no es una cifra que falte.
+
+L14: **La moneda la dice el negocio, y no la pagina.** La tarjeta muestra una cantidad de dinero, y una cantidad sin su moneda es una cantidad que miente. `/perfiles/` ahora manda `moneda` (la de la tienda), y el `Decimal` cruza como cadena con dos decimales - un `float` no es un dinero.
+
+L15: Verification evidence of T2 and T3: `615 passed`, `npm --prefix frontend run build` passed, `git diff --check` clean. **Y el recorrido en un navegador real**, contra un servidor local con datos de muestra (una persona con SIETE negocios, tres de ellos con clientes que deben): `/login/` → entrar → `/app/cuenta/` (el cuadro con **cinco** negocios de los siete y el boton "Ver mis negocios" ambar abajo a la derecha) → el boton → `/app/negocios/` (los **siete**, "Todos 7", las cifras reales, "hace 3 días") → "Ingresar →" → `/1/login/` (el login del negocio, con sus propias credenciales) → entrar al negocio → `/app/posicion/` → "Salir del negocio" → volver a la pagina → **"Tienda Don Pepe: Último acceso: hoy"** - la entrada lo escribio y la pagina lo leyo. El filtro por rol dejo solo "Cafe de la Esquina" (el dependiente, con "Sin permiso" en las dos cifras) y la busqueda por nombre dejo solo "Panaderia La Espiga".
+
+L16: **El boton del cuadro es un `<a>`, y no un `<button>`.** Va a otra superficie, la sirve el servidor, y no necesita JavaScript para llegar - igual que el "Volver al menu" del login del negocio. El boton del cuadro es ambar porque el cuadro es el verde oscuro: un boton verde sobre un cuadro verde es un boton que nadie ve.
+
+L17: **La lista del cuadro conserva su orden** - el `id` de la API - y la pagina tambien. La API ordena por `id`, y el cuadro toma los primeros cinco de esa lista: el orden es el de siempre, no uno nuevo.
+
+L18: Risk: T1 nombra el item 1 (una migracion aditiva y nullable) y el item 2 (las cifras son del dueno); T2 nombra el item 3 (una ruta publica nueva) y el item 2 (las cifras); T3 no nombra ninguno - es la superficie que ya existia, con un tope y un enlace.
