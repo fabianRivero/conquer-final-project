@@ -280,6 +280,15 @@ urlpatterns = [
     # It needs a person's session - without one, it redirects to the
     # central login.
     path("app/cuenta/", lambda request: spa_cuenta(request, "cuenta"), name="app_cuenta"),
+    # **The person's business list, at full size.** It is the SAME
+    # audience as the account - the person, and the person alone - so
+    # it asks for the same session and answers the same redirect
+    # without one.
+    #
+    # **It is declared BEFORE the SPA's own catch-all**, because the
+    # catch-all would answer it with the STAFF surface - and the
+    # person's page is not the staff's.
+    path("app/negocios/", lambda request: spa_cuenta(request, "negocios"), name="app_negocios"),
     # The SPA owns its own sub-paths. The shop's screen is
     # `/app/propuesta/{id}/`, so the pattern has to accept a segment with
     # an id in it - not only a word.

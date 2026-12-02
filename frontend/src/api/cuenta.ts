@@ -31,6 +31,29 @@ export interface PerfilTienda {
   nif: string;
   rol: "dueño" | "dependiente";
   puede_entrar: boolean;
+  /**
+   * The currency of the business - `null` when it has no shop yet.
+   *
+   * **A figure without its currency is a figure that lies**, and the
+   * card says how much the business is owed.
+   */
+  moneda: string | null;
+  /**
+   * When she last entered it: an ISO-8601 instant, or `null`.
+   *
+   * **`null` means "never"** - and it is not the same as "today": the
+   * instant is written by the ENTRY into the business.
+   */
+  ultimo_acceso: string | null;
+  /**
+   * The customers that owe the business - **the owner's alone**.
+   *
+   * **The keys are ABSENT for the `dependiente`**, and their absence is
+   * the boundary: the card says "Sin permiso" where they would be.
+   */
+  clientes_con_fiado?: number;
+  /** What they owe the business - **the owner's alone**, as money. */
+  por_cobrar?: string;
 }
 
 /** Everything the person has: one client profile, several businesses. */

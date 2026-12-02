@@ -162,6 +162,31 @@ def test_la_cuenta_sirve_el_bundle_con_sesion_de_persona(persona):
     assert respuesta.status_code == 200
 
 
+def test_la_pagina_de_negocios_redirige_al_login_sin_sesion_de_persona():
+    """`/app/negocios/` needs a person's session, and says where to get one.
+
+    **It is the account's audience**: the page lists HER businesses, and
+    without her session there is nobody to list them for.
+    """
+    respuesta = Client().get(reverse("app_negocios"))
+
+    assert respuesta.status_code == 302
+    assert respuesta["Location"] == reverse("login")
+
+
+def test_la_pagina_de_negocios_sirve_el_bundle_con_sesion_de_persona(persona):
+    """With a person's session, the page is served."""
+    cliente = _cliente_de_persona(persona)
+
+    respuesta = cliente.get(reverse("app_negocios"))
+
+    assert respuesta.status_code == 200
+    # **And the cookie of the CSRF**, like every page with a session: the
+    # page creates a business, and a mutation without the token is a
+    # mutation the middleware refuses.
+    assert "csrftoken" in respuesta.cookies
+
+
 # ---------------------------------------------------------------------------
 # B. The business's own login
 # ---------------------------------------------------------------------------

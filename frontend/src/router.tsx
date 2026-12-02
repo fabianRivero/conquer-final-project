@@ -6,6 +6,9 @@
  *   profile and her businesses.
  * * `/app/cuenta` - the account itself: the selector between the
  *   client account and the businesses, and the client side.
+ * * `/app/negocios` - **the account's business list, at full size**:
+ *   every business she has, with its figures and the finder. The
+ *   account's menu shows the first five and the door to this one.
  * * `/:tiendaId/login` - **the BUSINESS's own staff login**. It is a
  *   different door, and the business is entered from the account: the
  *   person signs in centrally, picks the business, and only then does
@@ -32,6 +35,7 @@ import { Acceso } from "./surfaces/Acceso";
 import { Cuenta } from "./surfaces/Cuenta";
 import { LoginNegocio } from "./surfaces/LoginNegocio";
 import { Mostrador } from "./surfaces/Mostrador";
+import { Negocios } from "./surfaces/Negocios";
 import { Posicion } from "./surfaces/Posicion";
 import { Propuesta } from "./surfaces/Propuesta";
 
@@ -51,6 +55,10 @@ export function crearRouter() {
     {
       path: "/app/cuenta",
       element: <Cuenta />,
+    },
+    {
+      path: "/app/negocios",
+      element: <Negocios />,
     },
     {
       path: "/app/posicion",
@@ -81,6 +89,7 @@ export const RUTAS = {
   posicion: "/app/posicion",
   propuesta: (id: number | string) => `/app/propuesta/${id}`,
   cuenta: "/app/cuenta",
+  negocios: "/app/negocios",
   mostrador: "/app/mostrador",
   loginNegocio: (id: number | string) => `/${id}/login`,
 } as const;

@@ -319,6 +319,12 @@ class PerfilesView(_ApiViewBase):
                 "nif": perfil.nif,
                 "rol": rol,
                 "puede_entrar": miembro is not None and perfil.shop_id is not None,
+                # **La moneda es del negocio, y no es una cifra.** La
+                # tarjeta dice cuanto se le debe, y una cantidad sin su
+                # moneda es una cantidad que miente.
+                "moneda": (
+                    perfil.shop.currency if perfil.shop_id is not None else None
+                ),
                 "ultimo_acceso": (
                     miembro.ultimo_acceso.isoformat()
                     if miembro is not None and miembro.ultimo_acceso is not None

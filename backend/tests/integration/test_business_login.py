@@ -86,6 +86,7 @@ def test_central_account_lists_business_memberships(business_context):
             "nif": "",
             "rol": "dueño",
             "puede_entrar": True,
+            "moneda": "EUR",
             "ultimo_acceso": None,
             "clientes_con_fiado": 0,
             "por_cobrar": "0.00",

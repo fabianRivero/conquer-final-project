@@ -1,4 +1,4 @@
-"""The frontend's contract, asserted from the BACKEND's side.
+﻿"""The frontend's contract, asserted from the BACKEND's side.
 
 The frontend is TypeScript and React, and its own tests would need a
 JavaScript test runner that the plan does not name. So the contract that
@@ -222,14 +222,63 @@ def test_el_enrutador_declara_las_tres_rutas():
     assert '"/app/propuesta/:id"' in fuente
     assert '"/app/cuenta"' in fuente
     assert '"/app/mostrador"' in fuente
+    # **The page of the businesses, at full size.**
+    assert '"/app/negocios"' in fuente
     # **The two doors.**
     assert '"/login"' in fuente
     assert '"/:tiendaId/login"' in fuente
     # And none of them carries a trailing slash.
     assert '"/app/posicion/"' not in fuente
     assert '"/app/cuenta/"' not in fuente
+    assert '"/app/negocios/"' not in fuente
     # **And the client's route is gone.**
     assert '"/app/cliente"' not in fuente
+
+
+def test_la_pagina_de_negocios_es_de_la_persona():
+    """**The page of "Mis negocios" is the account's, and it is the
+    PERSON's.**
+
+    **It is a route of its own**, declared in the router and mounted by
+    the server as a person surface: without a person's session the
+    server answers a redirect to `/login/`, exactly like `/app/cuenta/`.
+
+    **And it is NOT the staff's page.** The SPA's own catch-all would
+    have answered it with the staff surface - so the mount is declared
+    before it, and the person is sent to the account and not to a board
+    she cannot open.
+    """
+    router = (FRONTEND / "src" / "router.tsx").read_text(encoding="utf-8")
+    assert 'path: "/app/negocios"' in router
+    assert "element: <Negocios />" in router
+
+    urls = (REPO / "backend" / "config" / "urls.py").read_text(encoding="utf-8")
+    assert 'path("app/negocios/"' in urls
+    # **The mount asks for the PERSON's session**, and not the staff's.
+    assert 'spa_cuenta(request, "negocios")' in urls
+
+
+def test_la_pagina_de_negocios_muestra_las_cifras_y_el_acceso():
+    """**The card shows what the API sends, and nothing that it does not.**
+
+    **The figures say "Sin permiso" when the API did not send them.** The
+    `dependiente` does not get the keys, and the card does not invent a
+    zero: a zero is an answer, and the answer for a `dependiente` is
+    that the credit book is not hers.
+    """
+    fuente = (FRONTEND / "src" / "surfaces" / "Negocios.tsx").read_text(
+        encoding="utf-8"
+    )
+
+    assert "Clientes con fiado" in fuente
+    assert "Por cobrar" in fuente
+    assert "Sin permiso" in fuente
+    # And the last access is read, not invented.
+    assert "ultimo_acceso" in fuente
+    # **The business has its own door.**
+    assert "window.location.assign(`/${tienda.id}/login/`)" in fuente
+
+
 
 
 def test_la_seleccion_de_negocio_va_a_su_propio_login():

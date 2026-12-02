@@ -392,7 +392,7 @@ Two consequences: **the client never gets a cookie** — client responses set no
 Enforcement is by test, not by discipline: a test asserts that `current_shop` and `resolver_credencial` are the only readers of their source, that no view calls both, that a request presenting both a session and a `codigo` is refused by the client routes and ignored by the staff routes, and that a client-authenticated request writes no `LedgerEntry`, no `CargoLinea` and no `Confirmacion`.
 ## 9. API Contracts
 
-All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching no database), the bundle's assets `GET /assets/{name}`, and the HTML mounts `/login/`, `/app/cuenta/`, `/<tienda_id>/login/`, `/app/posicion/`, `/app/propuesta/{id}/`, `/app/mostrador/` and `/app/cliente/`. **No pagination anywhere** — bare JSON lists. `Decimal` crosses the wire as a **string**, instants as ISO-8601.
+All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching no database), the bundle's assets `GET /assets/{name}`, and the HTML mounts `/login/`, `/app/cuenta/`, `/app/negocios/`, `/<tienda_id>/login/`, `/app/posicion/`, `/app/propuesta/{id}/`, `/app/mostrador/` and `/app/cliente/`. **No pagination anywhere** — bare JSON lists. `Decimal` crosses the wire as a **string**, instants as ISO-8601.
 
 ### 9.1 Routes
 
@@ -402,6 +402,7 @@ All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching
 | GET | `/assets/{name}` | public | — | 200 the bundle's file; 404 for anything that is not a plain name inside the bundle |
 | GET | `/login/` | public | — | 200 HTML + mount — **the PERSON's central login**. It is public: the bundle is served before she has any session |
 | GET | `/app/cuenta/` | person | — | 200 HTML + mount; **302 to `/login/`** without a person's session |
+| GET | `/app/negocios/` | person | — | 200 HTML + mount; **302 to `/login/`** without a person's session — **the account's business list, at full size**: the account's menu shows the first five and the door to this one |
 | GET | `/<tienda_id>/login/` | person + membership | — | 200 HTML + mount; **302 to `/login/`** without a person's session; **302 to `/app/cuenta/`** without a membership in that business |
 | GET / POST | `/tienda/login/` | public | — | the **legacy** staff sign-in, kept during the migration: 200 the form; 401 the refusal; 302 the board |
 | POST | `/logout/` | any session | — | **it closes the WHOLE session** — the person and every scope she held in it — and answers 302 `/login/`. **The business's own sign-out is a different route**: `POST /api/v1/negocios/salir/`, which closes the shop scope, leaves the person signed in, and answers `/<tienda_id>/login/` |
@@ -448,7 +449,7 @@ All routes live under `/api/v1/`. Outside it: `GET /health/` (liveness, touching
 | GET / POST | `/api/v1/tienda/vinculos/` | `dueño` | `{alias, credit_limit?}` | 200 the shop's links; 201 — the `POST` is the shop ASKING; 422 `cliente_no_existe`; 403 |
 | DELETE | `/api/v1/tienda/vinculos/{cliente_id}/` | `dueño` | — | 200 — the owner removes WITHOUT asking; 404 |
 
-**The CSRF token of the SPA is a COOKIE, and the pages with a session hand it out.** The bundle's own HTML carries no token - the SPA reads the cookie and sends it as `X-CSRFToken` - so every page that carries a session (`/app/cuenta/`, `/<tienda_id>/login/`, `/app/posicion/`) asks Django for the cookie. The pages without a session do not: the person's login is CSRF-exempt, and the client's page has no session for CSRF to protect (ADR-4). **Without the cookie, the SPA cannot write anything** - the middleware refuses an unsafe request with no token, and a page that never asks for one never gets it.
+**The CSRF token of the SPA is a COOKIE, and the pages with a session hand it out.** The bundle's own HTML carries no token - the SPA reads the cookie and sends it as `X-CSRFToken` - so every page that carries a session (`/app/cuenta/`, `/app/negocios/`, `/<tienda_id>/login/`, `/app/posicion/`) asks Django for the cookie. The pages without a session do not: the person's login is CSRF-exempt, and the client's page has no session for CSRF to protect (ADR-4). **Without the cookie, the SPA cannot write anything** - the middleware refuses an unsafe request with no token, and a page that never asks for one never gets it.
 
 **And the business scope is ONE business.** A session names one shop, one profile and one membership, and the three are written together: the sign-in that opens a business clears the keys of the previous one, so the sign-out answers with the business that was actually closed and not with the one the session used to name.
 
