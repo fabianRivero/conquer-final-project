@@ -38,6 +38,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 
 
@@ -105,9 +106,45 @@ def login_view(
         # business she is not in.
         request.session.pop("perfil_tienda_id", None)
         request.session.pop("miembro_tienda_id", None)
+
+        # **The access is the entry, whichever door it came through.**
+        # This door opens the same business as the central account's
+        # own, and the page of "Mis negocios" says when she last entered
+        # it - so the answer must not depend on which door was used.
+        _registrar_el_acceso(usuario, tienda)
+
         return redirect(reverse("app_posicion"))
 
     return render(request, template_name)
+
+
+def _registrar_el_acceso(usuario, tienda_id) -> None:
+    """Write the membership's last access: the person entered the shop.
+
+    **It is the MEMBERSHIP's access, and not the shop's.** The page of
+    "Mis negocios" says when SHE entered each of her businesses, and the
+    membership is the relation that says both the person and the
+    business.
+
+    **A door that names no membership writes none.** The legacy door
+    resolves the shop and not the profile, so the membership is found
+    through the shop it belongs to - and a member of two shops of the
+    same name would be ambiguous, so the first one wins, exactly as the
+    shop's own resolution does.
+    """
+    from tienda.models import MiembroDeTienda
+
+    miembro = (
+        MiembroDeTienda.objects.filter(
+            user=usuario, perfil_tienda__shop_id=tienda_id
+        )
+        .order_by("perfil_tienda__id")
+        .first()
+    )
+    if miembro is None:
+        return
+    miembro.ultimo_acceso = timezone.now()
+    miembro.save(update_fields=["ultimo_acceso"])
 
 
 @login_required

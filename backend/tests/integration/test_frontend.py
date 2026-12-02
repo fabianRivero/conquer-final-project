@@ -1,4 +1,4 @@
-﻿"""The frontend's contract, asserted from the BACKEND's side.
+"""The frontend's contract, asserted from the BACKEND's side.
 
 The frontend is TypeScript and React, and its own tests would need a
 JavaScript test runner that the plan does not name. So the contract that
@@ -273,6 +273,10 @@ def test_la_pagina_de_negocios_muestra_las_cifras_y_el_acceso():
     assert "Clientes con fiado" in fuente
     assert "Por cobrar" in fuente
     assert "Sin permiso" in fuente
+    # **And a business that is not a shop yet says "Sin activar".** One
+    # of them is a permission and the other is a state, and the card
+    # must not say the same word for both.
+    assert "Sin activar" in fuente
     # And the last access is read, not invented.
     assert "ultimo_acceso" in fuente
     # **The business has its own door.**

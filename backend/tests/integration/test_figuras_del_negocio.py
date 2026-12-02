@@ -18,6 +18,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -203,3 +204,30 @@ def test_un_negocio_sin_tienda_no_tiene_cifras(db):
     assert tienda["rol"] == "dueño"
     assert "clientes_con_fiado" not in tienda
     assert "por_cobrar" not in tienda
+
+
+def test_la_puerta_legada_tambien_escribe_el_acceso(duena):
+    """La puerta legacy `/tienda/login/` abre el negocio: y ES una entrada.
+
+    **El acceso es la entrada, por la puerta que venga.** La puerta
+    legacy es la que el personal sin cuenta central usa, y si abre el
+    negocio, entonces la persona entro - y la pagina de "Mis negocios"
+    tiene que decir "hoy".
+
+    **Sin la membresia no hay nada que escribir**, y la entrada sigue
+    funcionando: la puerta del negocio es de SU personal.
+    """
+    usuario, perfil, _shop = duena
+    miembro = MiembroDeTienda.objects.get(perfil_tienda=perfil, user=usuario)
+    miembro.establecer_credencial("duena", "secreta123")
+    miembro.save(update_fields=["credencial_usuario", "credencial_clave"])
+
+    cliente = Client()
+    respuesta = cliente.post(
+        reverse("login_tienda"),
+        {"username": "duena", "password": "secreta123"},
+    )
+
+    assert respuesta.status_code == 302, respuesta.status_code
+    miembro.refresh_from_db()
+    assert miembro.ultimo_acceso is not None

@@ -106,10 +106,7 @@ function accesoRelativo(instante: string | null): string {
  * not a symbol written in the page: a currency the page decides by
  * itself is a currency the page can get wrong.
  */
-function dinero(cantidad: string | undefined, moneda: string | null): string {
-  if (cantidad === undefined) {
-    return "Sin permiso";
-  }
+function dinero(cantidad: string, moneda: string | null): string {
   const valor = Number(cantidad);
   if (!Number.isFinite(valor)) {
     return cantidad;
@@ -124,6 +121,19 @@ function dinero(cantidad: string | undefined, moneda: string | null): string {
     return `${miles} mil ${simbolo}`.trim();
   }
   return `${valor.toFixed(2).replace(".", ",")} ${simbolo}`.trim();
+}
+
+/**
+ * **What the figures say when they are not there.**
+ *
+ * **"Sin permiso" is for the `dependiente`**, whose business has a book
+ * and the book is not hers. **"Sin activar" is for a business that is
+ * not a shop yet**: there is nothing to forbid - there is no book to
+ * read, and no shop to read it from. One of them is a permission and the
+ * other is a state, and the card must not say the same word for both.
+ */
+function etiquetaSinCifras(tienda: PerfilTienda): string {
+  return tienda.moneda === null ? "Sin activar" : "Sin permiso";
 }
 
 export function Negocios() {
@@ -360,13 +370,17 @@ function TarjetaNegocio({ tienda }: TarjetaNegocioProps) {
           <dt>Clientes con fiado</dt>
           <dd>
             {tienda.clientes_con_fiado === undefined
-              ? "Sin permiso"
+              ? etiquetaSinCifras(tienda)
               : tienda.clientes_con_fiado}
           </dd>
         </div>
         <div className="negocio-cifra">
           <dt>Por cobrar</dt>
-          <dd>{dinero(tienda.por_cobrar, tienda.moneda)}</dd>
+          <dd>
+            {tienda.por_cobrar === undefined
+              ? etiquetaSinCifras(tienda)
+              : dinero(tienda.por_cobrar, tienda.moneda)}
+          </dd>
         </div>
       </dl>
 
