@@ -279,6 +279,24 @@ def test_la_pagina_de_negocios_muestra_las_cifras_y_el_acceso():
     assert "window.location.assign(`/${tienda.id}/login/`)" in fuente
 
 
+def test_el_formulario_de_negocio_es_uno():
+    """**The form that creates a business lives in a component.**
+
+    **Two surfaces ask for it** - the account's client side and the page
+    of "Mis negocios" - and a form that exists twice is a form that
+    changes once and forgets the other.
+    """
+    componente = (
+        FRONTEND / "src" / "components" / "FormularioTienda.tsx"
+    ).read_text(encoding="utf-8")
+    assert "export function FormularioTienda" in componente
+
+    # **And the account imports it instead of keeping its own.**
+    cuenta = (FRONTEND / "src" / "surfaces" / "Cuenta.tsx").read_text(
+        encoding="utf-8"
+    )
+    assert 'from "../components/FormularioTienda"' in cuenta
+    assert "function FormularioTienda" not in cuenta
 
 
 def test_la_seleccion_de_negocio_va_a_su_propio_login():

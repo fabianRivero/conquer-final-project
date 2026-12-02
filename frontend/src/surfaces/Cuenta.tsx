@@ -23,6 +23,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Cargos } from "../components/Cargos";
 import { Fiados } from "../components/Fiados";
+import { FormularioTienda } from "../components/FormularioTienda";
 import { Vinculos } from "../components/Vinculos";
 import { cuenta, PerfilTienda, Perfiles } from "../api/cuenta";
 import { fiados as fiadosApi, Cargo, Fiado } from "../api/fiados";
@@ -411,89 +412,6 @@ function FormularioReclamar({ onReclamar, error }: FormularioReclamarProps) {
         required
       />
       <button type="submit">Reclamar</button>
-      {error ? <p role="alert">{error}</p> : null}
-    </form>
-  );
-}
-
-interface FormularioTiendaProps {
-  onCrear: (
-    nombre: string,
-    direccion: string,
-    nif: string,
-    usuarioNegocio: string,
-    claveNegocio: string,
-  ) => Promise<void>;
-  error?: string | null;
-}
-
-function FormularioTienda({ onCrear, error }: FormularioTiendaProps) {
-  const [nombre, setNombre] = useState("");
-  const [direccion, setDireccion] = useState("");
-  const [nif, setNif] = useState("");
-  const [usuarioNegocio, setUsuarioNegocio] = useState("");
-  const [claveNegocio, setClaveNegocio] = useState("");
-
-  async function enviar(evento: React.FormEvent) {
-    evento.preventDefault();
-    await onCrear(
-      nombre.trim(),
-      direccion.trim(),
-      nif.trim(),
-      usuarioNegocio.trim(),
-      claveNegocio,
-    );
-    setNombre("");
-    setDireccion("");
-    setNif("");
-    setUsuarioNegocio("");
-    setClaveNegocio("");
-  }
-
-  return (
-    <form onSubmit={enviar}>
-      <h3>Crear un negocio</h3>
-      <label htmlFor="negocio-nombre">Nombre</label>
-      <input
-        id="negocio-nombre"
-        type="text"
-        value={nombre}
-        onChange={(e) => setNombre(e.target.value)}
-        required
-      />
-      <label htmlFor="negocio-direccion">Direccion</label>
-      <input
-        id="negocio-direccion"
-        type="text"
-        value={direccion}
-        onChange={(e) => setDireccion(e.target.value)}
-      />
-      <label htmlFor="negocio-nif">NIF</label>
-      <input
-        id="negocio-nif"
-        type="text"
-        value={nif}
-        onChange={(e) => setNif(e.target.value)}
-      />
-      <label htmlFor="negocio-usuario">Usuario del negocio</label>
-      <input
-        id="negocio-usuario"
-        type="text"
-        autoComplete="off"
-        value={usuarioNegocio}
-        onChange={(e) => setUsuarioNegocio(e.target.value)}
-        required
-      />
-      <label htmlFor="negocio-clave">Contraseña del negocio</label>
-      <input
-        id="negocio-clave"
-        type="password"
-        autoComplete="new-password"
-        value={claveNegocio}
-        onChange={(e) => setClaveNegocio(e.target.value)}
-        required
-      />
-      <button type="submit">Crear</button>
       {error ? <p role="alert">{error}</p> : null}
     </form>
   );

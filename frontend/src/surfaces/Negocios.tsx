@@ -24,6 +24,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { FormularioTienda } from "../components/FormularioTienda";
 import { cuenta, PerfilTienda, Perfiles } from "../api/cuenta";
 import { cuerpo } from "../api/http";
 
@@ -127,8 +128,10 @@ function dinero(cantidad: string | undefined, moneda: string | null): string {
 
 export function Negocios() {
   const [perfiles, setPerfiles] = useState<Perfiles | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [registrando, setRegistrando] = useState(false);
 
   /**
    * **The page reads itself when it opens.**
@@ -194,7 +197,16 @@ export function Negocios() {
             propias credenciales de acceso.
           </p>
         </div>
+        <button
+          type="button"
+          className="action-primary"
+          onClick={() => setRegistrando((valor) => !valor)}
+        >
+          + Registrar negocio
+        </button>
       </header>
+
+      {error ? <p role="alert">{error}</p> : null}
 
       {/*
         **The finder.** The search narrows the list by name, and the
@@ -244,7 +256,56 @@ export function Negocios() {
         {visibles.map((tienda) => (
           <TarjetaNegocio key={tienda.id} tienda={tienda} />
         ))}
+
+        {/*
+          **The door to a new business.** It is a card and not a button
+          in the corner, because creating a business is one of the two
+          things this page is for.
+        */}
+        <button
+          type="button"
+          className="negocios-nuevo"
+          onClick={() => setRegistrando((valor) => !valor)}
+        >
+          <span className="negocios-nuevo-icono" aria-hidden="true">
+            +
+          </span>
+          <strong>Registrar un nuevo negocio</strong>
+          <span>Crea tu tienda o únete a una con el código de invitación.</span>
+        </button>
       </div>
+
+      {/*
+        **The form of the new business.** It is here and not in the
+        account's client side only, because this is the page she comes
+        to when she wants a business - and the form is ONE form, en las
+        dos superficies.
+      */}
+      {registrando ? (
+        <section className="negocios-registro" aria-labelledby="registro-negocio">
+          <h2 id="registro-negocio">Registrar un negocio</h2>
+          <FormularioTienda
+            onCrear={async (nombre, direccion, nif, usuarioNegocio, claveNegocio) => {
+              const respuesta = await cuenta.crearPerfilTienda(
+                nombre,
+                direccion,
+                nif,
+                usuarioNegocio,
+                claveNegocio,
+              );
+              if (!respuesta.ok) {
+                const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+                setError(fallo?.codigo_error ?? "no se pudo crear el negocio");
+                return;
+              }
+              setError(null);
+              setRegistrando(false);
+              await leer();
+            }}
+            error={error}
+          />
+        </section>
+      ) : null}
 
       {/*
         **The note about the credentials.** The person is already signed

@@ -232,6 +232,52 @@ button { cursor: pointer; }
 }
 .negocio-acceso { color: #8b8f88; font-size: .82rem; }
 
+.cuenta-page button.negocios-nuevo {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  border: 2px dashed #d7d3c8;
+  border-radius: 24px;
+  background: transparent;
+  color: #6f766f;
+  padding: 30px 22px;
+  text-align: center;
+  font-weight: 400;
+}
+.cuenta-page button.negocios-nuevo:hover { background: #fbf8f2; filter: none; }
+.negocios-nuevo strong { color: #17231d; font-size: 1.05rem; }
+.negocios-nuevo > span { font-size: .88rem; }
+.negocios-nuevo .negocios-nuevo-icono {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 6px;
+  border: 1px solid #e8e6df;
+  border-radius: 14px;
+  background: #fff;
+  color: #12613f;
+  font-size: 1.5rem;
+}
+
+.negocios-registro {
+  margin: 24px 0 0;
+  padding: 24px;
+  border: 1px solid #e3e5df;
+  border-radius: 20px;
+  background: #fff;
+}
+.negocios-registro form { display: grid; gap: 8px; max-width: 460px; }
+.negocios-registro input {
+  width: 100%;
+  border: 1px solid #dfe3dc;
+  border-radius: 12px;
+  padding: 13px 15px;
+  background: #fff;
+  color: #17231d;
+}
+
 .negocios-nota {
   margin: 28px 0 0;
   border: 1px solid #f1d59f;
