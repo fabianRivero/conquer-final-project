@@ -35,6 +35,8 @@ import { Acceso } from "./surfaces/Acceso";
 import { Cuenta } from "./surfaces/Cuenta";
 import { LoginNegocio } from "./surfaces/LoginNegocio";
 import { Mostrador } from "./surfaces/Mostrador";
+import { Negocio } from "./surfaces/Negocio";
+import { NegocioLista } from "./surfaces/NegocioLista";
 import { Negocios } from "./surfaces/Negocios";
 import { Posicion } from "./surfaces/Posicion";
 import { Propuesta } from "./surfaces/Propuesta";
@@ -74,6 +76,30 @@ export function crearRouter() {
     },
     {
       /*
+       * **The business interface.** The panel of the business and the
+       * five managers, each one a page of its own.
+       */
+      path: "/app/negocio",
+      element: <Negocio />,
+    },
+    {
+      path: "/app/negocio/clientes",
+      element: <NegocioLista />,
+    },
+    {
+      path: "/app/negocio/fiados",
+      element: <NegocioLista />,
+    },
+    {
+      path: "/app/negocio/productos",
+      element: <NegocioLista />,
+    },
+    {
+      path: "/app/negocio/dependientes",
+      element: <NegocioLista />,
+    },
+    {
+      /*
        * The business's own login. **It goes last**, because its shape -
        * a segment before `/login` - could swallow the routes above.
        */
@@ -91,5 +117,11 @@ export const RUTAS = {
   cuenta: "/app/cuenta",
   negocios: "/app/negocios",
   mostrador: "/app/mostrador",
+  /** The business interface: the panel and the five managers. */
+  negocio: "/app/negocio",
+  negocioClientes: "/app/negocio/clientes",
+  negocioFiados: "/app/negocio/fiados",
+  negocioProductos: "/app/negocio/productos",
+  negocioDependientes: "/app/negocio/dependientes",
   loginNegocio: (id: number | string) => `/${id}/login`,
 } as const;

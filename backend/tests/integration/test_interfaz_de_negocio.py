@@ -214,7 +214,7 @@ def test_un_aviso_puede_sobrevivir_a_la_navegacion():
     codigo = _codigo(SRC / "components" / "Avisos.tsx")
 
     assert "sessionStorage" in codigo
-    assert "persistir" in codigo
+    assert "paraLaSiguientePagina" in codigo
     assert "CLAVE_PENDIENTE" in codigo
 
 
@@ -653,4 +653,155 @@ def test_la_interfaz_del_negocio_es_del_personal_y_no_de_la_persona(db):
         respuesta = cliente.get(ruta)
         assert respuesta.status_code == 302, f"{ruta} answered {respuesta.status_code}"
         assert respuesta["Location"] == "/login/"
+
+
+# ---------------------------------------------------------------------------
+# The surface of the business
+# ---------------------------------------------------------------------------
+
+
+def test_el_enrutador_declara_el_negocio_y_sus_gestores():
+    """**The panel and the five managers are routes of their own.**
+
+    The server's catch-all accepts ONE segment, so a manager that is
+    not declared in the router is a manager that answers 404 to the
+    person who opens it.
+    """
+    router = (SRC / "router.tsx").read_text(encoding="utf-8")
+
+    assert 'path: "/app/negocio"' in router
+    assert "element: <Negocio />" in router
+    for ruta in (
+        "/app/negocio/clientes",
+        "/app/negocio/fiados",
+        "/app/negocio/productos",
+        "/app/negocio/dependientes",
+    ):
+        assert f'path: "{ruta}"' in router
+
+    urls = (REPO / "backend" / "config" / "urls.py").read_text(encoding="utf-8")
+    for ruta in (
+        "app/negocio/",
+        "app/negocio/clientes/",
+        "app/negocio/fiados/",
+        "app/negocio/productos/",
+        "app/negocio/dependientes/",
+    ):
+        assert f'"{ruta}"' in urls
+
+
+def test_la_cabecera_dice_el_nombre_y_la_direccion_de_la_tienda():
+    """**S8: the header says who the shop is.**"""
+    codigo = _codigo(SRC / "components" / "CabeceraNegocio.tsx")
+
+    assert "negocio.nombre" in codigo
+    assert "negocio.direccion" in codigo
+
+
+def test_el_menu_del_perfil_del_negocio_abre_el_gestor_de_opciones():
+    """**S4: the menu of the business's profile opens the options.**
+
+    And it is the way to the managers and to the way out.
+    """
+    codigo = _codigo(SRC / "components" / "CabeceraNegocio.tsx")
+
+    assert "Opciones del negocio" in codigo
+    assert "setOpcionesAbiertas(true)" in codigo
+    assert "Cerrar sesion" in codigo
+    # **And it is at the top right of the header.**
+    estilos = (FRONTEND / "src" / "styles" / "_negocio.scss").read_text(
+        encoding="utf-8"
+    )
+    bloque = estilos.split(".negocio-cabecera {", 1)[1].split("}", 1)[0]
+    assert "justify-content: space-between" in bloque
+
+
+def test_el_dependiente_no_ve_el_bloque_de_los_dependientes():
+    """**S5: the block of the dependents is not drawn for her.**
+
+    The API does not even send it - and the surface draws the block
+    only for the owner.
+    """
+    codigo = _codigo(SRC / "surfaces" / "Negocio.tsx")
+
+    assert "esDueño" in codigo
+    assert "Dependientes" in codigo
+    # **And the limit is the owner's.** The two columns of the policy
+    # are drawn only for her.
+    assert "Fiado maximo" in codigo
+    assert "Fiado disponible" in codigo
+
+
+def test_el_panel_muestra_los_cinco_y_abre_la_lista_completa():
+    """**S9: five rows per block, and a door to the complete list.**
+
+    The complete list is a PAGE of its own, and not a scroll of the
+    panel.
+    """
+    codigo = _codigo(SRC / "surfaces" / "Negocio.tsx")
+
+    assert "Ver todos" in codigo
+    assert "negocio-bloque-enlace" in codigo
+    for bloque in ("clientes", "fiados", "dependientes", "productos"):
+        assert f'enlace="/app/negocio/{bloque}"' in codigo
+
+
+def test_el_panel_usa_el_modal_y_los_avisos_del_sistema():
+    """**The business interface reuses the two components of the system.**
+
+    A modal that exists twice is a modal that changes once and forgets
+    the other, and a notice of its own is a notice that some surfaces
+    do not have.
+    """
+    # **The files that own a modal use THE modal.**
+    for fichero in (
+        SRC / "components" / "CabeceraNegocio.tsx",
+        SRC / "components" / "GestorOpciones.tsx",
+        SRC / "surfaces" / "NegocioLista.tsx",
+    ):
+        codigo = _codigo(fichero)
+        assert "from \"./Modal\"" in codigo or "from \"../components/Modal\"" in codigo, (
+            f"{fichero.name} does not use the system's modal"
+        )
+
+    # **And every file of the interface reports through the notices.**
+    for fichero in (
+        SRC / "components" / "CabeceraNegocio.tsx",
+        SRC / "components" / "GestorOpciones.tsx",
+        SRC / "surfaces" / "Negocio.tsx",
+        SRC / "surfaces" / "NegocioLista.tsx",
+    ):
+        codigo = _codigo(fichero)
+        assert "useAvisos" in codigo, (
+            f"{fichero.name} does not use the system's notices"
+        )
+
+    # **And the panel's own modals live in its header**, so the panel
+    # does not carry a second one.
+    panel = _codigo(SRC / "surfaces" / "Negocio.tsx")
+    assert "CabeceraNegocio" in panel
+    assert "Modal" not in panel
+
+
+def test_el_cierre_de_sesion_pregunta_antes_de_actuar():
+    """**S7: the sign-out asks, and "No" leaves the person signed in.**
+
+    And "Si" empties the business scope and lands on the business's own
+    door.
+    """
+    codigo = _codigo(SRC / "components" / "CabeceraNegocio.tsx")
+
+    assert "Estas seguro de que quieres cerrar sesion" in codigo
+    assert "No" in codigo
+    assert "Si" in codigo
+    assert "salirNegocio" in codigo
+    # **And the notice survives the navigation.**
+    assert "paraLaSiguientePagina" in codigo
+    assert "window.location.assign" in codigo
+
+
+def test_entrar_al_negocio_abre_el_panel():
+    """**The door of the business opens the panel of the business.**"""
+    fuente = (SRC / "surfaces" / "LoginNegocio.tsx").read_text(encoding="utf-8")
+    assert '"/app/negocio/"' in fuente
 

@@ -46,21 +46,21 @@ export interface Aviso {
   texto: string;
 }
 
-export interface OpcionesAviso {
-  /**
-   * Whether the notice SURVIVES a navigation. The sign-out needs it:
-   * the notice is raised on one page and read on the next one.
-   */
-  persistir?: boolean;
-}
-
 export interface AvisosApi {
   /** The action was done. */
-  exito: (texto: string, opciones?: OpcionesAviso) => void;
+  exito: (texto: string) => void;
   /** The action failed. */
-  error: (texto: string, opciones?: OpcionesAviso) => void;
+  error: (texto: string) => void;
   /** Something worth knowing that is neither of the two. */
-  info: (texto: string, opciones?: OpcionesAviso) => void;
+  info: (texto: string) => void;
+  /**
+   * **The notice will be read on the NEXT page.**
+   *
+   * The sign-out navigates to the business's own door, and a notice
+   * that only lived in this page's memory would die with it. So the
+   * notice is written down and the next page shows it - and forgets it.
+   */
+  paraLaSiguientePagina: (texto: string, tipo?: TipoAviso) => void;
 }
 
 /** Where the pending notice waits for the next page. */
@@ -137,23 +137,25 @@ export function ProveedorAvisos({ children }: ProveedorAvisosProps) {
     setAvisos((previos) => previos.filter((aviso) => aviso.id !== id));
   }, []);
 
-  const publicar = useCallback(
-    (tipo: TipoAviso, texto: string, opciones?: OpcionesAviso) => {
-      if (opciones?.persistir) {
-        escribirPendiente(tipo, texto);
-      }
-      añadir(tipo, texto);
+  const publicar = useCallback((tipo: TipoAviso, texto: string) => {
+    añadir(tipo, texto);
+  }, [añadir]);
+
+  const paraLaSiguientePagina = useCallback(
+    (texto: string, tipo: TipoAviso = "exito") => {
+      escribirPendiente(tipo, texto);
     },
-    [añadir],
+    [],
   );
 
   const api = useMemo<AvisosApi>(
     () => ({
-      exito: (texto, opciones) => publicar("exito", texto, opciones),
-      error: (texto, opciones) => publicar("error", texto, opciones),
-      info: (texto, opciones) => publicar("info", texto, opciones),
+      exito: (texto) => publicar("exito", texto),
+      error: (texto) => publicar("error", texto),
+      info: (texto) => publicar("info", texto),
+      paraLaSiguientePagina,
     }),
-    [publicar],
+    [publicar, paraLaSiguientePagina],
   );
 
   /**

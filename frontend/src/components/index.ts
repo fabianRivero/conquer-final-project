@@ -8,6 +8,7 @@
  */
 
 export { ProveedorAvisos, useAvisos } from "./Avisos";
+export { CabeceraNegocio } from "./CabeceraNegocio";
 export { Cinta } from "./Cinta";
 export { Cargos } from "./Cargos";
 export { CerrarDia } from "./Cierre";
@@ -15,6 +16,7 @@ export { Ecuacion } from "./Ecuacion";
 export { Escalera } from "./Escalera";
 export { Fiados } from "./Fiados";
 export { FormularioTienda } from "./FormularioTienda";
+export { GestorOpciones } from "./GestorOpciones";
 export { Modal } from "./Modal";
 export { PagosPropuestos } from "./PagosPropuestos";
 export { Personal } from "./Personal";

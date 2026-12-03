@@ -1,0 +1,237 @@
+/**
+ * The business interface.
+ *
+ * **The header says who the shop is**, and the menu of the business's
+ * profile is at its top right: the top right is where the way out of
+ * the business belongs, next to the name of the place you are in.
+ *
+ * **The four blocks are cards of the same shape.** They are read at a
+ * glance, they hold five rows each, and each one has a door to its
+ * complete list - a page of its own, not a scroll of this one.
+ */
+
+.negocio-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.negocio-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.negocio-nombre {
+  margin: 0;
+  font-size: 1.6rem;
+  color: var(--color-text);
+}
+
+.negocio-direccion {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+}
+
+.negocio-menu {
+  position: relative;
+  flex: none;
+}
+
+/**
+ * The trigger of the menu. It is NOT a green action: the menu is a
+ * quiet thing at the corner of the header, and a green button there
+ * would shout over the name of the shop.
+ */
+.dashboard-page .negocio-menu-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.dashboard-page .negocio-menu-boton:hover {
+  background: var(--color-surface-muted);
+}
+
+.negocio-menu-lista {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  min-width: 230px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+}
+
+.negocio-menu-lista a,
+.negocio-menu-lista button {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+
+.negocio-menu-lista a:hover,
+.negocio-menu-lista button:hover {
+  background: var(--color-surface-muted);
+}
+
+.negocio-menu-salir {
+  color: var(--color-text-danger);
+}
+
+.negocio-bloques {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 18px;
+}
+
+.negocio-bloque {
+  padding: 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.negocio-bloque-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.negocio-bloque-titulo {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--color-text);
+}
+
+.negocio-bloque-enlace {
+  color: var(--color-brand-strong);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.negocio-bloque-enlace:hover {
+  text-decoration: underline;
+}
+
+.negocio-gestor {
+  padding: 22px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.negocio-gestor-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.negocio-gestor h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.negocio-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .92rem;
+}
+
+.negocio-tabla th,
+.negocio-tabla td {
+  padding: 9px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-divider);
+  vertical-align: top;
+}
+
+.negocio-tabla th {
+  font-size: .78rem;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/**
+ * **A removed client is still on the list** while she owes something,
+ * and the row says so: the ink is faint and the state says "eliminado".
+ */
+.fila-eliminada td {
+  color: var(--color-text-faint);
+}
+
+.negocio-acciones button {
+  margin-right: 6px;
+  padding: 6px 11px;
+  font-size: .82rem;
+}
+
+/**
+ * The section of the options that carries the credential of the
+ * business. It is a section of its own because it is a DIFFERENT act
+ * from writing the name of the shop.
+ */
+.opciones-acceso {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.opciones-acceso h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.opciones-acceso-explicacion {
+  margin: 0 0 12px;
+  font-size: .85rem;
+  color: var(--color-text-muted);
+}
+
+.salida-pregunta {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .negocio-page {
+    padding: 16px;
+  }
+
+  .negocio-cabecera {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .negocio-bloques {
+    grid-template-columns: 1fr;
+  }
+}

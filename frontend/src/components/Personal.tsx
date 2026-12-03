@@ -20,6 +20,8 @@ import { useState } from "react";
 
 export interface Miembro {
   id: number;
+  /** The id of the PERSON. The removal route names her, not the membership. */
+  user_id: number;
   username: string;
   usuario_personal?: string;
   usuario_negocio?: string;
@@ -42,7 +44,7 @@ export interface PersonalProps {
     claveNegocio: string,
   ) => Promise<void>;
   /** The owner's act: take a staff member off the shop. */
-  onBaja: (miembroId: number) => Promise<void>;
+  onBaja: (usuarioId: number) => Promise<void>;
   error?: string | null;
 }
 
@@ -92,7 +94,7 @@ export function Personal({ miembros, onAlta, onCambiarCredenciales, onBaja, erro
                 <button
                   type="button"
                   onClick={() => {
-                    void onBaja(miembro.id);
+                    void onBaja(miembro.user_id);
                   }}
                 >
                   Quitar

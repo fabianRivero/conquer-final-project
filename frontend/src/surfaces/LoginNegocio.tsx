@@ -24,7 +24,12 @@ import { cuenta, PerfilTienda, Perfiles } from "../api/cuenta";
 import { cuerpo } from "../api/http";
 
 /** Where the board is: the shop's own surface. */
-const TABLERO = "/app/posicion/";
+/**
+ * **The business interface is what a person sees when she enters a
+ * business.** The board (`/app/posicion/`) is the working bench and it
+ * stays reachable from the panel - but the door opens on the panel.
+ */
+const TABLERO = "/app/negocio/";
 
 export function LoginNegocio() {
   const { tiendaId } = useParams();

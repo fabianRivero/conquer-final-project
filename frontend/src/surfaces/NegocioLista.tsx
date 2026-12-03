@@ -1,0 +1,1124 @@
+/**
+ * `NegocioLista` - the managers of the business, one page each.
+ *
+ * **The complete list is a PAGE of its own**, and not a scroll of the
+ * panel: a list of five and a list of two hundred are two different
+ * things, and the panel's blocks are the five that a person reads at a
+ * glance.
+ *
+ * **The `dependiente` reads and does not write.** She sees the clients
+ * and she may add a new fiado to one of them - and that is all. The
+ * three actions of the owner (create, edit and remove) are not drawn
+ * for her, and the API refuses them besides.
+ */
+
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+
+import { cuerpo } from "../api/http";
+import {
+  ClienteDelNegocio,
+  FiadoDelNegocio,
+  Panel,
+  ProductoDelNegocio,
+  negocio as negocioApi,
+} from "../api/negocio";
+import { personal as personalApi, Miembro } from "../api/personal";
+import { staff } from "../api/staff";
+import { useAvisos } from "../components/Avisos";
+import { CabeceraNegocio } from "../components/CabeceraNegocio";
+import { Modal } from "../components/Modal";
+import { dinero, fecha } from "../formato";
+
+export function NegocioLista() {
+  const ubicacion = useLocation();
+  const avisos = useAvisos();
+  const [panel, setPanel] = useState<Panel | null>(null);
+
+  async function cargar() {
+    try {
+      const respuesta = await negocioApi.panel();
+      if (!respuesta.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+        avisos.error(fallo?.codigo_error ?? "no se pudo leer el negocio");
+        return;
+      }
+      setPanel(await cuerpo<Panel>(respuesta));
+    } catch {
+      avisos.error("no se pudo leer el negocio");
+    }
+  }
+
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  if (!panel) {
+    return (
+      <main className="dashboard-page negocio-page">
+        <p role="status">Cargando...</p>
+      </main>
+    );
+  }
+
+  const esDueño = panel.negocio.rol === "dueño";
+  const ruta = ubicacion.pathname;
+
+  return (
+    <main className="dashboard-page negocio-page">
+      <CabeceraNegocio
+        negocio={panel.negocio}
+        esDueño={esDueño}
+        onCambio={() => void cargar()}
+      />
+
+      {ruta.endsWith("/clientes") ? <GestorClientes esDueño={esDueño} /> : null}
+      {ruta.endsWith("/fiados") ? <GestorFiados /> : null}
+      {ruta.endsWith("/productos") ? <GestorProductos esDueño={esDueño} /> : null}
+      {ruta.endsWith("/dependientes") ? <GestorDependientes /> : null}
+    </main>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The clients
+// ---------------------------------------------------------------------------
+
+function GestorClientes({ esDueño }: { esDueño: boolean }) {
+  const avisos = useAvisos();
+  const [clientes, setClientes] = useState<ClienteDelNegocio[]>([]);
+  const [registrando, setRegistrando] = useState(false);
+  const [editando, setEditando] = useState<ClienteDelNegocio | null>(null);
+  const [quitando, setQuitando] = useState<ClienteDelNegocio | null>(null);
+  const [fiadoPara, setFiadoPara] = useState<ClienteDelNegocio | null>(null);
+
+  async function cargar() {
+    try {
+      const respuesta = await negocioApi.clientes();
+      if (!respuesta.ok) {
+        avisos.error("no se pudo leer la lista de clientes");
+        return;
+      }
+      setClientes(await cuerpo<ClienteDelNegocio[]>(respuesta));
+    } catch {
+      avisos.error("no se pudo leer la lista de clientes");
+    }
+  }
+
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  async function quitar(cliente: ClienteDelNegocio) {
+    try {
+      const respuesta = await negocioApi.eliminarCliente(cliente.id);
+      if (!respuesta.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+        avisos.error(fallo?.codigo_error ?? "no se pudo quitar la clienta");
+        setQuitando(null);
+        return;
+      }
+      const datos = await cuerpo<{ permanece?: boolean; pendiente?: string }>(
+        respuesta,
+      );
+      // **She stays on the list while she owes something.**
+      if (datos.permanece) {
+        avisos.info(
+          `La clienta sigue en la lista: debe ${datos.pendiente ?? "0.00"}`,
+        );
+      } else {
+        avisos.exito("La clienta se ha quitado del negocio");
+      }
+      setQuitando(null);
+      await cargar();
+    } catch {
+      avisos.error("no se pudo quitar la clienta");
+    }
+  }
+
+  return (
+    <section className="negocio-gestor" aria-labelledby="gestor-clientes">
+      <div className="negocio-gestor-cabecera">
+        <h2 id="gestor-clientes">Clientes</h2>
+        {esDueño ? (
+          <button
+            type="button"
+            className="action-primary"
+            onClick={() => setRegistrando(true)}
+          >
+            Registrar cliente
+          </button>
+        ) : null}
+      </div>
+
+      <table className="negocio-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Nombres</th>
+            <th scope="col">Apellidos</th>
+            <th scope="col">Alias</th>
+            {esDueño ? <th scope="col">Fiado maximo</th> : null}
+            {esDueño ? <th scope="col">Fiado disponible</th> : null}
+            <th scope="col">Fiado pendiente</th>
+            <th scope="col">Fiados</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {clientes.map((cliente) => (
+            <tr key={cliente.id} className={cliente.estado === "eliminado" ? "fila-eliminada" : ""}>
+              <td>{cliente.nombres}</td>
+              <td>{cliente.apellidos}</td>
+              <td>{cliente.alias}</td>
+              {esDueño ? (
+                <td>
+                  {cliente.limite === null || cliente.limite === undefined
+                    ? "Sin limite"
+                    : dinero(cliente.limite)}
+                </td>
+              ) : null}
+              {esDueño ? <td>{dinero(cliente.disponible)}</td> : null}
+              <td>{dinero(cliente.pendiente)}</td>
+              <td>{cliente.fiados}</td>
+              <td>{cliente.estado}</td>
+              <td className="negocio-acciones">
+                <button
+                  type="button"
+                  className="action-secondary"
+                  onClick={() => setFiadoPara(cliente)}
+                >
+                  Nuevo fiado
+                </button>
+                {esDueño ? (
+                  <>
+                    <button
+                      type="button"
+                      className="action-secondary"
+                      onClick={() => setEditando(cliente)}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="action-secondary"
+                      onClick={() => setQuitando(cliente)}
+                    >
+                      Quitar
+                    </button>
+                  </>
+                ) : null}
+              </td>
+            </tr>
+          ))}
+          {clientes.length === 0 ? (
+            <tr>
+              <td colSpan={esDueño ? 9 : 7}>Todavia no hay clientes.</td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+
+      {esDueño ? (
+        <RegistrarCliente
+          abierto={registrando}
+          onCerrar={() => setRegistrando(false)}
+          onGuardado={async () => {
+            setRegistrando(false);
+            await cargar();
+          }}
+        />
+      ) : null}
+
+      {editando ? (
+        <EditarCliente
+          cliente={editando}
+          onCerrar={() => setEditando(null)}
+          onGuardado={async () => {
+            setEditando(null);
+            await cargar();
+          }}
+        />
+      ) : null}
+
+      <Modal
+        abierto={quitando !== null}
+        titulo="Quitar a la clienta"
+        descripcion="Se le quitan los fiados futuros. Lo que ya debe sigue debiendolo."
+        ancho="estrecho"
+        onCerrar={() => setQuitando(null)}
+        pie={
+          <>
+            <button
+              type="button"
+              className="action-secondary"
+              onClick={() => setQuitando(null)}
+            >
+              No
+            </button>
+            <button
+              type="button"
+              className="action-primary"
+              onClick={() => {
+                if (quitando) {
+                  void quitar(quitando);
+                }
+              }}
+            >
+              Si
+            </button>
+          </>
+        }
+      >
+        <p>
+          Quitar a {quitando ? quitando.alias : ""}. Si debe algo, seguira en la
+          lista hasta que lo pague.
+        </p>
+      </Modal>
+
+      {fiadoPara ? (
+        <NuevoFiado
+          cliente={fiadoPara}
+          onCerrar={() => setFiadoPara(null)}
+          onGuardado={async () => {
+            setFiadoPara(null);
+            await cargar();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function RegistrarCliente({
+  abierto,
+  onCerrar,
+  onGuardado,
+}: {
+  abierto: boolean;
+  onCerrar: () => void;
+  onGuardado: () => Promise<void>;
+}) {
+  const avisos = useAvisos();
+  const [usuario, setUsuario] = useState("");
+  const [telefono, setTelefono] = useState("");
+  const [limite, setLimite] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  async function enviar(evento: React.FormEvent) {
+    evento.preventDefault();
+    setOcupado(true);
+    try {
+      const respuesta = await negocioApi.crearCliente({
+        usuario: usuario.trim(),
+        telefono: telefono.trim(),
+        limite: limite.trim() === "" ? null : limite.trim(),
+      });
+      if (!respuesta.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+        avisos.error(fallo?.codigo_error ?? "no se pudo registrar la clienta");
+        return;
+      }
+      avisos.exito("Se le ha pedido a la clienta que sea cliente del negocio");
+      setUsuario("");
+      setTelefono("");
+      setLimite("");
+      await onGuardado();
+    } catch {
+      avisos.error("no se pudo registrar la clienta");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      titulo="Registrar cliente"
+      descripcion="La clienta tiene que tener una cuenta: le escribiras y aceptara la solicitud desde su cuenta."
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <button type="button" className="action-secondary" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="registrar-cliente"
+            className="action-primary"
+            disabled={ocupado}
+          >
+            Registrar
+          </button>
+        </>
+      }
+    >
+      <form id="registrar-cliente" onSubmit={enviar}>
+        <label htmlFor="registrar-usuario">Usuario de la clienta</label>
+        <input
+          id="registrar-usuario"
+          type="text"
+          autoComplete="off"
+          value={usuario}
+          onChange={(evento) => setUsuario(evento.target.value)}
+          required
+        />
+        <label htmlFor="registrar-telefono">Telefono</label>
+        <input
+          id="registrar-telefono"
+          type="text"
+          value={telefono}
+          onChange={(evento) => setTelefono(evento.target.value)}
+        />
+        <label htmlFor="registrar-limite">Fiado maximo</label>
+        <input
+          id="registrar-limite"
+          type="text"
+          inputMode="decimal"
+          value={limite}
+          onChange={(evento) => setLimite(evento.target.value)}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+function EditarCliente({
+  cliente,
+  onCerrar,
+  onGuardado,
+}: {
+  cliente: ClienteDelNegocio;
+  onCerrar: () => void;
+  onGuardado: () => Promise<void>;
+}) {
+  const avisos = useAvisos();
+  const [telefono, setTelefono] = useState(cliente.telefono ?? "");
+  const [limite, setLimite] = useState(cliente.limite ?? "");
+  const [ocupado, setOcupado] = useState(false);
+
+  async function enviar(evento: React.FormEvent) {
+    evento.preventDefault();
+    setOcupado(true);
+    try {
+      const respuesta = await negocioApi.editarCliente(cliente.id, {
+        telefono: telefono.trim(),
+        limite: limite.trim() === "" ? null : limite.trim(),
+      });
+      if (!respuesta.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+        avisos.error(fallo?.codigo_error ?? "no se pudo editar la clienta");
+        return;
+      }
+      avisos.exito("Clienta actualizada");
+      await onGuardado();
+    } catch {
+      avisos.error("no se pudo editar la clienta");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Modal
+      abierto
+      titulo={`Editar a ${cliente.alias}`}
+      descripcion="El alias es el nombre con el que la conoce la tienda y no se cambia aqui."
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <button type="button" className="action-secondary" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="editar-cliente"
+            className="action-primary"
+            disabled={ocupado}
+          >
+            Guardar
+          </button>
+        </>
+      }
+    >
+      <form id="editar-cliente" onSubmit={enviar}>
+        <label htmlFor="editar-telefono">Telefono</label>
+        <input
+          id="editar-telefono"
+          type="text"
+          value={telefono}
+          onChange={(evento) => setTelefono(evento.target.value)}
+        />
+        <label htmlFor="editar-limite">Fiado maximo</label>
+        <input
+          id="editar-limite"
+          type="text"
+          inputMode="decimal"
+          value={limite}
+          onChange={(evento) => setLimite(evento.target.value)}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+function NuevoFiado({
+  cliente,
+  onCerrar,
+  onGuardado,
+}: {
+  cliente: ClienteDelNegocio;
+  onCerrar: () => void;
+  onGuardado: () => Promise<void>;
+}) {
+  const avisos = useAvisos();
+  const [productos, setProductos] = useState<ProductoDelNegocio[]>([]);
+  const [productoId, setProductoId] = useState("");
+  const [cantidad, setCantidad] = useState("1");
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    async function cargar() {
+      try {
+        const respuesta = await negocioApi.productos();
+        if (!respuesta.ok) {
+          return;
+        }
+        const catalogo = await cuerpo<ProductoDelNegocio[]>(respuesta);
+        const activos = catalogo.filter((producto) => producto.activo);
+        setProductos(activos);
+        const primero = activos[0];
+        if (primero !== undefined) {
+          setProductoId(String(primero.id));
+        }
+      } catch {
+        avisos.error("no se pudo leer el catalogo");
+      }
+    }
+    void cargar();
+  }, [avisos]);
+
+  async function enviar(evento: React.FormEvent) {
+    evento.preventDefault();
+    setOcupado(true);
+    try {
+      /**
+       * **A charge is born at the CONFIRMATION of a proposal** (ADR-19),
+       * and its itemisation is mandatory (rule 3): so the fiado is
+       * prepared and then confirmed, and the two are one act for the
+       * person at the counter.
+       */
+      const preparada = await staff.prepararPropuesta({
+        cliente_id: cliente.id,
+        lineas: [{ producto_id: Number(productoId), cantidad: cantidad.trim() }],
+      });
+      if (!preparada.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(preparada);
+        avisos.error(fallo?.codigo_error ?? "no se pudo preparar el fiado");
+        return;
+      }
+      const propuesta = await cuerpo<{ id: number }>(preparada);
+      const confirmada = await staff.confirmarPropuesta(propuesta.id);
+      if (!confirmada.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(confirmada);
+        avisos.error(fallo?.codigo_error ?? "no se pudo confirmar el fiado");
+        return;
+      }
+      avisos.exito("Fiado registrado");
+      await onGuardado();
+    } catch {
+      avisos.error("no se pudo registrar el fiado");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Modal
+      abierto
+      titulo={`Nuevo fiado para ${cliente.alias}`}
+      descripcion="El fiado queda anotado con el producto y la cantidad."
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <button type="button" className="action-secondary" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="nuevo-fiado"
+            className="action-primary"
+            disabled={ocupado || productoId === ""}
+          >
+            Guardar
+          </button>
+        </>
+      }
+    >
+      <form id="nuevo-fiado" onSubmit={enviar}>
+        <label htmlFor="fiado-producto">Producto</label>
+        <select
+          id="fiado-producto"
+          value={productoId}
+          onChange={(evento) => setProductoId(evento.target.value)}
+          required
+        >
+          {productos.map((producto) => (
+            <option key={producto.id} value={producto.id}>
+              {producto.nombre} - {dinero(producto.precio)} {producto.unidad}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="fiado-cantidad">Cantidad</label>
+        <input
+          id="fiado-cantidad"
+          type="text"
+          inputMode="decimal"
+          value={cantidad}
+          onChange={(evento) => setCantidad(evento.target.value)}
+          required
+        />
+      </form>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The fiados
+// ---------------------------------------------------------------------------
+
+function GestorFiados() {
+  const avisos = useAvisos();
+  const [fiados, setFiados] = useState<FiadoDelNegocio[]>([]);
+
+  useEffect(() => {
+    async function cargar() {
+      try {
+        const respuesta = await negocioApi.fiados();
+        if (!respuesta.ok) {
+          avisos.error("no se pudo leer la lista de fiados");
+          return;
+        }
+        setFiados(await cuerpo<FiadoDelNegocio[]>(respuesta));
+      } catch {
+        avisos.error("no se pudo leer la lista de fiados");
+      }
+    }
+    void cargar();
+  }, [avisos]);
+
+  return (
+    <section className="negocio-gestor" aria-labelledby="gestor-fiados">
+      <h2 id="gestor-fiados">Fiados</h2>
+      <table className="negocio-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Cliente</th>
+            <th scope="col">Monto total</th>
+            <th scope="col">Pagado</th>
+            <th scope="col">Saldo</th>
+            <th scope="col">Productos</th>
+            <th scope="col">Fecha de fiado</th>
+            <th scope="col">Fecha de pago</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fiados.map((fiado) => (
+            <tr key={fiado.id}>
+              <td>{fiado.cliente}</td>
+              <td>{dinero(fiado.total)}</td>
+              <td>{dinero(fiado.pagado)}</td>
+              <td>{dinero(fiado.saldo)}</td>
+              <td>{fiado.productos.join(", ")}</td>
+              <td>{fecha(fiado.fecha_fiado)}</td>
+              <td>{fecha(fiado.fecha_pago)}</td>
+              <td>{fiado.estado}</td>
+            </tr>
+          ))}
+          {fiados.length === 0 ? (
+            <tr>
+              <td colSpan={8}>Todavia no hay fiados.</td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The catalogue
+// ---------------------------------------------------------------------------
+
+function GestorProductos({ esDueño }: { esDueño: boolean }) {
+  const avisos = useAvisos();
+  const [productos, setProductos] = useState<ProductoDelNegocio[]>([]);
+  const [creando, setCreando] = useState(false);
+  const [editando, setEditando] = useState<ProductoDelNegocio | null>(null);
+
+  async function cargar() {
+    try {
+      const respuesta = await negocioApi.productos();
+      if (!respuesta.ok) {
+        avisos.error("no se pudo leer el catalogo");
+        return;
+      }
+      setProductos(await cuerpo<ProductoDelNegocio[]>(respuesta));
+    } catch {
+      avisos.error("no se pudo leer el catalogo");
+    }
+  }
+
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  async function retirar(producto: ProductoDelNegocio) {
+    try {
+      const respuesta = await negocioApi.eliminarProducto(producto.id);
+      if (!respuesta.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+        avisos.error(fallo?.codigo_error ?? "no se pudo retirar el producto");
+        return;
+      }
+      avisos.exito("Producto retirado del catalogo");
+      await cargar();
+    } catch {
+      avisos.error("no se pudo retirar el producto");
+    }
+  }
+
+  return (
+    <section className="negocio-gestor" aria-labelledby="gestor-productos">
+      <div className="negocio-gestor-cabecera">
+        <h2 id="gestor-productos">Productos</h2>
+        {esDueño ? (
+          <button
+            type="button"
+            className="action-primary"
+            onClick={() => setCreando(true)}
+          >
+            Nuevo producto
+          </button>
+        ) : null}
+      </div>
+      <table className="negocio-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Precio</th>
+            <th scope="col">Unidad</th>
+            <th scope="col">Estado</th>
+            {esDueño ? <th scope="col">Acciones</th> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {productos.map((producto) => (
+            <tr key={producto.id}>
+              <td>{producto.nombre}</td>
+              <td>{dinero(producto.precio)}</td>
+              <td>{producto.unidad}</td>
+              <td>{producto.activo ? "Activo" : "Retirado"}</td>
+              {esDueño ? (
+                <td className="negocio-acciones">
+                  <button
+                    type="button"
+                    className="action-secondary"
+                    onClick={() => setEditando(producto)}
+                  >
+                    Editar
+                  </button>
+                  {producto.activo ? (
+                    <button
+                      type="button"
+                      className="action-secondary"
+                      onClick={() => void retirar(producto)}
+                    >
+                      Retirar
+                    </button>
+                  ) : null}
+                </td>
+              ) : null}
+            </tr>
+          ))}
+          {productos.length === 0 ? (
+            <tr>
+              <td colSpan={esDueño ? 5 : 4}>Todavia no hay productos.</td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+
+      {esDueño ? (
+        <FormularioProducto
+          abierto={creando || editando !== null}
+          producto={editando}
+          onCerrar={() => {
+            setCreando(false);
+            setEditando(null);
+          }}
+          onGuardado={async () => {
+            setCreando(false);
+            setEditando(null);
+            await cargar();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function FormularioProducto({
+  abierto,
+  producto,
+  onCerrar,
+  onGuardado,
+}: {
+  abierto: boolean;
+  producto: ProductoDelNegocio | null;
+  onCerrar: () => void;
+  onGuardado: () => Promise<void>;
+}) {
+  const avisos = useAvisos();
+  const [nombre, setNombre] = useState(producto?.nombre ?? "");
+  const [precio, setPrecio] = useState(producto?.precio ?? "");
+  const [unidad, setUnidad] = useState(producto?.unidad ?? "unidad");
+  const [ocupado, setOcupado] = useState(false);
+
+  async function enviar(evento: React.FormEvent) {
+    evento.preventDefault();
+    setOcupado(true);
+    try {
+      const datos = {
+        nombre: nombre.trim(),
+        precio: precio.trim(),
+        unidad: unidad.trim(),
+      };
+      const respuesta = producto
+        ? await negocioApi.editarProducto(producto.id, datos)
+        : await negocioApi.crearProducto(datos);
+      if (!respuesta.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+        avisos.error(fallo?.codigo_error ?? "no se pudo guardar el producto");
+        return;
+      }
+      avisos.exito(producto ? "Producto actualizado" : "Producto creado");
+      await onGuardado();
+    } catch {
+      avisos.error("no se pudo guardar el producto");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      titulo={producto ? `Editar ${producto.nombre}` : "Nuevo producto"}
+      descripcion="El precio es el de siempre, y el de un fiado puede ser otro."
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <button type="button" className="action-secondary" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="formulario-producto"
+            className="action-primary"
+            disabled={ocupado}
+          >
+            Guardar
+          </button>
+        </>
+      }
+    >
+      <form id="formulario-producto" onSubmit={enviar}>
+        <label htmlFor="producto-nombre">Nombre</label>
+        <input
+          id="producto-nombre"
+          type="text"
+          value={nombre}
+          onChange={(evento) => setNombre(evento.target.value)}
+          required
+        />
+        <label htmlFor="producto-precio">Precio</label>
+        <input
+          id="producto-precio"
+          type="text"
+          inputMode="decimal"
+          value={precio}
+          onChange={(evento) => setPrecio(evento.target.value)}
+          required
+        />
+        <label htmlFor="producto-unidad">Unidad</label>
+        <input
+          id="producto-unidad"
+          type="text"
+          value={unidad}
+          onChange={(evento) => setUnidad(evento.target.value)}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The staff
+// ---------------------------------------------------------------------------
+
+function GestorDependientes() {
+  const avisos = useAvisos();
+  const [miembros, setMiembros] = useState<Miembro[]>([]);
+  const [creando, setCreando] = useState(false);
+  const [editando, setEditando] = useState<Miembro | null>(null);
+
+  async function cargar() {
+    try {
+      const respuesta = await personalApi.listar();
+      if (!respuesta.ok) {
+        avisos.error("no se pudo leer el personal de la tienda");
+        return;
+      }
+      setMiembros(await cuerpo<Miembro[]>(respuesta));
+    } catch {
+      avisos.error("no se pudo leer el personal de la tienda");
+    }
+  }
+
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  async function quitar(miembro: Miembro) {
+    try {
+      // **The id is the id of the PERSON**, because that is what the
+      // route names.
+      const respuesta = await personalApi.baja(miembro.user_id);
+      if (!respuesta.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+        avisos.error(fallo?.codigo_error ?? "no se pudo quitar al dependiente");
+        return;
+      }
+      avisos.exito("Dependiente quitado de la tienda");
+      await cargar();
+    } catch {
+      avisos.error("no se pudo quitar al dependiente");
+    }
+  }
+
+  return (
+    <section className="negocio-gestor" aria-labelledby="gestor-dependientes">
+      <div className="negocio-gestor-cabecera">
+        <h2 id="gestor-dependientes">Dependientes</h2>
+        <button
+          type="button"
+          className="action-primary"
+          onClick={() => setCreando(true)}
+        >
+          Nuevo dependiente
+        </button>
+      </div>
+      <table className="negocio-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Nombres</th>
+            <th scope="col">Apellidos</th>
+            <th scope="col">Horario</th>
+            <th scope="col">Usuario del negocio</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {miembros.map((miembro) => (
+            <tr key={miembro.id}>
+              <td>{miembro.nombres}</td>
+              <td>{miembro.apellidos}</td>
+              <td>{miembro.horario || "-"}</td>
+              <td>{miembro.usuario_negocio}</td>
+              <td className="negocio-acciones">
+                <button
+                  type="button"
+                  className="action-secondary"
+                  onClick={() => setEditando(miembro)}
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  className="action-secondary"
+                  onClick={() => void quitar(miembro)}
+                >
+                  Quitar
+                </button>
+              </td>
+            </tr>
+          ))}
+          {miembros.length === 0 ? (
+            <tr>
+              <td colSpan={5}>Todavia no hay dependientes.</td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+
+      <FormularioDependiente
+        abierto={creando || editando !== null}
+        miembro={editando}
+        onCerrar={() => {
+          setCreando(false);
+          setEditando(null);
+        }}
+        onGuardado={async () => {
+          setCreando(false);
+          setEditando(null);
+          await cargar();
+        }}
+      />
+    </section>
+  );
+}
+
+function FormularioDependiente({
+  abierto,
+  miembro,
+  onCerrar,
+  onGuardado,
+}: {
+  abierto: boolean;
+  miembro: Miembro | null;
+  onCerrar: () => void;
+  onGuardado: () => Promise<void>;
+}) {
+  const avisos = useAvisos();
+  const [nombres, setNombres] = useState("");
+  const [apellidos, setApellidos] = useState("");
+  const [horario, setHorario] = useState("");
+  const [cuenta, setCuenta] = useState("");
+  const [usuario, setUsuario] = useState("");
+  const [clave, setClave] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  async function enviar(evento: React.FormEvent) {
+    evento.preventDefault();
+    setOcupado(true);
+    try {
+      const respuesta = miembro
+        ? await personalApi.editar(miembro.user_id, {
+            nombres: nombres.trim(),
+            apellidos: apellidos.trim(),
+            horario: horario.trim(),
+          })
+        : await personalApi.alta(
+            // **An empty personal account is the legacy way**: the shop
+            // creates the user and hands the credentials over. A person
+            // who already has an account writes her username here, and
+            // the shop links the account it already knows.
+            cuenta.trim(),
+            usuario.trim(),
+            clave,
+            "dependiente",
+            {
+              nombres: nombres.trim(),
+              apellidos: apellidos.trim(),
+              horario: horario.trim(),
+            },
+          );
+      if (!respuesta.ok) {
+        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+        avisos.error(fallo?.codigo_error ?? "no se pudo guardar el dependiente");
+        return;
+      }
+      avisos.exito(miembro ? "Dependiente actualizado" : "Dependiente dado de alta");
+      setNombres("");
+      setApellidos("");
+      setHorario("");
+      setUsuario("");
+      setClave("");
+      await onGuardado();
+    } catch {
+      avisos.error("no se pudo guardar el dependiente");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Modal
+      abierto={abierto}
+      titulo={miembro ? `Editar a ${miembro.nombres}` : "Nuevo dependiente"}
+      descripcion="El horario lo escribes como lo dice tu tienda."
+      onCerrar={onCerrar}
+      pie={
+        <>
+          <button type="button" className="action-secondary" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            form="formulario-dependiente"
+            className="action-primary"
+            disabled={ocupado}
+          >
+            Guardar
+          </button>
+        </>
+      }
+    >
+      <form id="formulario-dependiente" onSubmit={enviar}>
+        <label htmlFor="dependiente-nombres">Nombres</label>
+        <input
+          id="dependiente-nombres"
+          type="text"
+          value={nombres}
+          onChange={(evento) => setNombres(evento.target.value)}
+        />
+        <label htmlFor="dependiente-apellidos">Apellidos</label>
+        <input
+          id="dependiente-apellidos"
+          type="text"
+          value={apellidos}
+          onChange={(evento) => setApellidos(evento.target.value)}
+        />
+        <label htmlFor="dependiente-horario">Horario</label>
+        <input
+          id="dependiente-horario"
+          type="text"
+          value={horario}
+          onChange={(evento) => setHorario(evento.target.value)}
+        />
+        {miembro === null ? (
+          <>
+            <label htmlFor="dependiente-cuenta">Cuenta personal (opcional)</label>
+            <input
+              id="dependiente-cuenta"
+              type="text"
+              autoComplete="off"
+              value={cuenta}
+              onChange={(evento) => setCuenta(evento.target.value)}
+            />
+            <label htmlFor="dependiente-usuario">Usuario del negocio</label>
+            <input
+              id="dependiente-usuario"
+              type="text"
+              autoComplete="off"
+              value={usuario}
+              onChange={(evento) => setUsuario(evento.target.value)}
+              required
+            />
+            <label htmlFor="dependiente-clave">Contrasena del negocio</label>
+            <input
+              id="dependiente-clave"
+              type="password"
+              autoComplete="new-password"
+              value={clave}
+              onChange={(evento) => setClave(evento.target.value)}
+              required
+            />
+          </>
+        ) : null}
+      </form>
+    </Modal>
+  );
+}
