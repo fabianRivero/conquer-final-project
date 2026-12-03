@@ -119,12 +119,12 @@ Checks: the commit history of the branch, and the build at each commit.
 
 ## Tasks
 
-- T1 — S1 — inline — the general modal: the component, its portal, its focus, its styles and its tokens — complete
-- T2 — S2 — inline — the general notices: the provider, the hook, the ten seconds, the top left and its styles — complete
-- T3 — S5-S7 — inline — the staff manager of the business's options, the menu of the profile, the sign-out with its confirmation and its notice — complete
-- T4 — S3, S8, S9 — inline — the panel of the business: the header, the four blocks and the API that feeds them — complete
-- T5 — S5, S6, S9 — inline — the five managers and their pages, the client's removal and the client who stays — complete
-- T6 — S10 — inline — the three units, one commit each — complete
+- T1 — S1 — inline — the general modal: the component, its portal, its focus, its styles and its tokens — complete — commit 2ebc3d6
+- T2 — S2 — inline — the general notices: the provider, the hook, the ten seconds, the top left and its styles — complete — commit 0643c5a
+- T3 — S5-S7 — inline — the staff manager of the business's options, the menu of the profile, the sign-out with its confirmation and its notice — complete — commit 9ca283e
+- T4 — S3, S8, S9 — inline — the panel of the business: the header, the four blocks and the API that feeds them — complete — commits 47ac0ac (the API) and 9ca283e (the panel)
+- T5 — S5, S6, S9 — inline — the five managers and their pages, the client's removal and the client who stays — complete — commits 47ac0ac and 9ca283e
+- T6 — S10 — inline — the three units, one commit each — complete — commits 2ebc3d6, 0643c5a and 9ca283e (the API of the third one is its own commit, 47ac0ac)
 
 ## Log
 
@@ -193,3 +193,24 @@ L13: **The client is created by the person, so the manager asks for her username
 L14: Route declaration: inline. The six tasks are six units of behaviour and each one is a single understood change with its tests; there is no parallelism (each unit is read by the next one) and the context backstop does not apply at this size.
 
 L15: Risk: T1 touches item 3 (a new public component that every modal of the app will use); T2 touches item 3 (the same); T3 touches item 2 (the business's own credential and the sign-out) and item 3; T4 touches item 3 (a new public route) and item 2 (the owner's columns); T5 touches item 1 (a migration for the schedule), item 2 (the owner's actions) and item 3; T6 touches nothing.
+
+L16: **The ALIAS of a client is not editable, and that is the domain's answer.** `Customer.alias` is `UNIQUE` and it identifies the PERSON, not a row of a shop's list ("she is one person in every shop", `models.py:182`). The shop calls her by an alias, but the alias is HERS: the owner's edit of a client is the phone and the limit. The manager says so in its own description.
+
+L17: **The catalogue is READ by the `dependiente`, and that took an argument.** The design §7.1 puts the catalogue with the owner's policy, and `GET /api/v1/catalogo/` answers 403 to her - and it still does. But a charge is born at the CONFIRMATION of a proposal (ADR-19) whose itemisation is MANDATORY (rule 3) and names products of this shop (rule 11): a `dependiente` who cannot read the vocabulary cannot write an itemised charge, and an unitemised charge is not a charge this domain admits. So the NEW read of the catalogue (`GET /api/v1/negocio/productos/`) answers both roles and the WRITE stays the owner's. **The old route is untouched**, and the 403 of the old board is a pre-existing defect that this feature does not repair (L9).
+
+L18: **The migration of the schedule is NULLABLE, and it had to be.** The first version was `blank=True, default=""` and the migration's `AddField` drops the database default afterwards - so an `INSERT` written before the column existed (the one of `test_migracion_rol.py`, which simulates the past) raised `null value in column "horario"`. **A column that refuses a null breaks the writes of the past**, and the column is nullable now: the memberships that existed before it read `NULL` and the API sends them as an empty string.
+
+L19: **The removal of a dependent named the wrong id, and it had to be fixed.** The route is `/tienda/personal/{user_id}/` and it looks the member up by `user_id`; the list sent the MEMBERSHIP's id, and the two are not the same number - so "quitar" answered 404 for the wrong member. The list now carries the `user_id` next to the membership's id, and the frontend sends the id the route names. **The old board's "quitar" was broken by this and is fixed by it.**
+
+L20: **The vocabulary of the 422 grew by ONE code, and the test that pins it grew with it.** `producto_duplicado` is the refusal for a name that is already in the catalogue: the unique constraint would answer a 500, and a 500 is not a refusal. The vocabulary is CLOSED (design §9.3) and `test_excepciones_api.py` pins it exactly, so the code and the test that pins it were changed together.
+
+L21: **The route table of the design grew by seven rows, and the map with it.** `test_diseno_rutas.py` reads the DOCUMENT (§9.1 of `openspec/changes/fiado-confirmado/design.md`) and compares it with the map in both directions. The seven routes of the business interface are in the table, and the mutating routes of the design are the ones the table names.
+
+L22: **The three units of the user are THREE commits, and the third one is two.** `2ebc3d6` is the modal, `0643c5a` is the notices, and the business interface is `47ac0ac` (its API) and `9ca283e` (the surface). The API went first because the surface reads it: the panel is ONE request (`GET /api/v1/negocio/panel/`) where the owner used to need six.
+
+L23: **The notice of the sign-out had to be written DOWN, not shown.** The sign-out navigates to the business's own door, and a notice that only lived in React's memory dies with the page that raised it. So the notices component has a second door - `paraLaSiguientePagina` - that writes the notice to the session's storage, and the next page shows it and forgets it. **And the ten seconds are the notice's own clock**: every notice has its own timer, and a new notice does not restart the clock of the old one.
+
+L24: Verification evidence: `658 passed` (the unit and integration suites), including the sixteen new ones of `test_interfaz_de_negocio.py`; `npm --prefix frontend run build` passed (`tsc --noEmit` and the bundle); `git diff --check` clean. **And el recorrido en un navegador real**, contra un servidor local con los datos de muestra: `/login/` (la cuenta central) → `/1/login/` (la puerta del negocio, con sus propias credenciales) → **`/app/negocio/`**: la cabecera con **"Tienda Don Pepe"** y **"Cra. 12 #45-08, Chapinero"**, los cuatro bloques ("Clientes de confianza", "Fiados", "Dependientes", "Productos"), cada uno con su **"Ver todos"**; el menu del perfil **arriba a la derecha**, con "Opciones del negocio", "Clientes", "Fiados", "Productos", "Dependientes" y "Cerrar sesion"; el modal de las opciones con el nombre, la direccion y el **acceso de negocio**; el modal del cierre con la pregunta, y **"No"** lo cierra y el panel sigue ahi, y **"Si"** cierra el negocio y lleva a **`/1/login/`** con el aviso **"Sesion cerrada correctamente"** en la pagina de destino; y `/app/negocio/clientes/` como pagina propia, con su "Registrar cliente".
+
+L25: **El recorrido NECESITO un ajuste del entorno, y no del codigo.** La cookie de la sesion es `Secure` cuando `DEBUG` es False (`settings.py:311`), y un navegador sobre http:// no la guarda: la sesion desaparecia y cada ruta de personal contestaba 403. El recorrido se hizo con un modulo de ajustes **fuera del repositorio** que baja esa bandera - el codigo del proyecto no se toco para la prueba. **Y los datos de muestra tampoco servian**: la cuenta central del dueno es "maria" y sus credenciales de negocio no tienen la contrasena de la demo, asi que se pusieron a mano en la base local. Ninguna de las dos cosas es un defecto de esta feature.
+

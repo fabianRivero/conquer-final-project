@@ -382,7 +382,7 @@ class PersonalView(_ApiViewBase):
                     # phone.
                     "nombres": miembro.user.first_name,
                     "apellidos": miembro.user.last_name,
-                    "horario": miembro.horario,
+                    "horario": miembro.horario or "",
                 }
                 for miembro in MiembroDeTienda.objects.filter(
                     perfil_tienda=perfil, rol="dependiente"

@@ -1798,7 +1798,7 @@ def dependientes_del_negocio(perfil) -> list:
             "id": miembro.id,
             "nombres": miembro.user.first_name,
             "apellidos": miembro.user.last_name,
-            "horario": miembro.horario,
+            "horario": miembro.horario or "",
             "usuario_negocio": miembro.credencial_usuario,
             "rol": miembro.rol,
             "creado_en": miembro.creado_en.isoformat(),
