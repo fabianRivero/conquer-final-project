@@ -1,0 +1,37 @@
+/**
+ * The base of the document: the reset, and the defaults of the elements.
+ *
+ * The colours come from the tokens. The typeface comes from a token too,
+ * because a typeface is a decision of the design and not a detail of the
+ * reset.
+ */
+
+:root {
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-family: var(--font-family);
+  font-synthesis: none;
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--color-bg);
+}
+
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+/**
+ * The motion of the interface is a courtesy and not a right: the reader
+ * who asked the system to reduce it gets none of it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

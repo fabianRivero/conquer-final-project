@@ -1,0 +1,66 @@
+/**
+ * The mixins of the system.
+ *
+ * A mixin is here when a rule is REPEATED and the repetition is a
+ * decision - the metrics of a button, the focus ring, the shape of a
+ * field.
+ *
+ * A colour is never in a mixin. A colour is a token, and a token lives
+ * in `_tokens.scss`.
+ */
+
+/**
+ * The focus ring.
+ *
+ * The inputs of the old stylesheet carried it and the buttons did not,
+ * so the buttons relied on the default ring of the browser. The ring is
+ * the same everywhere now, and `:focus-visible` keeps it away from the
+ * mouse.
+ */
+@mixin foco-visible {
+  &:focus-visible {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/**
+ * The metrics of a button.
+ *
+ * Every action button of the app - the default one of a shell and the
+ * three variants - is built with this mixin, so they share their
+ * metrics, their focus ring, their disabled state and their motion.
+ */
+@mixin boton-base {
+  border: 0;
+  border-radius: var(--radius-xs);
+  padding: 11px 16px;
+  font-weight: 700;
+  transition: background-color .16s ease, color .16s ease,
+    border-color .16s ease;
+
+  @include foco-visible;
+
+  &:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+  }
+}
+
+/**
+ * The shape of a field.
+ */
+@mixin campo-base($radio, $padding) {
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radio;
+  padding: $padding;
+  background: var(--color-surface);
+}
+
+/**
+ * The focus of a field.
+ */
+@mixin campo-enfocado {
+  outline: 3px solid var(--color-focus-ring);
+  border-color: var(--color-brand);
+}

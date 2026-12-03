@@ -1,0 +1,72 @@
+/**
+ * The board of the shop: the mostrador, the position and the proposal.
+ */
+
+.dashboard-page {
+  min-height: 100vh;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 38px 28px 64px;
+}
+.dashboard-page > h1 {
+  color: var(--color-brand-deep);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  letter-spacing: -0.04em;
+  margin: 0 0 24px;
+}
+.dashboard-page > section,
+.dashboard-page > form {
+  margin: 18px 0;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+.dashboard-page h2 { color: var(--color-brand-deep); margin-top: 0; }
+
+.dashboard-page table { width: 100%; border-collapse: collapse; }
+.dashboard-page th, .dashboard-page td {
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--color-border-soft);
+  text-align: left;
+}
+.dashboard-page th {
+  color: var(--color-text-muted);
+  font-size: .82rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.dashboard-page form { display: grid; gap: 10px; }
+.dashboard-page ul { padding-left: 20px; }
+
+.dashboard-page [role="alert"] {
+  border-left: 4px solid var(--color-danger);
+  padding: 10px 14px;
+  background: var(--color-surface-danger-wash);
+  color: var(--color-text-danger);
+}
+.dashboard-page [role="status"] {
+  border-left: 4px solid var(--color-accent);
+  padding: 10px 14px;
+  background: var(--color-surface-accent-soft);
+}
+
+.proposal-page > section { overflow-x: auto; }
+.proposal-page tfoot { font-weight: 800; color: var(--color-brand-deep); }
+.proposal-page button { margin: 18px 10px 0 0; }
+
+.counter-page form { max-width: 560px; }
+.counter-page li {
+  margin: 10px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-ghost);
+}
+
+@media (max-width: 760px) {
+  .dashboard-page { padding: 26px 16px 48px; }
+  .dashboard-page > section, .dashboard-page > form { padding: 18px; }
+  .dashboard-page table { display: block; overflow-x: auto; }
+}

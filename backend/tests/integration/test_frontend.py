@@ -304,7 +304,10 @@ def test_el_cuadro_de_los_negocios_muestra_cinco_y_ofrece_la_pagina():
     assert "Ver mis negocios" in fuente
     assert 'href="/app/negocios/"' in fuente
     # **The footer of the card** - and it is at the bottom right.
-    estilos = (FRONTEND / "src" / "styles.css").read_text(encoding="utf-8")
+    estilos = "\n".join(
+        parcial.read_text(encoding="utf-8")
+        for parcial in sorted((FRONTEND / "src" / "styles").glob("*.scss"))
+    )
     assert ".business-card-pie" in estilos
     assert "justify-content: flex-end" in estilos
 

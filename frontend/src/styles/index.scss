@@ -1,0 +1,15 @@
+/**
+ * The entry of the styles.
+ *
+ * The ORDER of the partials is the order of the rules, and the order
+ * decides when two selectors have the same specificity - which happens
+ * more than one would like in a stylesheet like this one.
+ */
+@use "tokens";
+@use "base";
+@use "mixins";
+@use "buttons";
+@use "fields";
+@use "cuenta";
+@use "negocios";
+@use "tablero";
