@@ -1,0 +1,51 @@
+@use "mixins" as *;
+
+/**
+ * The fields.
+ *
+ * The label + input pair is repeated in ten files of the app. Its SHAPE
+ * is here; the React component that would own the label, the id, the
+ * error and the `aria-describedby` is a different piece of work, and a
+ * bigger one.
+ */
+
+.cuenta-form input,
+.business-login input {
+  width: 100%;
+  @include campo-base(var(--radius-sm), 14px 15px);
+  color: var(--color-text);
+}
+
+.cuenta-form input:focus,
+.business-login input:focus {
+  @include campo-enfocado;
+}
+
+.negocios-busqueda label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-muted);
+  font-size: .85rem;
+}
+
+.negocios-busqueda input {
+  width: 100%;
+  @include campo-base(var(--radius-md), 13px 15px);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.negocios-busqueda input:focus {
+  @include campo-enfocado;
+}
+
+.negocios-registro input {
+  width: 100%;
+  @include campo-base(var(--radius-sm), 13px 15px);
+  color: var(--color-text);
+}
+
+.dashboard-page input,
+.dashboard-page select {
+  @include campo-base(var(--radius-xs), 11px 12px);
+}

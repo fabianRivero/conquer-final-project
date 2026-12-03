@@ -107,7 +107,7 @@ export function LoginNegocio() {
             onChange={(evento) => setClave(evento.target.value)}
             required
           />
-          <button className="action-amber" type="submit">
+          <button className="action-primary" type="submit">
             Entrar al negocio →
           </button>
         </form>

@@ -25,6 +25,21 @@ import react from "@vitejs/plugin-react";
  */
 export default defineConfig({
   plugins: [react()],
+  css: {
+    preprocessorOptions: {
+      /**
+       * **The modern API of Sass.**
+       *
+       * Vite 5 calls the LEGACY API of Sass by default, and that API is
+       * deprecated: every build printed a warning that says so. The
+       * modern compiler is the same Sass with the same output - the
+       * warning is the only difference.
+       */
+      scss: {
+        api: "modern-compiler",
+      },
+    },
+  },
   build: {
     outDir: "../staticfiles",
     emptyOutDir: true,

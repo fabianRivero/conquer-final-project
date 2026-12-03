@@ -1,0 +1,192 @@
+/**
+ * The tokens of the design.
+ *
+ * **Two layers, and both of them earn their place.**
+ *
+ *   - The PRIMITIVES are the raw values of the palette. They are written
+ *     here and NOWHERE ELSE in the stylesheet.
+ *   - The SEMANTIC tokens are the custom properties the components read.
+ *     They are what a scope can re-declare, and what a design of Figma
+ *     will one day change.
+ *
+ * A component never reads a primitive: it reads `var(--color-...)`. That
+ * is what lets the dark card of the account re-declare the palette of
+ * its scope and have every element inside it follow, without a rule of
+ * its own.
+ *
+ * The primitives are named after the COLOUR and the tokens after the
+ * ROLE, because the role is what survives a change of palette: the day
+ * the green of Figma is a different green, the token that says "the
+ * action" keeps its name and the primitive underneath changes.
+ */
+
+// --- The primitives: the palette, raw. ---------------------------------
+
+$tinta: #17231d;
+$tinta-tenue: #6f766f;
+$tinta-apagada: #8b8f88;
+
+$papel: #f8f5ee;
+$blanco: #fff;
+
+$verde: #12613f;
+$verde-fuerte: #17452f;
+$verde-tenue: #14603f;
+$verde-profundo: #0d432e;
+$verde-lavanda: #c4d5cb;
+
+$ambar: #f9ae36;
+$ambar-tenue: #f1d59f;
+$ambar-lavado: #fffaf0;
+$ambar-lavado-tenue: #fff8e7;
+$ambar-texto: #6f5a2c;
+
+$rojo: #b44738;
+$rojo-lavado: #fff1ee;
+$rojo-texto: #84352b;
+
+$gris-borde: #e3e5df;
+$gris-borde-fuerte: #dfe3dc;
+$gris-borde-tenue: #edf0eb;
+$gris-borde-calido: #e8e6df;
+$gris-borde-discontinuo: #d7d3c8;
+$gris-separador: #e7e8e4;
+$gris-supficie: #e9eee8;
+$gris-fantasma: #fbfcfa;
+$gris-calido: #faf7f1;
+$gris-crema: #fbf8f2;
+
+$tono-verde: #e8f1ec;
+$tono-ambar: #fbeedb;
+$tono-purpura: #f0e9fb;
+$tono-azul: #e6eef8;
+$tono-rosa: #fae9ef;
+$tono-gris: #eeefec;
+
+$rol-dueno-fondo: #e4f1e8;
+$rol-dueno-texto: #1d6b3f;
+$rol-dependiente-fondo: #f6ecdb;
+$rol-dependiente-texto: #8a5a10;
+
+$sombra: rgba(23, 35, 29, .06);
+$sombra-tenue: rgba(23, 35, 29, .05);
+$foco: rgba(249, 174, 54, .28);
+
+$velo: rgba(255, 255, 255, .08);
+$velo-hover: rgba(255, 255, 255, .16);
+$velo-borde: rgba(255, 255, 255, .14);
+
+// The hover of the old stylesheet was a `filter: brightness()`. These are
+// the values that filter produced, written down: a hover is a COLOUR, and
+// a filter is not one - it also touches the text and the border of the
+// button, and it does nothing at all over a translucent background.
+$verde-hover: #136743;
+$ambar-hover: #ffb839;
+$gris-supficie-hover: #e2e7e1;
+$gris-fantasma-hover: #f8f9f8;
+
+$radio-xs: 10px;
+$radio-sm: 12px;
+$radio-md: 14px;
+$radio-lg: 16px;
+$radio-xl: 20px;
+$radio-2xl: 24px;
+$radio-3xl: 28px;
+$radio-pill: 999px;
+
+// --- The semantic tokens: the roles. -----------------------------------
+
+:root {
+  // The surfaces.
+  --color-bg: #{$papel};
+  --color-surface: #{$blanco};
+  --color-surface-muted: #{$gris-supficie};
+  --color-surface-ghost: #{$gris-fantasma};
+  --color-surface-warm: #{$gris-calido};
+  --color-surface-cream: #{$gris-crema};
+  --color-surface-accent-wash: #{$ambar-lavado};
+  --color-surface-accent-soft: #{$ambar-lavado-tenue};
+  --color-surface-danger-wash: #{$rojo-lavado};
+
+  // The text.
+  --color-text: #{$tinta};
+  --color-text-muted: #{$tinta-tenue};
+  --color-text-faint: #{$tinta-apagada};
+  --color-text-inverse: #{$blanco};
+  --color-text-accent: #{$ambar-texto};
+  // The ink of the amber: the amber is light, and the ink is what reads
+  // on it. It is its own token because a scope that inverts the palette
+  // - the dark card - turns `--color-text` into white, and the amber
+  // still needs the ink.
+  --color-on-accent: #{$tinta};
+  --color-text-danger: #{$rojo-texto};
+  --color-text-brand-tint: #{$verde-lavanda};
+
+  // The brand.
+  --color-brand: #{$verde};
+  --color-brand-strong: #{$verde-fuerte};
+  --color-brand-soft: #{$verde-tenue};
+  --color-brand-deep: #{$verde-profundo};
+
+  // The accent.
+  --color-accent: #{$ambar};
+  --color-accent-soft: #{$ambar-tenue};
+
+  // The danger.
+  --color-danger: #{$rojo};
+
+  // The borders and the dividers.
+  --color-border: #{$gris-borde};
+  --color-border-strong: #{$gris-borde-fuerte};
+  --color-border-soft: #{$gris-borde-tenue};
+  --color-border-warm: #{$gris-borde-calido};
+  --color-border-dashed: #{$gris-borde-discontinuo};
+  --color-divider: #{$gris-separador};
+
+  // The overlays over the dark card.
+  --color-overlay: #{$velo};
+  --color-overlay-hover: #{$velo-hover};
+  --color-overlay-border: #{$velo-borde};
+
+  // The hovers.
+  --color-brand-hover: #{$verde-hover};
+  --color-accent-hover: #{$ambar-hover};
+  --color-surface-muted-hover: #{$gris-supficie-hover};
+  --color-surface-ghost-hover: #{$gris-fantasma-hover};
+
+  // The focus.
+  --color-focus-ring: #{$foco};
+
+  // The tones of the icons of a business.
+  --color-tone-green: #{$tono-verde};
+  --color-tone-amber: #{$tono-ambar};
+  --color-tone-purple: #{$tono-purpura};
+  --color-tone-blue: #{$tono-azul};
+  --color-tone-pink: #{$tono-rosa};
+  --color-tone-gray: #{$tono-gris};
+
+  // The badges of the roles.
+  --color-role-owner-bg: #{$rol-dueno-fondo};
+  --color-role-owner-text: #{$rol-dueno-texto};
+  --color-role-staff-bg: #{$rol-dependiente-fondo};
+  --color-role-staff-text: #{$rol-dependiente-texto};
+
+  // The shadows.
+  --shadow-card: 0 16px 40px #{$sombra};
+  --shadow-tarjeta: 0 10px 28px #{$sombra-tenue};
+  --shadow-panel: 0 12px 30px #{$sombra-tenue};
+
+  // The radii.
+  --radius-xs: #{$radio-xs};
+  --radius-sm: #{$radio-sm};
+  --radius-md: #{$radio-md};
+  --radius-lg: #{$radio-lg};
+  --radius-xl: #{$radio-xl};
+  --radius-2xl: #{$radio-2xl};
+  --radius-3xl: #{$radio-3xl};
+  --radius-pill: #{$radio-pill};
+
+  // The typeface.
+  --font-family: Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+}

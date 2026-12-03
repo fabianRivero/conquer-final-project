@@ -1,0 +1,134 @@
+@use "mixins" as *;
+
+/**
+ * The shell of the account: the page, the panel of the entry, the card of
+ * the customer and the dark card of the businesses.
+ */
+
+.cuenta-page {
+  min-height: 100vh;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 48px 28px 64px;
+}
+
+.cuenta-page h1, .cuenta-page h2, .cuenta-page h3 { letter-spacing: -0.03em; }
+.cuenta-page h1 { font-size: clamp(2rem, 4vw, 3.6rem); margin: 10px 0; }
+.cuenta-page h2 { font-size: 1.5rem; margin: 0 0 10px; }
+.cuenta-page p { color: var(--color-text-muted); }
+
+/** The header of a surface: the title, and the button that leaves it. */
+.cuenta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.cuenta-header h1 { margin: 0; }
+
+.cuenta-enlace { margin-top: 18px; }
+.cuenta-enlace a { color: var(--color-brand); font-weight: 700; }
+
+.selector-header { max-width: 700px; margin: 0 auto 34px; text-align: center; }
+.selector-header p:first-child { color: var(--color-brand-soft); font-weight: 700; }
+.selector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+.account-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3xl);
+  background: var(--color-surface);
+  padding: 32px;
+  box-shadow: var(--shadow-card);
+}
+
+/**
+ * The dark card of the businesses.
+ *
+ * It re-declares the palette of its scope, and everything inside it
+ * follows: the text, the borders, the buttons. That is the reason the
+ * tokens are custom properties and not Sass variables - a Sass variable
+ * is decided when the stylesheet is compiled, and a scope that wants a
+ * different palette needs the decision at runtime.
+ */
+.business-card {
+  --color-bg: var(--color-brand-deep);
+  --color-surface: var(--color-brand-deep);
+  --color-text: var(--color-text-inverse);
+  --color-text-muted: var(--color-text-brand-tint);
+  --color-border: var(--color-overlay-border);
+
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 0;
+}
+.business-card p { color: var(--color-text-muted); }
+
+.business-list { display: grid; gap: 10px; margin: 24px 0; }
+
+/**
+ * The items of the list: a button that lives on the dark card.
+ *
+ * They are the buttons of the card and not the buttons of the page, so
+ * they carry their own shape: a translucent white over the deep green,
+ * with a border of the same kind.
+ */
+.business-list button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 15px 17px;
+  border: 1px solid var(--color-overlay-border);
+  border-radius: var(--radius-md);
+  color: inherit;
+  background: var(--color-overlay);
+  text-align: left;
+  transition: background-color .16s ease;
+
+  @include foco-visible;
+}
+.business-list button:hover:not(:disabled) { background: var(--color-overlay-hover); }
+.business-list button:disabled { cursor: not-allowed; opacity: .5; }
+
+/**
+ * **The door to the whole list of businesses.**
+ *
+ * It sits at the bottom right of the card, and it is AMBER because the
+ * card is the dark green one: a green button on a green card is a
+ * button nobody sees.
+ */
+.business-card-pie {
+  display: flex;
+  justify-content: flex-end;
+  margin: 22px 0 0;
+}
+
+.business-login {
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 28px;
+  border: 1px solid var(--color-accent-soft);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-accent-wash);
+}
+
+.cuenta-form { display: grid; gap: 10px; max-width: 460px; }
+
+.auth-panel {
+  max-width: 520px;
+  margin: 10vh auto 0;
+  padding: 36px;
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.auth-panel form { display: grid; gap: 10px; margin-bottom: 26px; }
+.auth-panel section + section { border-top: 1px solid var(--color-divider); padding-top: 24px; }
+
+@media (max-width: 760px) {
+  .cuenta-page { padding: 28px 16px 48px; }
+  .selector-grid { grid-template-columns: 1fr; }
+  .account-card { padding: 24px; }
+  .auth-panel { margin-top: 4vh; padding: 24px; }
+}
