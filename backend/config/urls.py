@@ -289,6 +289,35 @@ urlpatterns = [
     # catch-all would answer it with the STAFF surface - and the
     # person's page is not the staff's.
     path("app/negocios/", lambda request: spa_cuenta(request, "negocios"), name="app_negocios"),
+    # **The business interface.** The panel of the business and the five
+    # managers, each one a page of its own.
+    #
+    # **They are declared BEFORE the SPA's own catch-all, one by one.**
+    # The catch-all accepts ONE segment - `^app/(?P<view_name>[a-z\-]+)...$`
+    # - so `/app/negocio/clientes/` cannot reach it, and a page of the
+    # business that the server does not serve is a page that answers 404
+    # to the person who opens it.
+    path("app/negocio/", lambda request: spa_staff(request, "negocio"), name="app_negocio"),
+    path(
+        "app/negocio/clientes/",
+        lambda request: spa_staff(request, "negocio-clientes"),
+        name="app_negocio_clientes",
+    ),
+    path(
+        "app/negocio/fiados/",
+        lambda request: spa_staff(request, "negocio-fiados"),
+        name="app_negocio_fiados",
+    ),
+    path(
+        "app/negocio/productos/",
+        lambda request: spa_staff(request, "negocio-productos"),
+        name="app_negocio_productos",
+    ),
+    path(
+        "app/negocio/dependientes/",
+        lambda request: spa_staff(request, "negocio-dependientes"),
+        name="app_negocio_dependientes",
+    ),
     # The SPA owns its own sub-paths. The shop's screen is
     # `/app/propuesta/{id}/`, so the pattern has to accept a segment with
     # an id in it - not only a word.

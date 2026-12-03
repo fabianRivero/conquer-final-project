@@ -56,6 +56,10 @@ CODIGOS_ERROR = {
     "pago_excede_deuda": "El pago no puede exceder la deuda pendiente.",
     "cargo_ajeno": "Ese cargo no es de este cliente.",
     "producto_ajeno": "Ese producto no es de esta tienda.",
+    # The catalogue of the business interface. A name that is already in
+    # the catalogue is a refusal and not a crash: the unique constraint
+    # of the catalogue would answer a 500, and a 500 is not a refusal.
+    "producto_duplicado": "Ese producto ya esta en el catalogo de la tienda.",
     # The person's account. The refusals of the account say nothing about
     # WHICH part was wrong: "no such user" is an oracle, and an oracle is
     # a way to enumerate accounts.

@@ -1033,6 +1033,21 @@ class MiembroDeTienda(models.Model):
     # migration, but the new business-entry flow verifies these values.
     credencial_usuario = models.CharField(max_length=150, blank=True)
     credencial_clave = models.CharField(max_length=128, blank=True)
+    #: **The schedule of the member.** The dashboard of the business
+    #: shows it - the names, the surnames and the hours - because a shop
+    #: that does not say when its people work cannot answer the phone.
+    #:
+    #: **It is free text on purpose.** A schedule is the SHOP's way of
+    #: saying it: "de lunes a sabado por la manana", "tardes de seis a
+    #: nueve" and "rotativo" are three schedules that a pair of hours
+    #: cannot hold, and a shop that cannot write its own schedule writes
+    #: a wrong one.
+    #:
+    #: **It is NULLABLE, and that is what makes it additive.** The
+    #: memberships that existed before this column read `NULL`, and an
+    #: `INSERT` written before the column existed still works: a column
+    #: that refuses a null would break the writes of the past.
+    horario = models.CharField(max_length=200, blank=True, null=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     #: **When the person last entered this business.** It is `None` until
     #: she does, and it is written by the entry - never by a read, and

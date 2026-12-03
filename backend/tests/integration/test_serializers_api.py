@@ -339,6 +339,14 @@ def test_the_api_map_declares_every_route_of_the_design():
         "tienda/personal/<int:miembro_id>/credenciales/",
         "tienda/vinculos/",
         "tienda/vinculos/<int:cliente_id>/",
+        # **The business interface.** The panel and its five managers.
+        "negocio/panel/",
+        "negocio/clientes/",
+        "negocio/clientes/<int:cliente_id>/",
+        "negocio/fiados/",
+        "negocio/productos/",
+        "negocio/productos/<int:producto_id>/",
+        "negocio/opciones/",
     }
 
     sin_documentar = patrones - del_diseno
@@ -402,10 +410,20 @@ def test_no_route_exposes_a_mutating_method_for_a_ledger_row():
     # member OFF the shop - it does not delete the user, and the rows the
     # member wrote in the book stay exactly where they are. The
     # membership is the thing that is removed.
+    #
+    # **The business interface's routes are of the same kind.** They write
+    # the OWNER's records - the limit and the phone of a client, the
+    # catalogue, the name and the address of the shop - and none of them
+    # reaches a row of the book: the `DELETE` of a client removes the
+    # LINK and not the person, and the `DELETE` of a product retires it
+    # and does not touch the charges that named it.
     MUTACION_PERMITIDA = {
         "clientes/<int:cliente_id>/",
         "tienda/personal/<int:user_id>/",
         "tienda/vinculos/<int:cliente_id>/",
+        "negocio/clientes/<int:cliente_id>/",
+        "negocio/productos/<int:producto_id>/",
+        "negocio/opciones/",
     }
 
     mutantes = []
@@ -425,12 +443,21 @@ def test_no_route_exposes_a_mutating_method_for_a_ledger_row():
     )
 
 
-def test_only_the_customer_detail_may_be_patched():
-    """Exactly one route of the API accepts a `PATCH`, and it is this one.
+def test_only_the_owner_s_records_may_be_patched():
+    """**Every `PATCH` of the API writes the OWNER's own record.**
 
-    The `credit_limit` is the owner's own record and policy. Everything
-    else - the cash, the close, the position, the catalogue, the customer
-    list and the ledger - answers only `get` and `post`.
+    Five routes accept one, and all five write something that is the
+    owner's policy and not a row of the book:
+
+    * the `credit_limit` of a client - the owner's own confidence;
+    * the phone and the limit of a client, in the business interface;
+    * the name, the surname and the schedule of a staff member;
+    * the catalogue of the business;
+    * the name and the address of the business.
+
+    **The book is append-only**, and nothing here reaches a row of it:
+    the cash, the close, the position and the ledger answer only `get`
+    and `post`.
     """
     from django.urls import URLPattern, URLResolver
 
@@ -447,7 +474,13 @@ def test_only_the_customer_detail_may_be_patched():
         if "patch" in _metodos_de(p.callback)
     }
 
-    assert con_patch == {"clientes/<int:cliente_id>/"}
+    assert con_patch == {
+        "clientes/<int:cliente_id>/",
+        "negocio/clientes/<int:cliente_id>/",
+        "negocio/productos/<int:producto_id>/",
+        "negocio/opciones/",
+        "tienda/personal/<int:user_id>/",
+    }
 
 
 def test_the_mutating_route_check_can_see_the_api_routes():
@@ -522,8 +555,10 @@ def test_the_client_routes_live_under_their_own_prefix():
     assert len(tienda_rutas) == 6
     # The staff's own bucket, and it carries the business's entry and
     # its exit: `negocios/entrar/` opens the business scope and
-    # `negocios/salir/` closes it.
-    assert len(personal_rutas) == 18
+    # `negocios/salir/` closes it. **And the business interface's own
+    # seven routes**, which are the surface of the business: its panel
+    # and its five managers.
+    assert len(personal_rutas) == 25
     # And no route serves two audiences.
     assert not set(cliente_rutas) & set(personal_rutas)
     assert not set(persona_rutas) & set(personal_rutas)

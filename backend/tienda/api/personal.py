@@ -41,6 +41,7 @@ from tienda.api.exceptions import DomainValidationError
 from tienda.api.cuenta import SesionDePersona
 from tienda.api.permissions import SesionDeNegocio, current_shop
 from tienda.models import MiembroDeTienda, PerfilTienda
+from tienda import services
 
 #: The keys of the **business scope** in the session.
 #:
@@ -88,7 +89,7 @@ class _ApiViewConBorrado(APIView):
     a deletion of a person.
     """
 
-    http_method_names = ["get", "post", "delete"]
+    http_method_names = ["get", "post", "patch", "delete"]
 
 
 class EsDueñoDelNegocio(BasePermission):
@@ -367,9 +368,21 @@ class PersonalView(_ApiViewBase):
                     "id": miembro.id,
                     "username": miembro.user.username,
                     "usuario_personal": miembro.user.username,
+                    # **The id of the USER, and not only the id of the
+                    # membership.** The removal route names the person,
+                    # and a list that only carries the membership's id
+                    # cannot ask for the removal of the right one.
+                    "user_id": miembro.user_id,
                     "usuario_negocio": miembro.credencial_usuario,
                     "rol": miembro.rol,
                     "creado_en": miembro.creado_en,
+                    # **The name and the schedule of the member.** The
+                    # dashboard of the business shows them, and a shop
+                    # that does not say who works when cannot answer the
+                    # phone.
+                    "nombres": miembro.user.first_name,
+                    "apellidos": miembro.user.last_name,
+                    "horario": miembro.horario,
                 }
                 for miembro in MiembroDeTienda.objects.filter(
                     perfil_tienda=perfil, rol="dependiente"
@@ -394,6 +407,12 @@ class PersonalView(_ApiViewBase):
             request.data.get("clave_negocio") or request.data.get("password") or ""
         )
         rol = request.data.get("rol") or "dependiente"
+        # **The name and the schedule of the member.** The shop gives
+        # the access and it says who the person is and when she works -
+        # that is the owner's own record of her staff.
+        nombres = (request.data.get("nombres") or "").strip()
+        apellidos = (request.data.get("apellidos") or "").strip()
+        horario = (request.data.get("horario") or "").strip()
 
         if not usuario_personal:
             usuario_personal = usuario_negocio
@@ -461,8 +480,21 @@ class PersonalView(_ApiViewBase):
 
         try:
             with transaction.atomic():
+                # **The shop gives the access, and it says who the person
+                # is.** The names are Django's own - `first_name` and
+                # `last_name` - and the schedule is the membership's.
+                campos_usuario = []
+                if nombres:
+                    usuario.first_name = nombres
+                    campos_usuario.append("first_name")
+                if apellidos:
+                    usuario.last_name = apellidos
+                    campos_usuario.append("last_name")
+                if campos_usuario:
+                    usuario.save(update_fields=campos_usuario)
+
                 miembro = MiembroDeTienda.objects.create(
-                    perfil_tienda=perfil, user=usuario, rol=rol
+                    perfil_tienda=perfil, user=usuario, rol=rol, horario=horario
                 )
                 miembro.establecer_credencial(usuario_negocio, clave_negocio)
                 miembro.save(update_fields=["credencial_usuario", "credencial_clave"])
@@ -482,19 +514,96 @@ class PersonalView(_ApiViewBase):
                 "usuario_personal": usuario.username,
                 "usuario_negocio": miembro.credencial_usuario,
                 "rol": miembro.rol,
+                "nombres": usuario.first_name,
+                "apellidos": usuario.last_name,
+                "horario": miembro.horario,
             },
             status=status.HTTP_201_CREATED,
         )
 
 class PersonalMiembroView(_ApiViewConBorrado):
-    """`DELETE /api/v1/tienda/personal/{user_id}/` - the owner takes a
-    staff member off the shop.
+    """`PATCH` and `DELETE /api/v1/tienda/personal/{user_id}/` - the owner
+    writes a staff member's record and takes them off the shop.
 
     It is a **removal from the shop**, not a deletion: the user and its
     rows stay, and the person keeps whatever account of her own she had.
+
+    **The id of the route is the id of the PERSON**, and the list of the
+    staff carries it for that reason. The membership has an id of its
+    own and the two are not the same number - a route that took one and
+    looked for the other would remove the wrong member.
     """
 
     permission_classes = [EsDueñoDelNegocio]
+
+    def _miembro(self, request, user_id):
+        from tienda.api.permissions import current_shop
+
+        shop_id = current_shop(request)
+        if shop_id is None:
+            return None
+
+        perfil = PerfilTienda.objects.filter(shop_id=shop_id).first()
+        if perfil is None:
+            return None
+
+        return MiembroDeTienda.objects.filter(
+            perfil_tienda=perfil, user_id=user_id
+        ).select_related("user").first()
+
+    def patch(self, request, user_id):
+        """The owner writes the name and the schedule of a staff member.
+
+        **The credential is NOT here.** It is rotated by its own route,
+        and the two acts are not the same: a name is the shop's record
+        of the person, and a password is the way in.
+        """
+        miembro = self._miembro(request, user_id)
+        if miembro is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            services.exigir_campos_no_admitidos(
+                request.data, {"nombres", "apellidos", "horario"}
+            )
+
+            with transaction.atomic():
+                campos_usuario = []
+                if "nombres" in request.data:
+                    miembro.user.first_name = (
+                        request.data.get("nombres") or ""
+                    ).strip()
+                    campos_usuario.append("first_name")
+                if "apellidos" in request.data:
+                    miembro.user.last_name = (
+                        request.data.get("apellidos") or ""
+                    ).strip()
+                    campos_usuario.append("last_name")
+                if campos_usuario:
+                    miembro.user.save(update_fields=campos_usuario)
+
+                if "horario" in request.data:
+                    miembro.horario = (request.data.get("horario") or "").strip()
+                    miembro.save(update_fields=["horario"])
+        except DomainValidationError as exc:
+            return Response(
+                {"codigo_error": exc.codigo_error, "detail": exc.detail},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+
+        return Response(
+            {
+                "id": miembro.id,
+                "user_id": miembro.user_id,
+                "username": miembro.user.username,
+                "usuario_personal": miembro.user.username,
+                "usuario_negocio": miembro.credencial_usuario,
+                "rol": miembro.rol,
+                "nombres": miembro.user.first_name,
+                "apellidos": miembro.user.last_name,
+                "horario": miembro.horario,
+            }
+        )
 
     def delete(self, request, user_id):
         from tienda.api.permissions import current_shop

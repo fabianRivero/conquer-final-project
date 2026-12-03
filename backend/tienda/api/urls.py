@@ -41,6 +41,15 @@ from tienda.api.cuenta import (
 )
 from tienda.api.cuenta_pagos import PagoProponerView
 from tienda.api.mostrador import MostradorBuscarView
+from tienda.api.negocio import (
+    NegocioClienteView,
+    NegocioClientesView,
+    NegocioFiadosView,
+    NegocioOpcionesView,
+    NegocioPanelView,
+    NegocioProductoView,
+    NegocioProductosView,
+)
 from tienda.api.personal import (
     CredencialesNegocioView,
     EntrarNegocioView,
@@ -295,5 +304,36 @@ urlpatterns = [
         "tienda/vinculos/<int:cliente_id>/",
         VinculoEliminarView.as_view(),
         name="tienda_vinculo_eliminar",
+    ),
+    # **The business interface.** The panel and its five managers, under
+    # their own prefix: they are the surface of the business, and the
+    # credit book's own routes keep their own permissions. The panel is
+    # ONE request for the whole dashboard - the owner used to need six.
+    path("negocio/panel/", NegocioPanelView.as_view(), name="negocio_panel"),
+    path(
+        "negocio/clientes/",
+        NegocioClientesView.as_view(),
+        name="negocio_clientes",
+    ),
+    path(
+        "negocio/clientes/<int:cliente_id>/",
+        NegocioClienteView.as_view(),
+        name="negocio_cliente",
+    ),
+    path("negocio/fiados/", NegocioFiadosView.as_view(), name="negocio_fiados"),
+    path(
+        "negocio/productos/",
+        NegocioProductosView.as_view(),
+        name="negocio_productos",
+    ),
+    path(
+        "negocio/productos/<int:producto_id>/",
+        NegocioProductoView.as_view(),
+        name="negocio_producto",
+    ),
+    path(
+        "negocio/opciones/",
+        NegocioOpcionesView.as_view(),
+        name="negocio_opciones",
     ),
 ]

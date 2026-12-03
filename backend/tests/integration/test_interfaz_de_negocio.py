@@ -246,3 +246,411 @@ def test_los_avisos_tienen_su_propia_hoja_de_estilos():
     indice = (FRONTEND / "src" / "styles" / "index.scss").read_text(encoding="utf-8")
     assert '@use "avisos";' in indice
 
+
+# ---------------------------------------------------------------------------
+# The API of the business interface
+# ---------------------------------------------------------------------------
+
+
+def _api(usuario, shop_id):
+    """A client whose session names the shop AND signs the user in.
+
+    **The session is a REAL one** and not `force_authenticate`: the
+    request is authenticated by the session, which is what the staff
+    routes answer to.
+    """
+    from django.contrib.auth import (
+        BACKEND_SESSION_KEY,
+        HASH_SESSION_KEY,
+        SESSION_KEY,
+    )
+    from django.contrib.sessions.backends.db import SessionStore
+    from rest_framework.test import APIClient
+
+    sesion = SessionStore()
+    sesion["shop_id"] = shop_id
+    sesion[SESSION_KEY] = str(usuario.pk)
+    sesion[BACKEND_SESSION_KEY] = "django.contrib.auth.backends.ModelBackend"
+    sesion[HASH_SESSION_KEY] = usuario.get_session_auth_hash()
+    sesion.save()
+
+    api = APIClient()
+    api.cookies["sessionid"] = sesion.session_key
+    return api
+
+
+@pytest.fixture
+def owner(db, negocio):
+    """The owner of the business, with her membership."""
+    from tests.conftest import membresia
+
+    membresia(negocio, negocio.user, "dueño")
+    return negocio.user
+
+
+@pytest.fixture
+def dependiente(db, negocio):
+    """A staff member of the business, with her membership."""
+    from django.contrib.auth.models import User
+
+    from tests.conftest import membresia
+
+    user = User.objects.create_user(username="dependiente", password="secreta123")
+    membresia(negocio, user, "dependiente")
+    return user
+
+
+def _deuda(cliente, usuario, tienda, importe="10.00"):
+    """One confirmed charge, so the client owes something."""
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    from tienda.models import CargoLinea, Confirmacion, LedgerEntry, Producto
+
+    cargo = LedgerEntry.objects.create(
+        shop=tienda,
+        customer=cliente,
+        user=usuario,
+        kind="cargo",
+        amount=Decimal(importe),
+        occurred_at=timezone.now(),
+    )
+    producto = Producto.objects.create(
+        shop=tienda, nombre="Pan", precio=Decimal(importe), unidad="unidad"
+    )
+    CargoLinea.objects.create(
+        cargo=cargo,
+        producto=producto,
+        cantidad=Decimal("1"),
+        precio_unitario=Decimal(importe),
+        total=Decimal(importe),
+    )
+    Confirmacion.objects.create(
+        cargo=cargo,
+        estado="confirmado",
+        confirmado_en=timezone.now(),
+        origen="tienda",
+        confirmado_por=usuario,
+    )
+    return cargo
+
+
+def test_el_panel_responde_el_negocio_y_sus_cuatro_bloques(owner, negocio, db):
+    """**The panel is ONE answer for the whole dashboard.**
+
+    The owner used to need six requests to compose it, and a dashboard
+    drawn from six answers is a dashboard whose blocks do not agree with
+    one another.
+    """
+    from django.urls import reverse
+
+    api = _api(owner, negocio.shop_id)
+    respuesta = api.get(reverse("api:negocio_panel"))
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert set(cuerpo) == {
+        "negocio",
+        "clientes",
+        "fiados",
+        "dependientes",
+        "productos",
+    }
+    assert cuerpo["negocio"]["nombre"] == negocio.nombre
+    assert cuerpo["negocio"]["rol"] == "dueño"
+    assert cuerpo["negocio"]["id"] == negocio.id
+
+
+def test_el_panel_muestra_los_cinco_primeros(owner, negocio, crear_persona, db):
+    """**Each block shows five rows, and no more.**
+
+    The rest of the list is on its own page, and the button of the block
+    is the way there.
+    """
+    from django.urls import reverse
+
+    from tienda.models import Producto
+
+    for indice in range(7):
+        crear_persona(f"ana{indice}", alias=f"Ana {indice}", shop=negocio.shop)
+    for indice in range(7):
+        Producto.objects.create(
+            shop=negocio.shop, nombre=f"Producto {indice}", precio="1.00"
+        )
+
+    api = _api(owner, negocio.shop_id)
+    cuerpo = api.get(reverse("api:negocio_panel")).json()
+
+    assert len(cuerpo["clientes"]) == 5
+    assert len(cuerpo["productos"]) == 5
+
+
+def test_el_dependiente_no_recibe_el_limite_ni_los_dependientes(
+    dependiente, negocio, crear_persona, db
+):
+    """**The limit is the owner's policy, and it does not reach her.**
+
+    The available credit is the limit read another way, so it does not
+    reach her either. And the block of the dependents is not sent at
+    all: she does not administer the staff.
+    """
+    from django.urls import reverse
+
+    crear_persona("ana", alias="Ana", shop=negocio.shop, limite="100.00")
+
+    api = _api(dependiente, negocio.shop_id)
+    cuerpo = api.get(reverse("api:negocio_panel")).json()
+
+    assert cuerpo["negocio"]["rol"] == "dependiente"
+    assert cuerpo["dependientes"] == []
+    assert len(cuerpo["clientes"]) == 1
+    cliente = cuerpo["clientes"][0]
+    assert "limite" not in cliente
+    assert "disponible" not in cliente
+    assert cliente["pendiente"] == "0.00"
+
+
+def test_el_cliente_que_debe_sigue_en_la_lista_despues_de_sacar(
+    owner, negocio, crear_persona, db
+):
+    """**S6: a client who was removed and still owes STAYS on the list.**
+
+    The removal takes the confidence away and not the debt: the book is
+    append-only, and a charge that was recorded stays recorded.
+    """
+    from django.urls import reverse
+
+    _, cliente = crear_persona("ana", alias="Ana", shop=negocio.shop)
+    _deuda(cliente, owner, negocio.shop)
+
+    api = _api(owner, negocio.shop_id)
+
+    respuesta = api.delete(reverse("api:negocio_cliente", args=[cliente.id]))
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert cuerpo["estado"] == "eliminado"
+    assert cuerpo["permanece"] is True
+
+    lista = api.get(reverse("api:negocio_clientes")).json()
+    assert [fila["id"] for fila in lista] == [cliente.id]
+    assert lista[0]["estado"] == "eliminado"
+    # **And her debt is still in the book.**
+    assert lista[0]["pendiente"] == "10.00"
+
+
+def test_el_cliente_sin_deuda_sale_de_la_lista(owner, negocio, crear_persona, db):
+    """**A removed client with nothing pending leaves the list.**
+
+    There is nothing left of her: no debt, no charge, and no confidence.
+    """
+    from django.urls import reverse
+
+    _, cliente = crear_persona("ana", alias="Ana", shop=negocio.shop)
+
+    api = _api(owner, negocio.shop_id)
+    respuesta = api.delete(reverse("api:negocio_cliente", args=[cliente.id]))
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["permanece"] is False
+    assert api.get(reverse("api:negocio_clientes")).json() == []
+
+
+def test_el_dependiente_no_escribe_nada_de_la_interfaz(
+    dependiente, negocio, crear_persona, db
+):
+    """**She reads the clients and writes nothing.**
+
+    The three actions of the owner - create, edit and remove - are
+    refused to her, and the refusal is a 403 and not a partial answer.
+    """
+    from django.urls import reverse
+
+    _, cliente = crear_persona("ana", alias="Ana", shop=negocio.shop)
+
+    api = _api(dependiente, negocio.shop_id)
+
+    assert api.get(reverse("api:negocio_clientes")).status_code == 200
+    assert api.post(reverse("api:negocio_clientes"), {"usuario": "ana"}).status_code == 403
+    assert (
+        api.patch(
+            reverse("api:negocio_cliente", args=[cliente.id]), {"limite": "5.00"}
+        ).status_code
+        == 403
+    )
+    assert (
+        api.delete(reverse("api:negocio_cliente", args=[cliente.id])).status_code == 403
+    )
+
+
+def test_el_dueno_registra_a_un_cliente_que_ya_tiene_cuenta(
+    owner, negocio, crear_persona, db
+):
+    """**The owner ASKS for a client, and the link waits for her answer.**
+
+    A client without an account cannot have a fiado, so the shop does
+    not create the person: the owner's act is the question.
+    """
+    from django.urls import reverse
+
+    from tienda.models import Vinculo
+
+    crear_persona("ana", alias="Ana")
+
+    api = _api(owner, negocio.shop_id)
+    respuesta = api.post(
+        reverse("api:negocio_clientes"), {"usuario": "ana", "limite": "50.00"}
+    )
+
+    assert respuesta.status_code == 201
+    assert respuesta.json()["estado"] == "pendiente"
+    vinculo = Vinculo.objects.get(cliente__user__username="ana")
+    assert vinculo.estado == "pendiente"
+    assert str(vinculo.credit_limit) == "50.00"
+
+
+def test_el_dueno_no_puede_registrar_a_alguien_que_no_existe(owner, negocio, db):
+    """**A person with no account is not a client this domain can have.**"""
+    from django.urls import reverse
+
+    api = _api(owner, negocio.shop_id)
+    respuesta = api.post(reverse("api:negocio_clientes"), {"usuario": "fantasma"})
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["codigo_error"] == "cliente_no_existe"
+
+
+def test_el_dueno_escribe_el_catalogo_y_lo_retira(owner, negocio, db):
+    """**"Eliminar" is a BAJA: the product leaves what the shop sells.**
+
+    And it stays in what was already sold.
+    """
+    from django.urls import reverse
+
+    api = _api(owner, negocio.shop_id)
+
+    respuesta = api.post(
+        reverse("api:negocio_productos"),
+        {"nombre": "Pan", "precio": "1.20", "unidad": "unidad"},
+    )
+    assert respuesta.status_code == 201
+    producto_id = respuesta.json()["id"]
+
+    # The same name twice is a refusal and not a crash.
+    repetido = api.post(
+        reverse("api:negocio_productos"), {"nombre": "Pan", "precio": "1.20"}
+    )
+    assert repetido.status_code == 422
+    assert repetido.json()["codigo_error"] == "producto_duplicado"
+
+    baja = api.delete(reverse("api:negocio_producto", args=[producto_id]))
+    assert baja.status_code == 200
+    assert baja.json()["activo"] is False
+
+    catalogo = api.get(reverse("api:negocio_productos")).json()
+    assert [fila["activo"] for fila in catalogo] == [False]
+
+
+def test_el_dependiente_no_escribe_el_catalogo(dependiente, negocio, db):
+    """The catalogue's policy is the owner's."""
+    from django.urls import reverse
+
+    api = _api(dependiente, negocio.shop_id)
+
+    assert api.get(reverse("api:negocio_productos")).status_code == 200
+    assert (
+        api.post(reverse("api:negocio_productos"), {"nombre": "Pan"}).status_code == 403
+    )
+
+
+def test_el_dueno_escribe_el_nombre_y_la_direccion_de_su_negocio(
+    owner, negocio, db
+):
+    """**The name and the address of the business are the owner's.**
+
+    The `dependiente` reads them and does not write them.
+    """
+    from django.urls import reverse
+
+    api = _api(owner, negocio.shop_id)
+    respuesta = api.patch(
+        reverse("api:negocio_opciones"),
+        {"nombre": "Tienda Don Pepe", "direccion": "Calle Mayor 1"},
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["nombre"] == "Tienda Don Pepe"
+    negocio.refresh_from_db()
+    assert negocio.direccion == "Calle Mayor 1"
+
+
+def test_el_dependiente_no_escribe_las_opciones_del_negocio(
+    dependiente, negocio, db
+):
+    """The name and the address are read-only for her."""
+    from django.urls import reverse
+
+    api = _api(dependiente, negocio.shop_id)
+    respuesta = api.patch(reverse("api:negocio_opciones"), {"nombre": "Otra"})
+
+    assert respuesta.status_code == 403
+    negocio.refresh_from_db()
+    assert negocio.nombre != "Otra"
+
+
+def test_el_horario_del_dependiente_se_escribe_y_se_lee(owner, negocio, db):
+    """**The schedule is a column of the membership.**
+
+    It did not exist before this feature, and the dashboard's "Horario"
+    needed it.
+    """
+    from django.contrib.auth.models import User
+    from django.urls import reverse
+
+    api = _api(owner, negocio.shop_id)
+    usuario = User.objects.create_user(username="ayudante", password="secreta123")
+
+    alta = api.post(
+        reverse("api:personal"),
+        {
+            "usuario_personal": "ayudante",
+            "usuario_negocio": "ayudante",
+            "clave_negocio": "secreta123",
+            "nombres": "Ana",
+            "apellidos": "Ruiz",
+            "horario": "De lunes a sabado por la manana",
+        },
+    )
+    assert alta.status_code == 201
+    assert alta.json()["horario"] == "De lunes a sabado por la manana"
+
+    lista = api.get(reverse("api:personal")).json()
+    assert len(lista) == 1
+    assert lista[0]["nombres"] == "Ana"
+    assert lista[0]["apellidos"] == "Ruiz"
+    assert lista[0]["horario"] == "De lunes a sabado por la manana"
+    # **And the id of the PERSON**, so that the removal names the right
+    # one: the membership and the person are not the same row.
+    assert lista[0]["user_id"] == usuario.id
+
+
+def test_la_interfaz_del_negocio_es_del_personal_y_no_de_la_persona(db):
+    """**The pages of the business need a BUSINESS session.**
+
+    Without one they answer 302 to the central login, exactly like the
+    board.
+    """
+    from django.test import Client
+
+    cliente = Client()
+    for ruta in (
+        "/app/negocio/",
+        "/app/negocio/clientes/",
+        "/app/negocio/fiados/",
+        "/app/negocio/productos/",
+        "/app/negocio/dependientes/",
+    ):
+        respuesta = cliente.get(ruta)
+        assert respuesta.status_code == 302, f"{ruta} answered {respuesta.status_code}"
+        assert respuesta["Location"] == "/login/"
+

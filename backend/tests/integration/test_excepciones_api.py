@@ -68,6 +68,10 @@ def test_the_vocabulary_has_the_codes_of_the_design():
         "pago_excede_deuda",
         "cargo_ajeno",
         "producto_ajeno",
+        # The catalogue of the business interface. The unique constraint
+        # of the catalogue would answer a 500 for a name that is already
+        # there, and a 500 is not a refusal.
+        "producto_duplicado",
         # The person's account. The account's refusals say nothing about
         # WHICH part was wrong: "no such user" is an oracle.
         "usuario_duplicado",

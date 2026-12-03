@@ -1,4 +1,4 @@
-"""The service layer — the only layer that touches the ORM.
+"""The service layer â€” the only layer that touches the ORM.
 
 Rows go in, plain values go through the pure rules of `domain/`, and rows
 come out. Nothing else in the application is allowed to write to the
@@ -10,24 +10,24 @@ that reason.
 
 *Rows become plain values, never the other way round.* A rule of `domain/`
 never sees an ORM object. The service converts a row into the record the
-rule expects — `LedgerLine`, `CargoLine`, `CustomerState` — and converts
+rule expects â€” `LedgerLine`, `CargoLine`, `CustomerState` â€” and converts
 the result back into rows. The conversion is where the derived figures come
 from, and the conversion is the only place a rule's input is built.
 
 *The transaction is the unit of enforcement.* Every write runs inside
-`transaction.atomic()`. The transactional checks of design §3.2 are the
-aggregate ones — "the amount equals the sum of its lines", "the imputations
-add up to the payment" — and a `CHECK` constraint cannot express an
+`transaction.atomic()`. The transactional checks of design Â§3.2 are the
+aggregate ones â€” "the amount equals the sum of its lines", "the imputations
+add up to the payment" â€” and a `CHECK` constraint cannot express an
 aggregate: it sees one row and never a sum. Those checks live here, in the
 transaction, and they raise `DomainValidationError` so the client gets the
-422 of §9.3 instead of an `IntegrityError`.
+422 of Â§9.3 instead of an `IntegrityError`.
 
 *The per-row check has a service-level twin.* A database `CHECK` raises an
 `IntegrityError`, not a `codigo_error`, so the client would see a 500. Every
 per-row invariant therefore has a twin here that validates the same
-condition **before** the write: `amount > 0` → `importe_no_positivo`, `kind`
-outside {`cargo`, `pago`} → `tipo_desconocido`, `cantidad > 0` and
-`precio_unitario ≥ 0` → `importe_no_positivo`. The `CHECK` is the backstop
+condition **before** the write: `amount > 0` â†’ `importe_no_positivo`, `kind`
+outside {`cargo`, `pago`} â†’ `tipo_desconocido`, `cantidad > 0` and
+`precio_unitario â‰¥ 0` â†’ `importe_no_positivo`. The `CHECK` is the backstop
 under a race; the twin is what the client sees.
 
 **What this slice does not yet do.** The four proposal routes and the
@@ -72,6 +72,7 @@ from tienda.models import (
     FiadoPropuesto,
     ImputacionPago,
     LedgerEntry,
+    MiembroDeTienda,
     PagoPropuesto,
     Producto,
     PropuestaLinea,
@@ -178,7 +179,7 @@ def pendientes_de_shop(shop, at=None) -> list[LedgerLine]:
 
 
 def estado_de(customer: Customer, at=None, override: bool = False, tienda=None):
-    """The derived state of a customer **in a shop** — the suspension and
+    """The derived state of a customer **in a shop** â€” the suspension and
     its cause.
 
     The rule reads plain values and knows nothing about the ORM.
@@ -257,7 +258,7 @@ def figuras_del_negocio(shop, at=None) -> dict:
     """The shop's own figures: the customers who owe, and what they owe.
 
     **These are the OWNER's figures, and they are the owner's alone.**
-    The credit book belongs to the `dueño` among the staff (CAC-02), and
+    The credit book belongs to the `dueÃ±o` among the staff (CAC-02), and
     the `dependiente`'s reduced board answers `clientes: []`. So this
     function is called for the person who OWNS the shop, and its answer
     never reaches a `dependiente` of it.
@@ -318,7 +319,7 @@ def exigir_tipo_conocido(kind) -> str:
 def exigir_cantidad_valida(cantidad, precio_unitario) -> None:
     """The twin of the per-line `CHECK`s (rules 15, 17).
 
-    `cantidad > 0` and `precio_unitario ≥ 0`.
+    `cantidad > 0` and `precio_unitario â‰¥ 0`.
     """
     if Decimal(cantidad) <= 0:
         raise DomainValidationError("importe_no_positivo")
@@ -369,7 +370,7 @@ def cerrar_dia(shop, user, *, date, contado, at=None):
     """Close a day.
 
     Rules 9, 13 and 14: the `esperado` is the **derived** cash at the close
-    instant — never a client-supplied figure — the day is closed once per
+    instant â€” never a client-supplied figure â€” the day is closed once per
     shop, and the request may not carry `esperado` or `desviacion`.
     """
     if contado is None or Decimal(contado) < 0:
@@ -443,7 +444,7 @@ def crear_cliente(shop, user, *, alias, phone=None, credit_limit=None):
     act is the QUESTION and hers is the ANSWER.
 
     **The limit travels with the link**, and a NULL limit is "sin
-    límite".
+    lÃ­mite".
 
     **The owner is the author**: `created_by` is stamped from the acting
     session and never read from the request body.
@@ -1615,3 +1616,222 @@ def rechazar_pago(shop_id, user, *, pago_id: int, at=None):
         propuesta.resolved_by = user
         propuesta.save(update_fields=["estado", "resolved_at", "resolved_by"])
     return propuesta
+
+# ---------------------------------------------------------------------------
+# The business interface's reads
+# ---------------------------------------------------------------------------
+
+
+def dinero(valor) -> str:
+    """A money amount as a string with **two decimals**.
+
+    **The `Decimal` crosses as a string, and a money string has two
+    decimals.** `str(Decimal("0"))` is `"0"`, and a figure that says "0"
+    looks like a count and not like an amount - the reader cannot tell
+    the two apart.
+    """
+    return f"{Decimal(valor):.2f}"
+
+
+def clientes_del_negocio(shop, at=None) -> list:
+    """The shop's clients, as the OWNER reads them.
+
+    **A removed client who still owes something STAYS on the list.**
+    The removal takes the CONFIDENCE away - the link is `eliminado`,
+    and that state is terminal - and the debts stay, because the book
+    is append-only. So a removed client with a pending balance is
+    still here, marked as removed, until her balance is empty; a
+    removed client with nothing pending has left the list for good.
+
+    **The limit is the LINK's** and it travels with it. The available
+    credit is the limit minus what she owes, and it is the owner's
+    arithmetic - the `dependiente` does not get it, in any field (see
+    `clientes_del_negocio_del_dependiente`).
+
+    The name and the surname are the PERSON's: they are Django's
+    `first_name` and `last_name`, and the alias stays the name the SHOP
+    calls her by.
+    """
+    if at is None:
+        at = timezone.now()
+
+    filas = []
+    for vinculo in (
+        Vinculo.objects.filter(tienda=shop)
+        .select_related("cliente", "cliente__user")
+        .order_by("cliente__alias", "cliente_id")
+    ):
+        cliente = vinculo.cliente
+        pendiente = pendiente_de(cliente, at, tienda=shop)
+        if vinculo.estado == "eliminado" and pendiente <= 0:
+            # Removed and nothing pending: she has left the list.
+            continue
+        limite = vinculo.credit_limit
+        filas.append(
+            {
+                "id": cliente.id,
+                "alias": cliente.alias,
+                "nombres": cliente.user.first_name,
+                "apellidos": cliente.user.last_name,
+                "telefono": cliente.phone or "",
+                "limite": None if limite is None else dinero(limite),
+                "disponible": (
+                    None if limite is None else dinero(limite - pendiente)
+                ),
+                "pendiente": dinero(pendiente),
+                "fiados": len(cargos_de_la_tienda(cliente, at, tienda=shop)),
+                "estado": vinculo.estado,
+            }
+        )
+    return filas
+
+
+def clientes_del_negocio_del_dependiente(shop, at=None) -> list:
+    """The shop's clients, as the `dependiente` reads them.
+
+    **The limit is not here, and neither is the available credit.** The
+    limit is the owner's POLICY, and the `dependiente` does not get it
+    in any field - not even derived into "what is left of it", which is
+    the limit read another way. What she gets is the NAME of the
+    person and what she OWES, because collecting a debt needs to see
+    the debt.
+
+    **And she does not get the questions the owner asked.** A link in
+    `pendiente` is a question the client has not answered yet, and a
+    link in `rechazado` is her answer - and neither is the
+    `dependiente`'s business. So her list is the clients the shop
+    trusts, and the ones the shop removed with a debt still open.
+    """
+    if at is None:
+        at = timezone.now()
+
+    filas = []
+    for vinculo in (
+        Vinculo.objects.filter(tienda=shop, estado__in=("aceptado", "eliminado"))
+        .select_related("cliente", "cliente__user")
+        .order_by("cliente__alias", "cliente_id")
+    ):
+        cliente = vinculo.cliente
+        pendiente = pendiente_de(cliente, at, tienda=shop)
+        if vinculo.estado == "eliminado" and pendiente <= 0:
+            continue
+        filas.append(
+            {
+                "id": cliente.id,
+                "alias": cliente.alias,
+                "nombres": cliente.user.first_name,
+                "apellidos": cliente.user.last_name,
+                "pendiente": dinero(pendiente),
+                "fiados": len(cargos_de_la_tienda(cliente, at, tienda=shop)),
+                "estado": vinculo.estado,
+            }
+        )
+    return filas
+
+
+def fiados_del_negocio(shop, at=None) -> list:
+    """Every charge of the shop, with the state each one is in.
+
+    **The itemisation is here.** A charge of 8,00 that says nothing
+    about what it is for is not a statement, it is a number - and the
+    names of the products are what the reader needs.
+
+    **The date of the payment is the LAST one.** A charge paid in
+    three instalments has three payments, and the column answers "when
+    did she stop owing", which is the last of them.
+
+    **Confirmed only.** A charge without its `Confirmacion` does not
+    exist - the client confirms in the shop, and only then does the
+    charge become debt (ADR-19).
+    """
+    if at is None:
+        at = timezone.now()
+
+    filas = []
+    cargos = (
+        LedgerEntry.objects.filter(
+            shop=shop, kind=EntryKind.CARGO.value, occurred_at__lte=at
+        )
+        .filter(confirmaciones__estado=ConfirmState.CONFIRMADO.value)
+        .select_related("customer")
+        .order_by("-occurred_at", "-id")
+        .distinct()
+    )
+    for cargo in cargos:
+        imputaciones = list(
+            ImputacionPago.objects.filter(cargo=cargo).select_related("pago")
+        )
+        fechas = [i.pago.occurred_at for i in imputaciones if i.pago.occurred_at]
+        filas.append(
+            {
+                "id": cargo.id,
+                "cliente_id": cargo.customer_id,
+                "cliente": cargo.customer.alias,
+                "total": dinero(cargo.amount),
+                "pagado": dinero(pagado_de(cargo)),
+                "saldo": dinero(saldo_de(cargo)),
+                "productos": [
+                    linea.producto.nombre
+                    for linea in cargo.lineas.select_related("producto").order_by("id")
+                ],
+                "fecha_fiado": cargo.occurred_at.isoformat(),
+                "fecha_pago": max(fechas).isoformat() if fechas else None,
+                "estado": estado_cargo(cargo),
+            }
+        )
+    return filas
+
+
+def dependientes_del_negocio(perfil) -> list:
+    """The staff members of a shop, with their names and their schedule.
+
+    **The owner is not in the list.** The list is the DEPENDIENTS -
+    the members the shop gave a user - and the owner has a profile of
+    her own: the menu of the business's profile.
+
+    **The business credential is the owner's to read.** It is the
+    password of the access to the shop, and the shop's own list of who
+    may enter it is the owner's business.
+    """
+    return [
+        {
+            "id": miembro.id,
+            "nombres": miembro.user.first_name,
+            "apellidos": miembro.user.last_name,
+            "horario": miembro.horario,
+            "usuario_negocio": miembro.credencial_usuario,
+            "rol": miembro.rol,
+            "creado_en": miembro.creado_en.isoformat(),
+        }
+        for miembro in MiembroDeTienda.objects.filter(
+            perfil_tienda=perfil, rol="dependiente"
+        )
+        .select_related("user")
+        .order_by("id")
+    ]
+
+
+def productos_del_negocio(shop, *, solo_activos: bool = False) -> list:
+    """The catalogue of a shop.
+
+    **A withdrawn product stays readable.** PC-01: a product that is no
+    longer `activo` is not offered as the default price of a new
+    charge, and a charge that named it still names it. So the list
+    carries the `activo` flag, and the manager shows what was retired.
+
+    The active ones come first, so the first five of the catalogue are
+    the five the shop is selling.
+    """
+    productos = Producto.objects.filter(shop=shop)
+    if solo_activos:
+        productos = productos.filter(activo=True)
+    return [
+        {
+            "id": producto.id,
+            "nombre": producto.nombre,
+            "precio": dinero(producto.precio),
+            "unidad": producto.unidad,
+            "activo": producto.activo,
+        }
+        for producto in productos.order_by("-activo", "nombre", "id")
+    ]
