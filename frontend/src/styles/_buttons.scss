@@ -26,7 +26,11 @@
   @include boton-base;
 
   background: var(--btn-bg, var(--color-brand));
-  color: var(--btn-fg, var(--color-surface));
+  // The text of a button is WHITE, and it says so with a token that no
+  // scope re-declares: the dark card of the account re-declares
+  // `--color-surface` with its own green, and a fallback that read that
+  // token would paint a button with the ink of the card on the card.
+  color: var(--btn-fg, var(--color-text-inverse));
 }
 
 .dashboard-page button:hover,
@@ -39,7 +43,7 @@
  */
 .action-primary {
   --btn-bg: var(--color-brand);
-  --btn-fg: var(--color-surface);
+  --btn-fg: var(--color-text-inverse);
   --btn-bg-hover: var(--color-brand-hover);
 
   @include boton-base;
