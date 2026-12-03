@@ -169,3 +169,80 @@ def test_el_modal_tiene_su_propia_hoja_de_estilos():
     codigo = estilos.read_text(encoding="utf-8")
     assert ".modal-caja button" in codigo
     assert ".modal-caja input" in codigo
+
+
+# ---------------------------------------------------------------------------
+# S2 - one notices component for the whole application
+# ---------------------------------------------------------------------------
+
+
+def test_los_avisos_duran_diez_segundos_y_se_van_solos():
+    """**Ten seconds, and then they go by themselves.**
+
+    The clock is a constant and not a number written where it is used:
+    a notice that lives eight seconds in one place and twelve in
+    another is not a notice with a duration, it is two notices.
+    """
+    codigo = _codigo(SRC / "components" / "Avisos.tsx")
+
+    assert "SEGUNDOS_DEL_AVISO" in codigo
+    assert re.search(r"SEGUNDOS_DEL_AVISO\s*=\s*10\b", codigo)
+    # And it leaves WITHOUT being asked to.
+    assert "setTimeout" in codigo
+
+
+def test_los_avisos_estan_en_la_esquina_superior_izquierda():
+    """**Top left.** The top right is where the menu of the business's
+    profile is, and a notice under it would cover the way out."""
+    estilos = (FRONTEND / "src" / "styles" / "_avisos.scss").read_text(
+        encoding="utf-8"
+    )
+
+    bloque = estilos.split(".avisos {", 1)[1].split("}", 1)[0]
+    assert "top:" in bloque
+    assert "left:" in bloque
+    assert "right:" not in bloque
+
+
+def test_un_aviso_puede_sobrevivir_a_la_navegacion():
+    """**The sign-out navigates, and its notice has to arrive with it.**
+
+    A notice that only lived in React's memory would die with the page
+    that raised it. So the pending notice is written to the session's
+    storage, read by the next page and forgotten there.
+    """
+    codigo = _codigo(SRC / "components" / "Avisos.tsx")
+
+    assert "sessionStorage" in codigo
+    assert "persistir" in codigo
+    assert "CLAVE_PENDIENTE" in codigo
+
+
+def test_los_avisos_rodean_toda_la_aplicacion():
+    """**The provider wraps EVERY surface.**
+
+    A notice that needed a provider of its own would be a notice that
+    some surfaces do not have - and the rule "one notices component"
+    is only true if the ONE reaches everything.
+    """
+    montador = (SRC / "main.tsx").read_text(encoding="utf-8")
+
+    assert "ProveedorAvisos" in montador
+    assert "<ProveedorAvisos>" in montador
+    # The router is INSIDE the provider.
+    assert montador.index("<ProveedorAvisos>") < montador.index(
+        "<RouterProvider"
+    )
+
+    barril = (SRC / "components" / "index.ts").read_text(encoding="utf-8")
+    assert 'export { ProveedorAvisos, useAvisos } from "./Avisos";' in barril
+
+
+def test_los_avisos_tienen_su_propia_hoja_de_estilos():
+    """The notices have their own stylesheet, and it is loaded."""
+    estilos = FRONTEND / "src" / "styles" / "_avisos.scss"
+    assert estilos.exists()
+
+    indice = (FRONTEND / "src" / "styles" / "index.scss").read_text(encoding="utf-8")
+    assert '@use "avisos";' in indice
+

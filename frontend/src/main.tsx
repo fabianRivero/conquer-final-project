@@ -15,6 +15,7 @@ import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 
 import { crearRouter } from "./router";
+import { ProveedorAvisos } from "./components/Avisos";
 import "./styles/index.scss";
 
 const contenedor = document.getElementById("root");
@@ -25,6 +26,13 @@ if (!contenedor) {
 
 ReactDOM.createRoot(contenedor).render(
   <React.StrictMode>
-    <RouterProvider router={crearRouter()} />
+    {/**
+     * The notices wrap EVERYTHING, so every surface of the application
+     * can raise one: a notice that needed a provider of its own would
+     * be a notice that some surfaces do not have.
+     */}
+    <ProveedorAvisos>
+      <RouterProvider router={crearRouter()} />
+    </ProveedorAvisos>
   </React.StrictMode>,
 );

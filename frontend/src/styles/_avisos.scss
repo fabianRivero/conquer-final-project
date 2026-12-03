@@ -1,0 +1,103 @@
+@use "mixins" as *;
+
+/**
+ * The notices of the application.
+ *
+ * **They are a corner of the screen, not a line in the flow.** The
+ * notice says what happened while the person is doing something else,
+ * so it cannot push the page down and it cannot make her look for it.
+ *
+ * **They are in a portal**, so they are over the page and above the
+ * modal - a notice that said "it was done" behind a modal would be
+ * behind the thing it talks about.
+ *
+ * **They are at the top left.** That is the corner that does not fight
+ * with the content of a page: the top right is where the menu of the
+ * business's profile is, and a notice under it would cover the way out.
+ */
+
+.avisos {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: var(--z-aviso);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-tarjeta);
+  pointer-events: auto;
+}
+
+.aviso-texto {
+  margin: 0;
+  font-size: .92rem;
+  color: var(--color-text);
+}
+
+/**
+ * The three kinds. The colour is a TONE on the side of the notice, and
+ * the text keeps the ink of the page: a notice is a message, not a
+ * warning painted over the screen.
+ */
+.aviso--exito {
+  border-left: 4px solid var(--color-brand);
+}
+
+.aviso--error {
+  border-left: 4px solid var(--color-danger);
+  background: var(--color-surface-danger-wash);
+}
+
+.aviso--error .aviso-texto {
+  color: var(--color-text-danger);
+}
+
+.aviso--info {
+  border-left: 4px solid var(--color-accent);
+}
+
+/**
+ * The button that dismisses the notice before its ten seconds are up.
+ * It is a quiet mark: the notice leaves by itself, and the button is
+ * only for the person who cannot wait.
+ */
+.aviso .aviso-cerrar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1.05rem;
+  line-height: 1;
+
+  @include foco-visible;
+}
+
+.aviso .aviso-cerrar:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+@media (max-width: 760px) {
+  .avisos {
+    top: 12px;
+    left: 12px;
+    width: calc(100vw - 24px);
+  }
+}

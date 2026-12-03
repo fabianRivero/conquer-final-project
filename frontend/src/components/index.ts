@@ -7,6 +7,7 @@
  * only rendered when the payload carries them.
  */
 
+export { ProveedorAvisos, useAvisos } from "./Avisos";
 export { Cinta } from "./Cinta";
 export { Cargos } from "./Cargos";
 export { CerrarDia } from "./Cierre";
