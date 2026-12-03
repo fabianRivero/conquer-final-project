@@ -1,0 +1,160 @@
+@use "mixins" as *;
+
+/**
+ * The modal of the application.
+ *
+ * **The modal lives in a portal, so it declares its own shell.**
+ *
+ * Every other surface of the app is a child of a shell - the
+ * `.dashboard-page` of the board, the `.cuenta-page` of the account -
+ * and that shell paints the buttons and the fields of its scope. The
+ * modal is rendered on `document.body`, over the page and OUTSIDE its
+ * shell, so without a shell of its own its buttons would be unstyled
+ * and its fields would be square.
+ *
+ * The shell reads the same three custom properties the page's shell
+ * reads - `--btn-bg`, `--btn-fg` and `--btn-bg-hover` - so a variant
+ * that says what it looks like keeps its own colours inside the modal
+ * exactly as it keeps them inside the page.
+ */
+
+/**
+ * The page behind does not scroll while the modal is over it. The lock
+ * is a CLASS and not a style written by hand, so the stylesheet owns
+ * it and the component only says when it is on.
+ */
+body.modal-abierto {
+  overflow: hidden;
+}
+
+/**
+ * The veil. It is a SIBLING of the box and not its parent, so a click
+ * on the modal never reaches the veil and the modal does not close on
+ * itself.
+ */
+.modal-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal-fondo);
+  background: var(--color-fondo-modal);
+}
+
+.modal-caja {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.modal-caja--estrecho {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.modal-caja--ancho {
+  width: min(880px, calc(100vw - 32px));
+}
+
+.modal-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.modal-titulos {
+  min-width: 0;
+}
+
+.modal-titulo {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--color-text);
+}
+
+.modal-descripcion {
+  margin: 6px 0 0;
+  font-size: .92rem;
+  color: var(--color-text-muted);
+}
+
+/**
+ * The button that closes the modal. It is NOT a green action: it is a
+ * quiet mark in the corner, and it says what it does with its label.
+ */
+.modal-caja .modal-cerrar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.modal-caja .modal-cerrar:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.modal-cuerpo {
+  padding: 20px 22px;
+  overflow: auto;
+}
+
+.modal-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px 20px;
+  border-top: 1px solid var(--color-divider);
+  background: var(--color-surface-ghost);
+}
+
+/**
+ * The shell of the modal: the buttons and the fields of its scope.
+ */
+.modal-caja button {
+  @include boton-base;
+
+  background: var(--btn-bg, var(--color-brand));
+  color: var(--btn-fg, var(--color-text-inverse));
+}
+
+.modal-caja button:hover {
+  background: var(--btn-bg-hover, var(--color-brand-hover));
+}
+
+.modal-caja label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: .85rem;
+  color: var(--color-text-muted);
+}
+
+.modal-caja input,
+.modal-caja select,
+.modal-caja textarea {
+  width: 100%;
+  @include campo-base(var(--radius-xs), 11px 12px);
+  color: var(--color-text);
+}
+
+.modal-caja input:focus,
+.modal-caja select:focus,
+.modal-caja textarea:focus {
+  @include campo-enfocado;
+}

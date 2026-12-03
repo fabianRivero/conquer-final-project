@@ -76,6 +76,11 @@ $velo: rgba(255, 255, 255, .08);
 $velo-hover: rgba(255, 255, 255, .16);
 $velo-borde: rgba(255, 255, 255, .14);
 
+// The veil of the MODAL: the dark that covers the page while the modal
+// is over it. It is not the veil of the dark card - that one is white
+// and belongs to a card that is already dark.
+$modal-fondo: rgba(23, 35, 29, .48);
+
 // The hover of the old stylesheet was a `filter: brightness()`. These are
 // the values that filter produced, written down: a hover is a COLOUR, and
 // a filter is not one - it also touches the text and the border of the
@@ -147,6 +152,21 @@ $radio-pill: 999px;
   --color-overlay: #{$velo};
   --color-overlay-hover: #{$velo-hover};
   --color-overlay-border: #{$velo-borde};
+
+  // The veil of the modal: the dark that covers the page while the
+  // modal is over it.
+  --color-fondo-modal: #{$modal-fondo};
+
+  /**
+   * The stack of the layers.
+   *
+   * The page is the bottom. The modal's veil is above it, the modal
+   * above the veil, and the notices above the modal - a notice that
+   * said "it was done" while a modal was still open would be behind
+   * the thing it talks about.
+   */
+  --z-modal-fondo: 1000;
+  --z-modal: 1010;
 
   // The hovers.
   --color-brand-hover: #{$verde-hover};

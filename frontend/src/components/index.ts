@@ -14,6 +14,7 @@ export { Ecuacion } from "./Ecuacion";
 export { Escalera } from "./Escalera";
 export { Fiados } from "./Fiados";
 export { FormularioTienda } from "./FormularioTienda";
+export { Modal } from "./Modal";
 export { PagosPropuestos } from "./PagosPropuestos";
 export { Personal } from "./Personal";
 export { PropuestaForm } from "./PropuestaForm";
