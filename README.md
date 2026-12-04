@@ -123,9 +123,13 @@ person who is a trusted client of it.
 
 | Account | Password | What it sees |
 |---|---|---|
-| `dueño@tienda.test` | `tienda-demo-2026` | the whole board: the equation, the ladder, the close, the proposals, the proposed payments |
-| `dependiente@tienda.test` | `tienda-demo-2026` | the drawer, the close, and the credit book **reduced** |
+| `dueño` | `tienda-demo-2026` | the whole board: the equation, the ladder, the close, the proposals, the proposed payments |
+| `dependiente` | `tienda-demo-2026` | the drawer, the close, and the credit book **reduced** |
 | `ana` | `tienda-demo-2026` | her own account: her links, her charges, her `fiado`s, and her answer |
+
+**The account you type is the USERNAME.** The email - `dueño@tienda.test` -
+is the ADDRESS of the account and not the account: the sign-in refuses it
+with `credenciales_invalidas`.
 
 The seed is **idempotent**: running it twice leaves the same demo, and
 the build runs it on every deploy.

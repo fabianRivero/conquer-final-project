@@ -62,8 +62,9 @@ from tienda.models import (
 #: flag is what the deletion is confined to.
 NOMBRE_TIENDA = "Tienda de demostración"
 
-#: The accounts. One per shop role (CAC-08), and the emails are the ones
-#: the e2e suite signs in with.
+#: The accounts. One per shop role (CAC-08): the USERNAME is the one the
+#: sign-in asks for - the e2e suite types it - and the email is only the
+#: address of the account.
 CUENTAS = (
     ("dueño", "dueño@tienda.test", "dueño"),
     ("dependiente", "dependiente@tienda.test", "dependiente"),
