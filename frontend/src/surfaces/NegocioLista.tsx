@@ -201,13 +201,26 @@ function GestorClientes({ esDueño }: { esDueño: boolean }) {
               <td>{cliente.fiados}</td>
               <td>{cliente.estado}</td>
               <td className="negocio-acciones">
-                <button
-                  type="button"
-                  className="action-secondary"
-                  onClick={() => setFiadoPara(cliente)}
-                >
-                  Nuevo fiado
-                </button>
+                {/*
+                  **The new credit is for the clients the shop TRUSTS,
+                  and only for them.**
+
+                  A client who was removed keeps her debts and her place
+                  in the list (S6), and she does NOT get fiados nuevos:
+                  "quitar" takes the confidence away, and the domain
+                  says it with a scoped 404 - `cliente_de_la_tienda`
+                  only finds a client whose link is `aceptado`. So the
+                  list does not offer what the book refuses.
+                */}
+                {cliente.estado === "aceptado" ? (
+                  <button
+                    type="button"
+                    className="action-secondary"
+                    onClick={() => setFiadoPara(cliente)}
+                  >
+                    Nuevo fiado
+                  </button>
+                ) : null}
                 {esDueño ? (
                   <>
                     <button
@@ -333,8 +346,21 @@ function RegistrarCliente({
         limite: limite.trim() === "" ? null : limite.trim(),
       });
       if (!respuesta.ok) {
-        const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-        avisos.error(fallo?.codigo_error ?? "no se pudo registrar la clienta");
+        /**
+         * **The refusal is said in the words of a person.**
+         *
+         * The server answers a refusal with its CODE and with the
+         * `detail` - the fixed human message of that code. The code is
+         * for the application and the detail is for the reader: so the
+         * notice says the detail, and falls back to the code when
+         * there is none.
+         */
+        const fallo = await cuerpo<{ codigo_error?: string; detail?: string }>(
+          respuesta,
+        );
+        avisos.error(
+          fallo?.detail ?? fallo?.codigo_error ?? "no se pudo registrar la clienta",
+        );
         return;
       }
       avisos.exito("Se le ha pedido a la clienta que sea cliente del negocio");
