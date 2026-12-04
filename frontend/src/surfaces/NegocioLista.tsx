@@ -12,7 +12,7 @@
  * for her, and the API refuses them besides.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { cuerpo } from "../api/http";
@@ -28,7 +28,7 @@ import { staff } from "../api/staff";
 import { useAvisos } from "../components/Avisos";
 import { CabeceraNegocio } from "../components/CabeceraNegocio";
 import { Modal } from "../components/Modal";
-import { dinero, fecha } from "../formato";
+import { dinero, fecha, totalDeLinea, totalDeLineas } from "../formato";
 
 export function NegocioLista() {
   const ubicacion = useLocation();
@@ -506,6 +506,32 @@ function EditarCliente({
   );
 }
 
+/**
+ * **The two views of the modal of a fiado.**
+ *
+ * The editing view is where the products are chosen, and the summary
+ * view is where the fiado is READ BACK before it is written. They are
+ * two views of ONE modal and not two screens: the person is deciding
+ * about one fiado.
+ */
+type VistaFiado = "edicion" | "resumen";
+
+/**
+ * **One line of a fiado: a product and how many of it.**
+ *
+ * **The line has an id of its own** and not the product's: two lines
+ * may name the same product - two kilos of the same bread - and they
+ * are two lines.
+ */
+interface LineaFiado {
+  /** The line's own key. */
+  id: number;
+  /** The product's id. */
+  producto_id: number;
+  /** How many of it, as the person wrote it. */
+  cantidad: string;
+}
+
 function NuevoFiado({
   cliente,
   onCerrar,
@@ -517,24 +543,31 @@ function NuevoFiado({
 }) {
   const avisos = useAvisos();
   const [productos, setProductos] = useState<ProductoDelNegocio[]>([]);
-  const [productoId, setProductoId] = useState("");
-  const [cantidad, setCantidad] = useState("1");
+  const [lineas, setLineas] = useState<LineaFiado[]>([]);
+  const [vista, setVista] = useState<VistaFiado>("edicion");
   const [ocupado, setOcupado] = useState(false);
+  const siguienteLinea = useRef(1);
 
   useEffect(() => {
     async function cargar() {
       try {
         const respuesta = await negocioApi.productos();
         if (!respuesta.ok) {
+          avisos.error("no se pudo leer el catalogo");
           return;
         }
         const catalogo = await cuerpo<ProductoDelNegocio[]>(respuesta);
         const activos = catalogo.filter((producto) => producto.activo);
         setProductos(activos);
-        const primero = activos[0];
-        if (primero !== undefined) {
-          setProductoId(String(primero.id));
-        }
+        // **The fiado starts with ONE line**, with the first product of
+        // the catalogue and a unit of it.
+        setLineas([
+          {
+            id: siguienteLinea.current++,
+            producto_id: activos[0]?.id ?? 0,
+            cantidad: "1",
+          },
+        ]);
       } catch {
         avisos.error("no se pudo leer el catalogo");
       }
@@ -542,21 +575,163 @@ function NuevoFiado({
     void cargar();
   }, [avisos]);
 
-  async function enviar(evento: React.FormEvent) {
+  /** The product of a line, while it is still in the catalogue. */
+  function productoDe(linea: LineaFiado): ProductoDelNegocio | undefined {
+    return productos.find((producto) => producto.id === linea.producto_id);
+  }
+
+  /** **A line is added**, with the first product of the catalogue. */
+  function agregarLinea() {
+    const primero = productos[0];
+    setLineas((previas) => [
+      ...previas,
+      {
+        id: siguienteLinea.current++,
+        producto_id: primero?.id ?? 0,
+        cantidad: "1",
+      },
+    ]);
+  }
+
+  /** **A line is taken out.** */
+  function quitarLinea(id: number) {
+    setLineas((previas) => previas.filter((linea) => linea.id !== id));
+  }
+
+  function cambiarProducto(id: number, productoId: string) {
+    setLineas((previas) =>
+      previas.map((linea) =>
+        linea.id === id ? { ...linea, producto_id: Number(productoId) } : linea,
+      ),
+    );
+  }
+
+  function cambiarCantidad(id: number, cantidad: string) {
+    setLineas((previas) =>
+      previas.map((linea) => (linea.id === id ? { ...linea, cantidad } : linea)),
+    );
+  }
+
+  /**
+   * **How the fiado comes out**: every line with its total, and the
+   * total of the fiado.
+   *
+   * **The figures are the ones the book will hold**: the total of a
+   * line is `round(cantidad x precio, 2)` and the total of the fiado is
+   * the sum of those - the server's own arithmetic, done with integers
+   * (`formato.ts`).
+   */
+  const resumen = useMemo(() => {
+    const filas = lineas.map((linea) => {
+      const producto = productoDe(linea);
+      return {
+        linea,
+        producto,
+        total:
+          producto === undefined
+            ? null
+            : totalDeLinea(linea.cantidad, producto.precio),
+      };
+    });
+    return {
+      filas,
+      total: totalDeLineas(
+        lineas.map((linea) => ({
+          cantidad: linea.cantidad,
+          precio: productoDe(linea)?.precio ?? "",
+        })),
+      ),
+    };
+  }, [lineas, productos]);
+
+  /**
+   * **"Guardar" opens the summary and writes NOTHING.**
+   *
+   * A charge is born at the CONFIRMATION of a proposal (ADR-19), and
+   * the summary is the figure the person is asked to confirm: so the
+   * draft is read back first and the write happens after. A "Guardar"
+   * that wrote would leave a pending fiado in the client's account - a
+   * trace of a fiado that was never made.
+   */
+  function prepararResumen(evento: React.FormEvent) {
     evento.preventDefault();
+
+    if (lineas.length === 0) {
+      avisos.error("Agrega al menos un producto al fiado");
+      return;
+    }
+    for (const linea of lineas) {
+      const producto = productoDe(linea);
+      if (producto === undefined) {
+        avisos.error("Elige un producto del catalogo");
+        return;
+      }
+      if (totalDeLinea(linea.cantidad, producto.precio) === null) {
+        avisos.error(
+          "La cantidad de cada producto tiene que ser un numero mayor que cero",
+        );
+        return;
+      }
+    }
+    setVista("resumen");
+  }
+
+  /**
+   * **Going back to the editing keeps the products.**
+   *
+   * The fiado is not written yet, so the lines that were chosen are
+   * still there: a person who reads the summary and changes her mind
+   * comes back to the lines she had, and not to an empty form.
+   */
+  function volverAEditar() {
+    setVista("edicion");
+  }
+
+  /**
+   * **A cancelled fiado leaves NOTHING behind.**
+   *
+   * The lines are emptied and the view goes back to the beginning, so
+   * not even React keeps a trace of the products that were chosen for a
+   * fiado that was not made.
+   */
+  function cancelar() {
+    setLineas([]);
+    setVista("edicion");
+    onCerrar();
+  }
+
+  /**
+   * **The confirmation is the write**, and it is the only one.
+   *
+   * The proposal is prepared and confirmed: the two are one act for the
+   * person at the counter, and the charge is born at the confirmation.
+   */
+  async function confirmar() {
     setOcupado(true);
     try {
-      /**
-       * **A charge is born at the CONFIRMATION of a proposal** (ADR-19),
-       * and its itemisation is mandatory (rule 3): so the fiado is
-       * prepared and then confirmed, and the two are one act for the
-       * person at the counter.
-       */
       const preparada = await staff.prepararPropuesta({
         cliente_id: cliente.id,
-        lineas: [{ producto_id: Number(productoId), cantidad: cantidad.trim() }],
+        lineas: lineas.map((linea) => ({
+          producto_id: linea.producto_id,
+          cantidad: linea.cantidad.trim(),
+        })),
       });
       if (!preparada.ok) {
+        /**
+         * **A 404 is the domain saying that the client is not there.**
+         *
+         * A client who is not a TRUSTED client of this shop is NOT
+         * FOUND by the proposal route - and the same is the answer for
+         * a client of another shop, so it says nothing about anybody
+         * else. The usual reason here is that the owner removed her
+         * while the modal was open.
+         */
+        if (preparada.status === 404) {
+          avisos.error(
+            "Esta clienta ya no es de confianza: no se le puede anotar un fiado nuevo",
+          );
+          return;
+        }
         const fallo = await cuerpo<{ codigo_error?: string }>(preparada);
         avisos.error(fallo?.codigo_error ?? "no se pudo preparar el fiado");
         return;
@@ -580,49 +755,142 @@ function NuevoFiado({
   return (
     <Modal
       abierto
-      titulo={`Nuevo fiado para ${cliente.alias}`}
-      descripcion="El fiado queda anotado con el producto y la cantidad."
-      onCerrar={onCerrar}
+      titulo={
+        vista === "edicion"
+          ? `Nuevo fiado para ${cliente.alias}`
+          : `Fiado de ${cliente.alias}`
+      }
+      descripcion={
+        vista === "edicion"
+          ? "Agrega los productos del fiado y la cantidad de cada uno."
+          : "Asi queda el fiado. Confirmalo o vuelve a editarlo."
+      }
+      ancho="ancho"
+      onCerrar={cancelar}
       pie={
-        <>
-          <button type="button" className="action-secondary" onClick={onCerrar}>
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            form="nuevo-fiado"
-            className="action-primary"
-            disabled={ocupado || productoId === ""}
-          >
-            Guardar
-          </button>
-        </>
+        vista === "edicion" ? (
+          <>
+            <button type="button" className="action-secondary" onClick={cancelar}>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="nuevo-fiado"
+              className="action-primary"
+              disabled={ocupado || lineas.length === 0}
+            >
+              Guardar
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="action-secondary"
+              onClick={volverAEditar}
+            >
+              Volver a editar
+            </button>
+            <button
+              type="button"
+              className="action-primary"
+              disabled={ocupado}
+              onClick={() => {
+                void confirmar();
+              }}
+            >
+              Confirmar
+            </button>
+          </>
+        )
       }
     >
-      <form id="nuevo-fiado" onSubmit={enviar}>
-        <label htmlFor="fiado-producto">Producto</label>
-        <select
-          id="fiado-producto"
-          value={productoId}
-          onChange={(evento) => setProductoId(evento.target.value)}
-          required
-        >
-          {productos.map((producto) => (
-            <option key={producto.id} value={producto.id}>
-              {producto.nombre} - {dinero(producto.precio)} {producto.unidad}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="fiado-cantidad">Cantidad</label>
-        <input
-          id="fiado-cantidad"
-          type="text"
-          inputMode="decimal"
-          value={cantidad}
-          onChange={(evento) => setCantidad(evento.target.value)}
-          required
-        />
-      </form>
+      {vista === "edicion" ? (
+        <form id="nuevo-fiado" onSubmit={prepararResumen}>
+          {lineas.map((linea) => {
+            const producto = productoDe(linea);
+            return (
+              <div className="fiado-linea" key={linea.id}>
+                <div className="fiado-linea-campo">
+                  <label htmlFor={`fiado-producto-${linea.id}`}>Producto</label>
+                  <select
+                    id={`fiado-producto-${linea.id}`}
+                    value={linea.producto_id}
+                    onChange={(evento) =>
+                      cambiarProducto(linea.id, evento.target.value)
+                    }
+                    required
+                  >
+                    {productos.map((opcion) => (
+                      <option key={opcion.id} value={opcion.id}>
+                        {opcion.nombre} - {dinero(opcion.precio)}{" "}
+                        {opcion.unidad}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="fiado-linea-campo">
+                  <label htmlFor={`fiado-cantidad-${linea.id}`}>Cantidad</label>
+                  <input
+                    id={`fiado-cantidad-${linea.id}`}
+                    type="text"
+                    inputMode="decimal"
+                    value={linea.cantidad}
+                    onChange={(evento) =>
+                      cambiarCantidad(linea.id, evento.target.value)
+                    }
+                    required
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="action-secondary fiado-linea-quitar"
+                  onClick={() => quitarLinea(linea.id)}
+                  aria-label={
+                    producto ? `Quitar ${producto.nombre}` : "Quitar la linea"
+                  }
+                >
+                  Quitar
+                </button>
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            className="action-secondary fiado-agregar"
+            onClick={agregarLinea}
+          >
+            + Agregar producto
+          </button>
+        </form>
+      ) : (
+        <div className="fiado-resumen">
+          <table className="negocio-tabla">
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col">Cantidad</th>
+                <th scope="col">Precio</th>
+                <th scope="col">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {resumen.filas.map(({ linea, producto, total }) => (
+                <tr key={linea.id}>
+                  <td>{producto?.nombre ?? "-"}</td>
+                  <td>{linea.cantidad}</td>
+                  <td>{dinero(producto?.precio)}</td>
+                  <td>{dinero(total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="fiado-resumen-total">
+            <span>Total del fiado</span>
+            <strong>{dinero(resumen.total)}</strong>
+          </p>
+        </div>
+      )}
     </Modal>
   );
 }
