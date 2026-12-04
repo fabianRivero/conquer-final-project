@@ -42,6 +42,7 @@ from tests.integration.personas import crear_persona
 
 
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import Group, User
@@ -62,6 +63,9 @@ from tienda.models import (
 )
 
 pytestmark = pytest.mark.integration
+
+#: The repository's root: the README is part of the seed's contract.
+REPO = Path(__file__).resolve().parents[3]
 
 
 # ---------------------------------------------------------------------------
@@ -160,10 +164,11 @@ def test_the_seed_creates_one_demo_shop(seeded):
 def test_the_seed_creates_the_two_accounts(seeded):
     """CAC-08: one account per shop role is seeded.
 
-    The accounts are `dueño@tienda.test` and `dependiente@tienda.test`,
-    and **the role lives in the MEMBERSHIP** - the relation with the
-    business - and not in a global Django group. A `dependiente` of one
-    shop is a `dependiente` of that shop and of no other.
+    The accounts are `dueño` and `dependiente` - their emails are
+    `dueño@tienda.test` and `dependiente@tienda.test` - and **the role
+    lives in the MEMBERSHIP** - the relation with the business - and not
+    in a global Django group. A `dependiente` of one shop is a
+    `dependiente` of that shop and of no other.
     """
     from tienda.models import MiembroDeTienda
 
@@ -188,6 +193,36 @@ def test_the_seed_creates_the_two_accounts(seeded):
     assert (
         MiembroDeTienda.objects.filter(user=dependiente, rol="dueño").count() == 0
     )
+
+
+def test_the_readme_names_the_accounts_you_can_sign_in_with():
+    """**The README names the accounts you can sign in with.**
+
+    The README said `dueño@tienda.test` - the EMAIL of the account -
+    and the sign-in asks for the USERNAME, so the account it documented
+    did not work: the login answered `credenciales_invalidas`.
+
+    The seed knows the difference - the tuple carries the username AND
+    the email - and the e2e suite knows it too: it signs in with the
+    usernames. So the README has to name them, and this is what keeps it
+    from drifting the next time the seed changes.
+    """
+    from tienda.management.commands.seed_demo import CUENTAS
+
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    tabla = readme.split("## The demo accounts", 1)[1].split("\n## ", 1)[0]
+    filas = [linea for linea in tabla.splitlines() if linea.startswith("| `")]
+
+    for usuario, email, _rol in CUENTAS:
+        assert f"`{usuario}`" in tabla, (
+            f"el README no documenta la cuenta {usuario}, que es la que se usa"
+        )
+        # **And the email is not the account**: it is the address of it,
+        # and the sign-in refuses it.
+        for fila in filas:
+            assert email not in fila, (
+                f"el README documenta {email} como si fuera la cuenta"
+            )
 
 
 def test_the_seed_creates_the_catalogue(seeded):
