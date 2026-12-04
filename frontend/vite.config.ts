@@ -54,5 +54,27 @@ export default defineConfig({
       },
     },
   },
+  /**
+   * **The dev server talks to the API through a proxy.**
+   *
+   * Every request of the frontend is RELATIVE (`/api/v1/…`, design 11),
+   * so the dev server has to answer them itself or the API is never
+   * reached. Without this block the dev server served the SPA for
+   * `/api/v1/…` and every call of the application failed.
+   *
+   * **`changeOrigin: false` is the point of it.** Django compares the
+   * `Origin` of a mutation with the host of the REQUEST, and the host
+   * of the request is the dev server's when the proxy keeps it - so
+   * the CSRF check passes without a `CSRF_TRUSTED_ORIGINS` for a second
+   * origin, and the application keeps its one-origin promise (CAC-06).
+   */
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:8000",
+        changeOrigin: false,
+      },
+    },
+  },
   base: "/",
 });

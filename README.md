@@ -55,16 +55,38 @@ worker, no Redis.
 #    **And the local PostgreSQL does not speak SSL**, so the sslmode is
 #    turned off for it; the URL's own `?sslmode=` wins over this
 #    variable, and the deployed instance keeps `verify-full`.
+#    **DEBUG=True is what makes the local http:// work**: the session
+#    cookie is `Secure` when DEBUG is off, and a browser over http://
+#    drops a secure cookie - the sign-in would answer "ok" and the
+#    session would not survive the next request. The deployed instance
+#    leaves DEBUG off.
 $env:DATABASE_URL = "postgres://fiado:fiado@127.0.0.1:5433/fiado"
 $env:SECRET_KEY = "local-dev-secret"
 $env:DATABASE_SSLMODE = "disable"
+$env:DEBUG = "True"
 python backend\manage.py migrate
 python backend\manage.py seed_demo
 
-# 3. The API, and the bundle
-python backend\manage.py runserver
+# 3. The application
+#
+#    **Two ways, and both end in one origin.**
+#
+#    (a) The built bundle, served by Django - `http://127.0.0.1:8000`.
+#        The build lands in `staticfiles/`, which is `STATIC_ROOT`, and
+#        Django serves it from the SAME origin as the API: one origin,
+#        no CORS, no second host (design 11, CAC-06). Rebuild after
+#        changing the frontend.
 npm --prefix frontend install
-npm --prefix frontend run dev
+npm --prefix frontend run build
+python backend\manage.py runserver
+#
+#    (b) The dev server, with the reload - `http://127.0.0.1:5173`.
+#        The proxy of `vite.config.ts` carries `/api/…` to the Django
+#        above, so the API is reached from the same origin the browser
+#        is on. Run Django FIRST (the proxy needs it) and leave this
+#        one in its own terminal:
+#          python backend\manage.py runserver
+#          npm --prefix frontend run dev
 ```
 
 ## The tests
