@@ -47,7 +47,17 @@ worker, no Redis.
 .\scripts\setup-toolchain.ps1
 
 # 2. The database and the demo data
+#    **The SECRET_KEY comes with the DATABASE_URL.** An instance that
+#    names a database IS a production instance - that is how the
+#    application decides - and a production instance refuses the
+#    development fallback secret (CAC-07). A local run without
+#    DATABASE_URL may use the fallback; a local run with it may not.
+#    **And the local PostgreSQL does not speak SSL**, so the sslmode is
+#    turned off for it; the URL's own `?sslmode=` wins over this
+#    variable, and the deployed instance keeps `verify-full`.
 $env:DATABASE_URL = "postgres://fiado:fiado@127.0.0.1:5433/fiado"
+$env:SECRET_KEY = "local-dev-secret"
+$env:DATABASE_SSLMODE = "disable"
 python backend\manage.py migrate
 python backend\manage.py seed_demo
 
