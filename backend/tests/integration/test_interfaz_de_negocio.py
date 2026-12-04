@@ -746,6 +746,31 @@ def test_el_panel_muestra_los_cinco_y_abre_la_lista_completa():
         assert f'enlace="/app/negocio/{bloque}"' in codigo
 
 
+def test_los_gestores_tienen_puerta_de_vuelta_al_panel():
+    """**The four managers have a door back to the panel they came from.**
+
+    The menu of the header reaches the other managers, but not the panel:
+    a person reading the list of the clients had no way back to the board
+    of her shop.
+    """
+    codigo = _codigo(SRC / "surfaces" / "NegocioLista.tsx")
+
+    assert "negocio-enlace" in codigo
+    assert 'to="/app/negocio"' in codigo
+    assert "Volver al negocio" in codigo
+    # **And it is on the page while it loads too**: a person who opens
+    # a manager and finds it empty has to be able to leave it.
+    assert codigo.count("<VolverAlNegocio />") == 2
+
+    # **And it is on the FOUR pages, because the four are one component.**
+    router = _codigo(SRC / "router.tsx")
+    for gestor in ("clientes", "fiados", "productos", "dependientes"):
+        bloque = router.split(f'path: "/app/negocio/{gestor}"', 1)[1].split("}", 1)[0]
+        assert "<NegocioLista />" in bloque, (
+            f"la puerta de vuelta no llega a /app/negocio/{gestor}"
+        )
+
+
 def test_el_panel_usa_el_modal_y_los_avisos_del_sistema():
     """**The business interface reuses the two components of the system.**
 

@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { cuerpo } from "../api/http";
 import {
@@ -56,6 +56,7 @@ export function NegocioLista() {
   if (!panel) {
     return (
       <main className="dashboard-page negocio-page">
+        <VolverAlNegocio />
         <p role="status">Cargando...</p>
       </main>
     );
@@ -66,6 +67,8 @@ export function NegocioLista() {
 
   return (
     <main className="dashboard-page negocio-page">
+      <VolverAlNegocio />
+
       <CabeceraNegocio
         negocio={panel.negocio}
         esDueño={esDueño}
@@ -77,6 +80,21 @@ export function NegocioLista() {
       {ruta.endsWith("/productos") ? <GestorProductos esDueño={esDueño} /> : null}
       {ruta.endsWith("/dependientes") ? <GestorDependientes /> : null}
     </main>
+  );
+}
+
+/**
+ * **The way back to the panel of the business.**
+ *
+ * The menu of the header reaches the OTHER managers, but not the panel
+ * they came from: a person reading the list of the clients had no door
+ * back to the board of her shop.
+ */
+function VolverAlNegocio() {
+  return (
+    <p className="negocio-enlace">
+      <Link to="/app/negocio">← Volver al negocio</Link>
+    </p>
   );
 }
 

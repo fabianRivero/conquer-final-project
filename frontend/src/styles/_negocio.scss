@@ -16,6 +16,23 @@
   padding: 24px;
 }
 
+/**
+ * **The way back to the panel.**
+ *
+ * It is a LINK and not a button: it goes to another surface, and a
+ * surface is not an action. It is at the top of the page, where the eye
+ * looks for the way out, and it is the same green that the other
+ * doors of the account are.
+ */
+.negocio-enlace {
+  margin: 0 0 14px;
+}
+
+.negocio-enlace a {
+  color: var(--color-brand);
+  font-weight: 700;
+}
+
 .negocio-cabecera {
   display: flex;
   align-items: flex-start;
