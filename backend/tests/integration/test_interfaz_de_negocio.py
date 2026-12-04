@@ -771,6 +771,32 @@ def test_los_gestores_tienen_puerta_de_vuelta_al_panel():
         )
 
 
+def test_un_gestor_abierto_por_su_direccion_se_dibuja():
+    """**A manager opened by its OWN address is drawn.**
+
+    The server mounts the four managers WITH a final slash
+    (`/app/negocio/clientes/`) and the router declares them without it,
+    so the path of a manager opened by its own address arrives with the
+    slash. A surface that compares the path as it arrives draws NO
+    manager at all - and a manager that is not drawn is a manager that
+    is not there.
+    """
+    codigo = _codigo(SRC / "surfaces" / "NegocioLista.tsx")
+
+    # The path is read WITHOUT its final slash.
+    assert "replace(/\\/+$/, \"\")" in codigo
+    # And the four managers are chosen with that path.
+    for gestor in ("clientes", "fiados", "productos", "dependientes"):
+        assert f'ruta.endsWith("/{gestor}")' in codigo, (
+            f"el gestor de {gestor} no se dibuja con la ruta normalizada"
+        )
+
+    # **And the server really does mount them with the slash.**
+    urls = (REPO / "backend" / "config" / "urls.py").read_text(encoding="utf-8")
+    for gestor in ("clientes", "fiados", "productos", "dependientes"):
+        assert f'app/negocio/{gestor}/"' in urls
+
+
 def test_el_panel_usa_el_modal_y_los_avisos_del_sistema():
     """**The business interface reuses the two components of the system.**
 

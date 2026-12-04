@@ -299,6 +299,130 @@
   margin: 0;
 }
 
+/**
+ * **The finder and the filters of a list.**
+ *
+ * **The bar is a BAR and not a row of the table.** The boxes are of
+ * different kinds - one wide search, some narrow ranges and a state -
+ * and they wrap under the title instead of squeezing the table.
+ */
+.lista-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px;
+  background: var(--color-surface-ghost);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.lista-buscador {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.lista-buscador label,
+.lista-filtro > label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--color-text-muted);
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.lista-buscador input {
+  width: 100%;
+}
+
+.lista-filtro {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lista-filtro legend {
+  padding: 0;
+  margin-bottom: 5px;
+  color: var(--color-text-muted);
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.lista-filtro-par {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lista-filtro-par label {
+  color: var(--color-text-faint);
+  font-size: .75rem;
+}
+
+.lista-filtro-par input {
+  width: 104px;
+}
+
+.lista-filtro-par input[type="date"] {
+  width: 134px;
+}
+
+.lista-filtro select {
+  min-width: 150px;
+}
+
+/**
+ * **The way out of the filters is at the END of the bar.**
+ *
+ * A filter that is hard to undo is a filter that gets left on, and a
+ * filter left on hides rows that the person believes are gone.
+ */
+.lista-limpiar {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/**
+ * **The pager.**
+ *
+ * **It says how many rows there are and where the person is.** A list
+ * of two hundred rows that shows fifteen of them without saying so
+ * looks like a list of fifteen.
+ */
+.lista-paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-divider);
+  color: var(--color-text-muted);
+  font-size: .85rem;
+}
+
+.lista-paginacion-cuenta {
+  margin: 0;
+}
+
+.lista-paginacion-pasos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lista-paginacion-vez {
+  white-space: nowrap;
+}
+
+.lista-paginacion-pasos button {
+  padding: 7px 12px;
+  font-size: .82rem;
+}
+
 @media (max-width: 760px) {
   .negocio-page {
     padding: 16px;
@@ -321,5 +445,24 @@
   .fiado-linea {
     grid-template-columns: 1fr;
     align-items: stretch;
+  }
+
+  /**
+   * **The pager goes under the count on a narrow screen**, and the
+   * filters take the whole width: a filter that is cut in half is a
+   * filter that cannot be filled.
+   */
+  .lista-filtros {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lista-limpiar {
+    margin-left: 0;
+  }
+
+  .lista-paginacion {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

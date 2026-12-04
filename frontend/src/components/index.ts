@@ -14,6 +14,15 @@ export { Cargos } from "./Cargos";
 export { CerrarDia } from "./Cierre";
 export { Ecuacion } from "./Ecuacion";
 export { Escalera } from "./Escalera";
+export {
+  BarraFiltros,
+  BuscadorLista,
+  EstadoFiltro,
+  FechasFiltro,
+  PaginacionLista,
+  RangoFiltro,
+  useFiltros,
+} from "./FiltrosLista";
 export { Fiados } from "./Fiados";
 export { FormularioTienda } from "./FormularioTienda";
 export { GestorOpciones } from "./GestorOpciones";

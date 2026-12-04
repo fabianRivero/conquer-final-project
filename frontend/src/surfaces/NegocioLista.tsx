@@ -27,8 +27,24 @@ import { personal as personalApi, Miembro } from "../api/personal";
 import { staff } from "../api/staff";
 import { useAvisos } from "../components/Avisos";
 import { CabeceraNegocio } from "../components/CabeceraNegocio";
+import {
+  BarraFiltros,
+  BuscadorLista,
+  EstadoFiltro,
+  FechasFiltro,
+  PaginacionLista,
+  RangoFiltro,
+  useFiltros,
+} from "../components/FiltrosLista";
 import { Modal } from "../components/Modal";
 import { dinero, fecha, totalDeLinea, totalDeLineas } from "../formato";
+import {
+  coincide,
+  enRango,
+  enRangoDeFechas,
+  hayFiltros,
+  paginar,
+} from "../filtros";
 
 export function NegocioLista() {
   const ubicacion = useLocation();
@@ -63,7 +79,15 @@ export function NegocioLista() {
   }
 
   const esDueño = panel.negocio.rol === "dueño";
-  const ruta = ubicacion.pathname;
+  /**
+   * **The route WITHOUT its final slash.**
+   *
+   * The server mounts the managers WITH a final slash
+   * (`/app/negocio/clientes/`) and the router declares them without it,
+   * so a manager opened by its OWN address arrives with the slash - and
+   * a manager that is not drawn is a manager that is not there.
+   */
+  const ruta = ubicacion.pathname.replace(/\/+$/, "");
 
   return (
     <main className="dashboard-page negocio-page">
@@ -102,6 +126,30 @@ function VolverAlNegocio() {
 // The clients
 // ---------------------------------------------------------------------------
 
+/**
+ * **The filters of the clients, as they are before anybody touches them.**
+ *
+ * They are a CONSTANT and not a literal written in the component: the
+ * state of the filters and the way back to zero have to be the same
+ * thing, and two literals are two things that can drift apart.
+ */
+const FILTROS_CLIENTES = {
+  busqueda: "",
+  disponibleMinimo: "",
+  disponibleMaximo: "",
+  pendienteMinimo: "",
+  pendienteMaximo: "",
+  estado: "",
+};
+
+/** **The states of a client's link.** The four the domain admits. */
+const ESTADOS_CLIENTE = [
+  { valor: "aceptado", etiqueta: "Aceptado" },
+  { valor: "pendiente", etiqueta: "Pendiente" },
+  { valor: "rechazado", etiqueta: "Rechazado" },
+  { valor: "eliminado", etiqueta: "Eliminado" },
+];
+
 function GestorClientes({ esDueño }: { esDueño: boolean }) {
   const avisos = useAvisos();
   const [clientes, setClientes] = useState<ClienteDelNegocio[]>([]);
@@ -109,6 +157,7 @@ function GestorClientes({ esDueño }: { esDueño: boolean }) {
   const [editando, setEditando] = useState<ClienteDelNegocio | null>(null);
   const [quitando, setQuitando] = useState<ClienteDelNegocio | null>(null);
   const [fiadoPara, setFiadoPara] = useState<ClienteDelNegocio | null>(null);
+  const { filtros, cambiar, limpiar, irA } = useFiltros(FILTROS_CLIENTES);
 
   async function cargar() {
     try {
@@ -126,6 +175,59 @@ function GestorClientes({ esDueño }: { esDueño: boolean }) {
   useEffect(() => {
     void cargar();
   }, []);
+
+  /**
+   * **The rows of the list, once the finder and the filters have spoken.**
+   *
+   * **The search reads the name, the surname and the alias TOGETHER**,
+   * and every word of it has to be in the row: "Ana Ruiz" finds the
+   * client whose name is Ana and whose surname is Ruiz, and it also
+   * finds the one the shop calls Ana Ruiz.
+   */
+  const filtradas = useMemo(
+    () =>
+      clientes.filter((cliente) => {
+        if (
+          !coincide(filtros.busqueda, [
+            cliente.nombres,
+            cliente.apellidos,
+            cliente.alias,
+          ])
+        ) {
+          return false;
+        }
+        /**
+         * **The available credit is the OWNER's policy.** The limit is
+         * not the `dependiente`'s, and the available credit is the
+         * limit read another way - so she does not even receive the
+         * figure, and the filter of it is not drawn for her.
+         */
+        if (
+          esDueño &&
+          !enRango(
+            cliente.disponible,
+            filtros.disponibleMinimo,
+            filtros.disponibleMaximo,
+          )
+        ) {
+          return false;
+        }
+        if (
+          !enRango(
+            cliente.pendiente,
+            filtros.pendienteMinimo,
+            filtros.pendienteMaximo,
+          )
+        ) {
+          return false;
+        }
+        return filtros.estado === "" || cliente.estado === filtros.estado;
+      }),
+    [clientes, filtros, esDueño],
+  );
+
+  /** **The page of fifteen that the person is reading.** */
+  const { filas, pagina, paginas, total } = paginar(filtradas, filtros.pagina);
 
   async function quitar(cliente: ClienteDelNegocio) {
     try {
@@ -169,6 +271,49 @@ function GestorClientes({ esDueño }: { esDueño: boolean }) {
         ) : null}
       </div>
 
+      <BarraFiltros activo={hayFiltros(filtros)} onLimpiar={limpiar}>
+        <BuscadorLista
+          id="clientes-busqueda"
+          etiqueta="Buscar clienta"
+          marcador="Nombre, apellido o alias..."
+          valor={filtros.busqueda}
+          onCambio={(valor) => cambiar("busqueda", valor)}
+        />
+        {esDueño ? (
+          <RangoFiltro
+            id="clientes-disponible"
+            etiqueta="Fiado disponible"
+            minimo={filtros.disponibleMinimo}
+            maximo={filtros.disponibleMaximo}
+            onCambio={(campo, valor) =>
+              cambiar(
+                campo === "minimo" ? "disponibleMinimo" : "disponibleMaximo",
+                valor,
+              )
+            }
+          />
+        ) : null}
+        <RangoFiltro
+          id="clientes-pendiente"
+          etiqueta="Fiado pendiente"
+          minimo={filtros.pendienteMinimo}
+          maximo={filtros.pendienteMaximo}
+          onCambio={(campo, valor) =>
+            cambiar(
+              campo === "minimo" ? "pendienteMinimo" : "pendienteMaximo",
+              valor,
+            )
+          }
+        />
+        <EstadoFiltro
+          id="clientes-estado"
+          etiqueta="Estado"
+          valor={filtros.estado}
+          opciones={ESTADOS_CLIENTE}
+          onCambio={(valor) => cambiar("estado", valor)}
+        />
+      </BarraFiltros>
+
       <table className="negocio-tabla">
         <thead>
           <tr>
@@ -184,7 +329,7 @@ function GestorClientes({ esDueño }: { esDueño: boolean }) {
           </tr>
         </thead>
         <tbody>
-          {clientes.map((cliente) => (
+          {filas.map((cliente) => (
             <tr key={cliente.id} className={cliente.estado === "eliminado" ? "fila-eliminada" : ""}>
               <td>{cliente.nombres}</td>
               <td>{cliente.apellidos}</td>
@@ -242,13 +387,24 @@ function GestorClientes({ esDueño }: { esDueño: boolean }) {
               </td>
             </tr>
           ))}
-          {clientes.length === 0 ? (
+          {filas.length === 0 ? (
             <tr>
-              <td colSpan={esDueño ? 9 : 7}>Todavia no hay clientes.</td>
+              <td colSpan={esDueño ? 9 : 7}>
+                {hayFiltros(filtros)
+                  ? "Ningun cliente coincide con la busqueda."
+                  : "Todavia no hay clientes."}
+              </td>
             </tr>
           ) : null}
         </tbody>
       </table>
+
+      <PaginacionLista
+        pagina={pagina}
+        paginas={paginas}
+        total={total}
+        onCambia={irA}
+      />
 
       {esDueño ? (
         <RegistrarCliente
@@ -899,9 +1055,31 @@ function NuevoFiado({
 // The fiados
 // ---------------------------------------------------------------------------
 
+/**
+ * **The filters of the fiados, as they are before anybody touches them.**
+ */
+const FILTROS_FIADOS = {
+  busqueda: "",
+  saldoMinimo: "",
+  saldoMaximo: "",
+  fiadoDesde: "",
+  fiadoHasta: "",
+  pagoDesde: "",
+  pagoHasta: "",
+  estado: "",
+};
+
+/** **The three states a charge can be in.** They are derived on read. */
+const ESTADOS_FIADO = [
+  { valor: "pendiente", etiqueta: "Pendiente" },
+  { valor: "parcial", etiqueta: "Parcial" },
+  { valor: "pagado", etiqueta: "Pagado" },
+];
+
 function GestorFiados() {
   const avisos = useAvisos();
   const [fiados, setFiados] = useState<FiadoDelNegocio[]>([]);
+  const { filtros, cambiar, limpiar, irA } = useFiltros(FILTROS_FIADOS);
 
   useEffect(() => {
     async function cargar() {
@@ -919,9 +1097,98 @@ function GestorFiados() {
     void cargar();
   }, [avisos]);
 
+  /**
+   * **The rows of the list, once the finder and the filters have spoken.**
+   *
+   * **The search is by the CLIENT.** A debt belongs to a person, and the
+   * person is what the person at the counter is looking for.
+   */
+  const filtradas = useMemo(
+    () =>
+      fiados.filter((fiado) => {
+        if (!coincide(filtros.busqueda, [fiado.cliente])) {
+          return false;
+        }
+        if (!enRango(fiado.saldo, filtros.saldoMinimo, filtros.saldoMaximo)) {
+          return false;
+        }
+        if (
+          !enRangoDeFechas(
+            fiado.fecha_fiado,
+            filtros.fiadoDesde,
+            filtros.fiadoHasta,
+          )
+        ) {
+          return false;
+        }
+        /**
+         * **A fiado that was never paid has no payment date**, and it
+         * does not show up among the fiados paid in October.
+         */
+        if (
+          !enRangoDeFechas(fiado.fecha_pago, filtros.pagoDesde, filtros.pagoHasta)
+        ) {
+          return false;
+        }
+        return filtros.estado === "" || fiado.estado === filtros.estado;
+      }),
+    [fiados, filtros],
+  );
+
+  /** **The page of fifteen that the person is reading.** */
+  const { filas, pagina, paginas, total } = paginar(filtradas, filtros.pagina);
+
   return (
     <section className="negocio-gestor" aria-labelledby="gestor-fiados">
       <h2 id="gestor-fiados">Fiados</h2>
+
+      <BarraFiltros activo={hayFiltros(filtros)} onLimpiar={limpiar}>
+        <BuscadorLista
+          id="fiados-busqueda"
+          etiqueta="Buscar por clienta"
+          marcador="Alias de la clienta..."
+          valor={filtros.busqueda}
+          onCambio={(valor) => cambiar("busqueda", valor)}
+        />
+        <RangoFiltro
+          id="fiados-saldo"
+          etiqueta="Saldo"
+          minimo={filtros.saldoMinimo}
+          maximo={filtros.saldoMaximo}
+          onCambio={(campo, valor) =>
+            cambiar(
+              campo === "minimo" ? "saldoMinimo" : "saldoMaximo",
+              valor,
+            )
+          }
+        />
+        <FechasFiltro
+          id="fiados-fecha-fiado"
+          etiqueta="Fecha de fiado"
+          desde={filtros.fiadoDesde}
+          hasta={filtros.fiadoHasta}
+          onCambio={(campo, valor) =>
+            cambiar(campo === "desde" ? "fiadoDesde" : "fiadoHasta", valor)
+          }
+        />
+        <FechasFiltro
+          id="fiados-fecha-pago"
+          etiqueta="Fecha de pago"
+          desde={filtros.pagoDesde}
+          hasta={filtros.pagoHasta}
+          onCambio={(campo, valor) =>
+            cambiar(campo === "desde" ? "pagoDesde" : "pagoHasta", valor)
+          }
+        />
+        <EstadoFiltro
+          id="fiados-estado"
+          etiqueta="Estado"
+          valor={filtros.estado}
+          opciones={ESTADOS_FIADO}
+          onCambio={(valor) => cambiar("estado", valor)}
+        />
+      </BarraFiltros>
+
       <table className="negocio-tabla">
         <thead>
           <tr>
@@ -936,7 +1203,7 @@ function GestorFiados() {
           </tr>
         </thead>
         <tbody>
-          {fiados.map((fiado) => (
+          {filas.map((fiado) => (
             <tr key={fiado.id}>
               <td>{fiado.cliente}</td>
               <td>{dinero(fiado.total)}</td>
@@ -948,13 +1215,24 @@ function GestorFiados() {
               <td>{fiado.estado}</td>
             </tr>
           ))}
-          {fiados.length === 0 ? (
+          {filas.length === 0 ? (
             <tr>
-              <td colSpan={8}>Todavia no hay fiados.</td>
+              <td colSpan={8}>
+                {hayFiltros(filtros)
+                  ? "Ningun fiado coincide con la busqueda."
+                  : "Todavia no hay fiados."}
+              </td>
             </tr>
           ) : null}
         </tbody>
       </table>
+
+      <PaginacionLista
+        pagina={pagina}
+        paginas={paginas}
+        total={total}
+        onCambia={irA}
+      />
     </section>
   );
 }
@@ -963,11 +1241,32 @@ function GestorFiados() {
 // The catalogue
 // ---------------------------------------------------------------------------
 
+/**
+ * **The filters of the catalogue, as they are before anybody touches
+ * them.**
+ */
+const FILTROS_PRODUCTOS = {
+  busqueda: "",
+  precioMinimo: "",
+  precioMaximo: "",
+  estado: "",
+};
+
+/**
+ * **The two states of a product.** A product that was retired stays in
+ * what was already sold, so the list carries the two of them.
+ */
+const ESTADOS_PRODUCTO = [
+  { valor: "activo", etiqueta: "Activo" },
+  { valor: "retirado", etiqueta: "Retirado" },
+];
+
 function GestorProductos({ esDueño }: { esDueño: boolean }) {
   const avisos = useAvisos();
   const [productos, setProductos] = useState<ProductoDelNegocio[]>([]);
   const [creando, setCreando] = useState(false);
   const [editando, setEditando] = useState<ProductoDelNegocio | null>(null);
+  const { filtros, cambiar, limpiar, irA } = useFiltros(FILTROS_PRODUCTOS);
 
   async function cargar() {
     try {
@@ -985,6 +1284,32 @@ function GestorProductos({ esDueño }: { esDueño: boolean }) {
   useEffect(() => {
     void cargar();
   }, []);
+
+  /**
+   * **The rows of the list, once the finder and the filters have spoken.**
+   */
+  const filtradas = useMemo(
+    () =>
+      productos.filter((producto) => {
+        if (!coincide(filtros.busqueda, [producto.nombre])) {
+          return false;
+        }
+        if (!enRango(producto.precio, filtros.precioMinimo, filtros.precioMaximo)) {
+          return false;
+        }
+        if (filtros.estado !== "") {
+          const activo = filtros.estado === "activo";
+          if (producto.activo !== activo) {
+            return false;
+          }
+        }
+        return true;
+      }),
+    [productos, filtros],
+  );
+
+  /** **The page of fifteen that the person is reading.** */
+  const { filas, pagina, paginas, total } = paginar(filtradas, filtros.pagina);
 
   async function retirar(producto: ProductoDelNegocio) {
     try {
@@ -1015,6 +1340,35 @@ function GestorProductos({ esDueño }: { esDueño: boolean }) {
           </button>
         ) : null}
       </div>
+      <BarraFiltros activo={hayFiltros(filtros)} onLimpiar={limpiar}>
+        <BuscadorLista
+          id="productos-busqueda"
+          etiqueta="Buscar producto"
+          marcador="Nombre del producto..."
+          valor={filtros.busqueda}
+          onCambio={(valor) => cambiar("busqueda", valor)}
+        />
+        <RangoFiltro
+          id="productos-precio"
+          etiqueta="Precio"
+          minimo={filtros.precioMinimo}
+          maximo={filtros.precioMaximo}
+          onCambio={(campo, valor) =>
+            cambiar(
+              campo === "minimo" ? "precioMinimo" : "precioMaximo",
+              valor,
+            )
+          }
+        />
+        <EstadoFiltro
+          id="productos-estado"
+          etiqueta="Estado"
+          valor={filtros.estado}
+          opciones={ESTADOS_PRODUCTO}
+          onCambio={(valor) => cambiar("estado", valor)}
+        />
+      </BarraFiltros>
+
       <table className="negocio-tabla">
         <thead>
           <tr>
@@ -1026,7 +1380,7 @@ function GestorProductos({ esDueño }: { esDueño: boolean }) {
           </tr>
         </thead>
         <tbody>
-          {productos.map((producto) => (
+          {filas.map((producto) => (
             <tr key={producto.id}>
               <td>{producto.nombre}</td>
               <td>{dinero(producto.precio)}</td>
@@ -1054,13 +1408,24 @@ function GestorProductos({ esDueño }: { esDueño: boolean }) {
               ) : null}
             </tr>
           ))}
-          {productos.length === 0 ? (
+          {filas.length === 0 ? (
             <tr>
-              <td colSpan={esDueño ? 5 : 4}>Todavia no hay productos.</td>
+              <td colSpan={esDueño ? 5 : 4}>
+                {hayFiltros(filtros)
+                  ? "Ningun producto coincide con la busqueda."
+                  : "Todavia no hay productos."}
+              </td>
             </tr>
           ) : null}
         </tbody>
       </table>
+
+      <PaginacionLista
+        pagina={pagina}
+        paginas={paginas}
+        total={total}
+        onCambia={irA}
+      />
 
       {esDueño ? (
         <FormularioProducto
@@ -1180,11 +1545,19 @@ function FormularioProducto({
 // The staff
 // ---------------------------------------------------------------------------
 
+/**
+ * **The filters of the staff, as they are before anybody touches them.**
+ */
+const FILTROS_DEPENDIENTES = {
+  busqueda: "",
+};
+
 function GestorDependientes() {
   const avisos = useAvisos();
   const [miembros, setMiembros] = useState<Miembro[]>([]);
   const [creando, setCreando] = useState(false);
   const [editando, setEditando] = useState<Miembro | null>(null);
+  const { filtros, cambiar, limpiar, irA } = useFiltros(FILTROS_DEPENDIENTES);
 
   async function cargar() {
     try {
@@ -1202,6 +1575,23 @@ function GestorDependientes() {
   useEffect(() => {
     void cargar();
   }, []);
+
+  /**
+   * **The rows of the list, once the finder has spoken.**
+   *
+   * **The search reads the name and the surname TOGETHER**: the person
+   * at the counter knows the person by one name or by the other.
+   */
+  const filtradas = useMemo(
+    () =>
+      miembros.filter((miembro) =>
+        coincide(filtros.busqueda, [miembro.nombres, miembro.apellidos]),
+      ),
+    [miembros, filtros],
+  );
+
+  /** **The page of fifteen that the person is reading.** */
+  const { filas, pagina, paginas, total } = paginar(filtradas, filtros.pagina);
 
   async function quitar(miembro: Miembro) {
     try {
@@ -1232,6 +1622,16 @@ function GestorDependientes() {
           Nuevo dependiente
         </button>
       </div>
+      <BarraFiltros activo={hayFiltros(filtros)} onLimpiar={limpiar}>
+        <BuscadorLista
+          id="dependientes-busqueda"
+          etiqueta="Buscar dependiente"
+          marcador="Nombre o apellido..."
+          valor={filtros.busqueda}
+          onCambio={(valor) => cambiar("busqueda", valor)}
+        />
+      </BarraFiltros>
+
       <table className="negocio-tabla">
         <thead>
           <tr>
@@ -1243,7 +1643,7 @@ function GestorDependientes() {
           </tr>
         </thead>
         <tbody>
-          {miembros.map((miembro) => (
+          {filas.map((miembro) => (
             <tr key={miembro.id}>
               <td>{miembro.nombres}</td>
               <td>{miembro.apellidos}</td>
@@ -1267,13 +1667,24 @@ function GestorDependientes() {
               </td>
             </tr>
           ))}
-          {miembros.length === 0 ? (
+          {filas.length === 0 ? (
             <tr>
-              <td colSpan={5}>Todavia no hay dependientes.</td>
+              <td colSpan={5}>
+                {hayFiltros(filtros)
+                  ? "Ningun dependiente coincide con la busqueda."
+                  : "Todavia no hay dependientes."}
+              </td>
             </tr>
           ) : null}
         </tbody>
       </table>
+
+      <PaginacionLista
+        pagina={pagina}
+        paginas={paginas}
+        total={total}
+        onCambia={irA}
+      />
 
       <FormularioDependiente
         abierto={creando || editando !== null}
