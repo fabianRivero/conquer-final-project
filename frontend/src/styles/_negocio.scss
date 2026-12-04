@@ -213,6 +213,67 @@
 }
 
 /**
+ * **The lines of a fiado are rows, and each one is a whole.**
+ *
+ * A product, its quantity and the way to take the line out: a fiado is
+ * a LIST, and a list that cannot shrink is a list that can only grow.
+ */
+.fiado-linea {
+  display: grid;
+  grid-template-columns: 1fr 120px auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px;
+  background: var(--color-surface-ghost);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.fiado-linea-campo {
+  min-width: 0;
+}
+
+/**
+ * The way out of the line is at the RIGHT, and it is not a green
+ * action: taking a line out is not the act the modal is for.
+ */
+.fiado-linea-quitar {
+  white-space: nowrap;
+}
+
+.fiado-agregar {
+  margin-top: 2px;
+}
+
+/**
+ * **The summary of a fiado: the lines and the total.**
+ *
+ * The total is at the bottom, over a rule of its own: it is the figure
+ * the person is being asked to confirm.
+ */
+.fiado-resumen .negocio-tabla {
+  margin-bottom: 14px;
+}
+
+.fiado-resumen-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 2px solid var(--color-divider);
+  font-size: .95rem;
+  color: var(--color-text-muted);
+}
+
+.fiado-resumen-total strong {
+  font-size: 1.15rem;
+  color: var(--color-text);
+}
+
+/**
  * The section of the options that carries the credential of the
  * business. It is a section of its own because it is a DIFFERENT act
  * from writing the name of the shop.
@@ -250,5 +311,15 @@
 
   .negocio-bloques {
     grid-template-columns: 1fr;
+  }
+
+  /**
+   * **A line of a fiado does not fit in a narrow screen**, and a line
+   * that does not fit is a line nobody can read: the product, the
+   * quantity and the way out of it are one under the other.
+   */
+  .fiado-linea {
+    grid-template-columns: 1fr;
+    align-items: stretch;
   }
 }

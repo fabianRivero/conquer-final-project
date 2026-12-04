@@ -71,7 +71,10 @@ CODIGOS_ERROR = {
     "nombre_requerido": "El nombre del negocio es obligatorio.",
     "vinculo_no_pendiente": "Ese vinculo no esta esperando tu respuesta.",
     "vinculo_requerido": "Falta la tienda.",
-    "cliente_no_existe": "No hay ninguna persona con ese alias.",
+    # **The person's own NAME**, and not the shop's name for her: the
+    # alias is the shop's, and two shops may call the same person
+    # differently - so the row is found by the USERNAME.
+    "cliente_no_existe": "No hay ninguna persona con ese usuario.",
     # The payment proposal names the shop it is for: a person may owe
     # in several, and guessing would pay the wrong shop's debt.
     "tienda_requerida": "No hay ninguna tienda que se pueda pagar asi.",
