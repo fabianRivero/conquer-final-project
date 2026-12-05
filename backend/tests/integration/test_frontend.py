@@ -421,3 +421,99 @@ def test_el_documento_carga_la_politica_de_seguridad():
     # No third-party origin at all.
     assert "http://" not in html
     assert "https://" not in html
+
+
+# ---------------------------------------------------------------------------
+# The two doors report themselves through the notices
+# ---------------------------------------------------------------------------
+
+
+def _cuerpo_de_funcion(codigo: str, declaracion: str) -> str:
+    """The body of a declaration, with its braces matched.
+
+    **A test that reads a whole file cannot tell WHICH function wrote
+    what**: the assertion would pass because somebody else wrote it. So
+    the body is cut out first, and the assertion is about that body.
+    """
+    inicio = codigo.index(declaracion)
+    parametros = codigo.index("(", inicio)
+    nivel = 0
+    cuerpo = -1
+    for indice in range(parametros, len(codigo)):
+        if codigo[indice] == "(":
+            nivel += 1
+        elif codigo[indice] == ")":
+            nivel -= 1
+            if nivel == 0:
+                cuerpo = codigo.index("{", indice)
+                break
+    if cuerpo < 0:
+        raise AssertionError(
+            f"no se pudieron cerrar los parametros de {declaracion}"
+        )
+
+    nivel = 0
+    for indice in range(cuerpo, len(codigo)):
+        if codigo[indice] == "{":
+            nivel += 1
+        elif codigo[indice] == "}":
+            nivel -= 1
+            if nivel == 0:
+                return codigo[cuerpo:indice]
+    raise AssertionError(f"no se pudo cortar el cuerpo de {declaracion}")
+
+
+def test_las_dos_puertas_avisan_lo_que_pasa():
+    """**Both doors say what they did, through the system's notices.**
+
+    `/login/` and `/<tienda_id>/login/` are the two doors of the
+    application. An action that says nothing is an action the person has
+    to guess about: she pressed a button, the page changed, and she does
+    not know whether it worked.
+
+    **The notice is the SYSTEM's one**, and the door does not keep an
+    alert of its own: a notice that lives inside the flow is a notice
+    that is read once, in the wrong place, and forgotten.
+    """
+    acceso = _codigo(FRONTEND / "src" / "surfaces" / "Acceso.tsx")
+    negocio = _codigo(FRONTEND / "src" / "surfaces" / "LoginNegocio.tsx")
+
+    for codigo, nombre in ((acceso, "Acceso.tsx"), (negocio, "LoginNegocio.tsx")):
+        # **It uses the system's notices.**
+        assert "useAvisos" in codigo, f"{nombre} no usa los avisos del sistema"
+        # **And it says the failure.**
+        assert "avisos.error(" in codigo, f"{nombre} no avisa del fallo"
+        # **And it does not keep an alert of its own.**
+        assert 'role="alert"' not in codigo, f"{nombre} inventa su propio aviso"
+
+    # **And the account creation says its success too.**
+    assert "avisos.exito(" in acceso
+
+
+def test_el_exito_de_las_puertas_sobrevive_a_la_navegacion():
+    """**The success is written down BEFORE the page goes away.**
+
+    Both doors reload the page with `window.location.assign`, so a
+    notice that lived in React's memory would die with the page that
+    raised it. The notice is written down and the page that opens next
+    shows it - and forgets it.
+    """
+    for fichero, salida in (
+        (
+            FRONTEND / "src" / "surfaces" / "Acceso.tsx",
+            "window.location.assign(CUENTA)",
+        ),
+        (
+            FRONTEND / "src" / "surfaces" / "LoginNegocio.tsx",
+            "window.location.assign(TABLERO)",
+        ),
+    ):
+        cuerpo = _cuerpo_de_funcion(_codigo(fichero), "async function entrar")
+
+        assert "avisos.paraLaSiguientePagina(" in cuerpo, (
+            f"{fichero.name} no escribe el aviso para la pagina siguiente"
+        )
+        # **And it is written BEFORE the page goes away.**
+        assert cuerpo.index("avisos.paraLaSiguientePagina(") < cuerpo.index(
+            salida
+        ), f"{fichero.name} navega antes de escribir el aviso"

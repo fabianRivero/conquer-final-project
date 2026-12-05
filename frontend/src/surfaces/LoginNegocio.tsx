@@ -22,6 +22,7 @@ import { useParams } from "react-router-dom";
 
 import { cuenta, PerfilTienda, Perfiles } from "../api/cuenta";
 import { cuerpo } from "../api/http";
+import { useAvisos } from "../components/Avisos";
 
 /** Where the board is: the shop's own surface. */
 /**
@@ -36,7 +37,16 @@ export function LoginNegocio() {
   const [negocio, setNegocio] = useState<PerfilTienda | null>(null);
   const [usuario, setUsuario] = useState("");
   const [clave, setClave] = useState("");
-  const [error, setError] = useState<string | null>(null);
+
+  /*
+   * **The door says what it did, through the system's notices.**
+   *
+   * The business's credentials are its own, and the person who typed
+   * them has to be told whether they were accepted - a button that
+   * says nothing leaves her guessing, and a line of text inside the
+   * form is a line of text that is read once and forgotten.
+   */
+  const avisos = useAvisos();
 
   useEffect(() => {
     /*
@@ -72,12 +82,18 @@ export function LoginNegocio() {
     );
     if (!respuesta.ok) {
       const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-      setError(fallo?.codigo_error ?? "no se pudo entrar al negocio");
+      avisos.error(fallo?.codigo_error ?? "no se pudo entrar al negocio");
       return;
     }
-    setError(null);
     // The password is cleared as soon as the request is sent.
     setClave("");
+    /*
+     * **The success has to survive the navigation.** The door reloads
+     * the page with `window.location.assign`, so a notice that lived in
+     * React's memory would die with it: the notice is written down and
+     * the page that opens next shows it - and forgets it.
+     */
+    avisos.paraLaSiguientePagina("Sesión iniciada en el negocio", "exito");
     window.location.assign(TABLERO);
   }
 
@@ -125,7 +141,6 @@ export function LoginNegocio() {
         <p className="cuenta-enlace">
           <a href="/app/cuenta/">← Volver al menú</a>
         </p>
-        {error ? <p role="alert">{error}</p> : null}
       </section>
     </main>
   );

@@ -22,6 +22,7 @@ import { useEffect, useState } from "react";
 
 import { cuenta } from "../api/cuenta";
 import { cuerpo } from "../api/http";
+import { useAvisos } from "../components/Avisos";
 
 /** Where the account lives, once the session is open. */
 const CUENTA = "/app/cuenta/";
@@ -40,8 +41,17 @@ export function Acceso() {
   const [contraseña, setContraseña] = useState("");
   const [usuarioRegistro, setUsuarioRegistro] = useState("");
   const [contraseñaRegistro, setContraseñaRegistro] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+
+  /*
+   * **The door says what it did, through the system's notices.**
+   *
+   * A person who pressed "Entrar" and saw nothing cannot tell whether
+   * it worked - and a line of text inside the flow of the form is a
+   * line of text that is read once and forgotten. So the success and
+   * the failure go through the ONE notices component of the
+   * application.
+   */
+  const avisos = useAvisos();
 
   useEffect(() => {
     /*
@@ -62,13 +72,19 @@ export function Acceso() {
     const respuesta = await cuenta.login(usuario.trim(), contraseña);
     if (!respuesta.ok) {
       const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-      setError(fallo?.codigo_error ?? "no se pudo entrar");
+      avisos.error(fallo?.codigo_error ?? "no se pudo entrar");
       return;
     }
-    setError(null);
     // The password is cleared as soon as the request is sent: it lived
     // in the state and nowhere else.
     setContraseña("");
+    /*
+     * **The success has to survive the navigation.** The door reloads
+     * the page with `window.location.assign`, so a notice that lived in
+     * React's memory would die with it: the notice is written down and
+     * the page that opens next shows it - and forgets it.
+     */
+    avisos.paraLaSiguientePagina("Sesión iniciada correctamente", "exito");
     window.location.assign(CUENTA);
   }
 
@@ -80,12 +96,11 @@ export function Acceso() {
     );
     if (!respuesta.ok) {
       const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-      setError(fallo?.codigo_error ?? "no se pudo crear la cuenta");
+      avisos.error(fallo?.codigo_error ?? "no se pudo crear la cuenta");
       return;
     }
-    setError(null);
     setContraseñaRegistro("");
-    setAviso("Cuenta creada. Ya puedes entrar.");
+    avisos.exito("Cuenta creada. Ya puedes entrar.");
   }
 
   return (
@@ -158,9 +173,6 @@ export function Acceso() {
           </form>
         </section>
       </div>
-
-      {aviso ? <p role="status">{aviso}</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
     </main>
   );
 }
