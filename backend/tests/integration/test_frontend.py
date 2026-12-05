@@ -332,6 +332,127 @@ def test_el_formulario_de_negocio_es_uno():
     assert "function FormularioTienda" not in cuenta
 
 
+def test_el_nuevo_negocio_se_registra_en_el_modal_del_sistema():
+    """**The form of a new business opens in the system's modal.**
+
+    **There is ONE modal in the application**, and the page of "Mis
+    negocios" opens THAT one: a form that opens as a block of the page
+    covers the list she was reading and pushes the page down, and it is
+    unreachable with the keyboard in the way a dialog is not.
+
+    **And the inline block is gone**, with the stylesheet that painted
+    it: a rule for a block that no longer exists is a rule that lies
+    about the page.
+    """
+    fuente = (FRONTEND / "src" / "surfaces" / "Negocios.tsx").read_text(
+        encoding="utf-8"
+    )
+
+    # **It is the system's modal.**
+    assert 'from "../components/Modal"' in fuente
+    assert "<Modal" in fuente
+    assert "abierto={registrando}" in fuente
+    # **And the form inside it is the shared one.**
+    assert 'from "../components/FormularioTienda"' in fuente
+    assert 'id="formulario-negocio"' in fuente
+    # **The footer of the modal submits the form**, which lives outside
+    # it, and the form has an id for that.
+    assert 'form="formulario-negocio"' in fuente
+    # **And the block that covered the list is gone.**
+    assert "negocios-registro" not in fuente
+
+    estilos = "\n".join(
+        parcial.read_text(encoding="utf-8")
+        for parcial in sorted((FRONTEND / "src" / "styles").glob("*.scss"))
+    )
+    assert ".negocios-registro" not in estilos
+
+
+def test_el_nif_del_negocio_es_opcional():
+    """**The NIF is OPTIONAL, and the label says so.**
+
+    **The API takes a business without it** - the design says `nif?` -
+    and a field that asks for what the business does not need is a
+    field that stops the person who has no NIF at all.
+
+    **A field that is not required and does not say it looks broken.**
+    """
+    codigo = _codigo(FRONTEND / "src" / "components" / "FormularioTienda.tsx")
+
+    assert "NIF (opcional)" in codigo
+
+    # **And the field does not demand it.**
+    inicio = codigo.index('id="negocio-nif"')
+    campo = codigo[inicio : codigo.index("/>", inicio)]
+    assert "required" not in campo
+
+    # **And the business may have no NIF at all.**
+    modelos = (REPO / "backend" / "tienda" / "models.py").read_text(
+        encoding="utf-8"
+    )
+    assert "nif = models.CharField(max_length=20, blank=True)" in modelos
+
+
+def test_el_negocio_creado_lo_dice():
+    """**The creation of a business says it happened.**
+
+    **The notice is the SYSTEM's one** - the corner of the screen, ten
+    seconds, and it gets out of the way. A creation that says nothing
+    leaves the person in front of a list that changed, with no idea of
+    why it changed.
+
+    **And the refusal keeps its own notice.** The two do not live in the
+    same branch: the failure says what went wrong and returns, and the
+    success says what happened.
+
+    **And the account says it too**: the two surfaces create the
+    business with the same form, and neither of them may do it in
+    silence.
+    """
+    for nombre in ("Negocios.tsx", "Cuenta.tsx"):
+        codigo = _codigo(FRONTEND / "src" / "surfaces" / nombre)
+
+        cuerpo = _cuerpo_de_funcion(codigo, "onCrear={async")
+
+        assert "avisos.exito(" in cuerpo, f"{nombre} no dice que lo hizo"
+        assert "avisos.error(" in cuerpo, f"{nombre} no avisa del fallo"
+        # **And the success is AFTER the failure's way out.**
+        assert cuerpo.index("avisos.error(") < cuerpo.index("avisos.exito(")
+        assert cuerpo.index("return;") < cuerpo.index("avisos.exito(")
+
+
+def test_la_cuenta_tiene_la_puerta_de_registrar_un_negocio():
+    """**The account has the door to a new business, and it opens the modal.**
+
+    **The form of a business was hidden behind "Entrar como cliente".**
+    The account opens with the MENU of its two doors - the client's and
+    the businesses' - and the form was only written in the view behind
+    the client's door: a person who came to create a business had to
+    say first that she was a client.
+
+    **The door is in the card of her businesses**, and it opens the
+    system's modal with the SAME shared form - one form, two surfaces.
+    """
+    codigo = _codigo(FRONTEND / "src" / "surfaces" / "Cuenta.tsx")
+
+    # **It is the system's modal.**
+    assert 'from "../components/Modal"' in codigo
+    assert "<Modal" in codigo
+    assert "abierto={registrando}" in codigo
+    # **And the form inside it is the shared one.**
+    assert 'from "../components/FormularioTienda"' in codigo
+    assert 'id="formulario-negocio-cuenta"' in codigo
+    assert 'form="formulario-negocio-cuenta"' in codigo
+    # **And the door that opens it is in the card of her businesses.**
+    assert "onRegistrar" in codigo
+    assert "+ Registrar negocio" in codigo
+    # **And ONE form of a business on the page.** Two forms with the
+    # same fields would point their labels at each other by mistake:
+    # the `id` of a field is unique in a document, and two forms that
+    # share them break the association between a label and its field.
+    assert codigo.count("<FormularioTienda") == 1
+
+
 def test_la_seleccion_de_negocio_va_a_su_propio_login():
     """Clicking a business opens THAT business's login.
 

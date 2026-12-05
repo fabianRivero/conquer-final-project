@@ -166,14 +166,11 @@
   font-size: 1.5rem;
 }
 
-.negocios-registro {
-  margin: 24px 0 0;
-  padding: 24px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-}
-.negocios-registro form { display: grid; gap: 8px; max-width: 460px; }
+/**
+ * The registration form is GONE from here: it opens in the system's
+ * modal, and a rule for a block that no longer exists is a rule that
+ * lies about the page.
+ */
 
 .negocios-nota {
   margin: 28px 0 0;

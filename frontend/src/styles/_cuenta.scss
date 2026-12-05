@@ -97,10 +97,14 @@
  * It sits at the bottom right of the card, and it is AMBER because the
  * card is the dark green one: a green button on a green card is a
  * button nobody sees.
+ *
+ * **And the door to a NEW business sits next to it.** The two doors
+ * have a gap between them, so they read as two and not as one.
  */
 .business-card-pie {
   display: flex;
   justify-content: flex-end;
+  gap: 10px;
   margin: 22px 0 0;
 }
 

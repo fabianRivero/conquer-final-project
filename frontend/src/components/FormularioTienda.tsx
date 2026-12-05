@@ -11,6 +11,18 @@
  * is creating, and the business answers with them at its own door. The
  * central password is not one of them: they are independent, and the
  * fields say so.
+ *
+ * **The NIF is OPTIONAL.** The API takes a business without it - the
+ * design says `nif?` - and a field that asks for what the business
+ * does not need is a field that stops the person who has no NIF at
+ * all. The label says so, because a field that is not required and
+ * does not say it looks broken.
+ *
+ * **The button belongs to whoever holds the form.** Without an `id`,
+ * the form draws its own "Crear" button - which is what the account's
+ * page does. With one, the caller owns the action: the footer of a
+ * modal lives OUTSIDE the form and reaches it with the `form`
+ * attribute, and the form steps aside.
  */
 
 import { useState } from "react";
@@ -23,9 +35,26 @@ export interface FormularioTiendaProps {
     usuarioNegocio: string,
     claveNegocio: string,
   ) => Promise<void>;
+  /**
+   * The id of the `<form>`.
+   *
+   * **With an id, the caller owns the button**: the footer of a modal
+   * is outside the form and submits it with `form="<id>"`. Without an
+   * id, the form draws its own.
+   */
+  id?: string;
+  /**
+   * The heading of the form. `null` removes it, because the modal that
+   * holds the form already says its own title.
+   */
+  titulo?: string | null;
 }
 
-export function FormularioTienda({ onCrear }: FormularioTiendaProps) {
+export function FormularioTienda({
+  onCrear,
+  id,
+  titulo = "Crear un negocio",
+}: FormularioTiendaProps) {
   const [nombre, setNombre] = useState("");
   const [direccion, setDireccion] = useState("");
   const [nif, setNif] = useState("");
@@ -49,8 +78,8 @@ export function FormularioTienda({ onCrear }: FormularioTiendaProps) {
   }
 
   return (
-    <form onSubmit={enviar}>
-      <h3>Crear un negocio</h3>
+    <form id={id} className="formulario-tienda" onSubmit={enviar}>
+      {titulo ? <h3>{titulo}</h3> : null}
       <label htmlFor="negocio-nombre">Nombre</label>
       <input
         id="negocio-nombre"
@@ -66,7 +95,7 @@ export function FormularioTienda({ onCrear }: FormularioTiendaProps) {
         value={direccion}
         onChange={(e) => setDireccion(e.target.value)}
       />
-      <label htmlFor="negocio-nif">NIF</label>
+      <label htmlFor="negocio-nif">NIF (opcional)</label>
       <input
         id="negocio-nif"
         type="text"
@@ -91,7 +120,12 @@ export function FormularioTienda({ onCrear }: FormularioTiendaProps) {
         onChange={(e) => setClaveNegocio(e.target.value)}
         required
       />
-      <button type="submit">Crear</button>
+      {/*
+        **The button is the caller's when the form has an id.** The
+        footer of a modal reaches the form from outside it, and a form
+        that draws its own button too would show two of them.
+      */}
+      {id ? null : <button type="submit">Crear</button>}
     </form>
   );
 }

@@ -25,6 +25,7 @@ import { useAvisos } from "../components/Avisos";
 import { Cargos } from "../components/Cargos";
 import { Fiados } from "../components/Fiados";
 import { FormularioTienda } from "../components/FormularioTienda";
+import { Modal } from "../components/Modal";
 import { Vinculos } from "../components/Vinculos";
 import { cuenta, PerfilTienda, Perfiles } from "../api/cuenta";
 import { fiados as fiadosApi, Cargo, Fiado } from "../api/fiados";
@@ -49,6 +50,7 @@ export function Cuenta() {
   const [susVinculos, setSusVinculos] = useState<Vinculo[]>([]);
   const [susFiados, setSusFiados] = useState<Fiado[]>([]);
   const [susCargos, setSusCargos] = useState<Cargo[]>([]);
+  const [registrando, setRegistrando] = useState(false);
 
   /*
    * **The account says what it did, through the system's notices.**
@@ -135,6 +137,7 @@ export function Cuenta() {
         <SelectorCuentas
           perfiles={perfiles}
           onEntrarCliente={() => setPantalla("cliente")}
+          onRegistrar={() => setRegistrando(true)}
         />
       ) : (
         <section aria-labelledby="perfiles">
@@ -185,6 +188,20 @@ export function Cuenta() {
               </li>
             ))}
           </ul>
+
+          {/*
+            **The door to a new business, next to the list of the ones
+            she has.** The form itself lives in the MODAL: a form that
+            is written twice on the same page is a form whose labels
+            and fields point at each other by mistake.
+          */}
+          <button
+            type="button"
+            className="action-secondary"
+            onClick={() => setRegistrando(true)}
+          >
+            + Registrar un negocio
+          </button>
 
           {/*
             The links: the shops that asked her, and her answer. **A
@@ -298,25 +315,65 @@ export function Cuenta() {
             />
           ) : null}
 
-          <FormularioTienda
-            onCrear={async (nombre, direccion, nif, usuarioNegocio, claveNegocio) => {
-              const respuesta = await cuenta.crearPerfilTienda(
-                nombre,
-                direccion,
-                nif,
-                usuarioNegocio,
-                claveNegocio,
-              );
-              if (!respuesta.ok) {
-                const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                avisos.error(fallo?.codigo_error ?? "no se pudo crear el negocio");
-                return;
-              }
-              await refrescar();
-            }}
-          />
         </section>
       )}
+
+      {/*
+        **The form of a new business, in the system's modal.**
+
+        **It is the same form of the page of "Mis negocios"** - one
+        form, two surfaces - and it is the same component: a form that
+        exists twice is a form that changes once and forgets the other.
+
+        **The page does not go anywhere**, so the notice that says it
+        happened lives here and not in the session's storage.
+      */}
+      <Modal
+        abierto={registrando}
+        titulo="Registrar un negocio"
+        descripcion="El negocio tendrá su propio usuario y su propia contraseña."
+        onCerrar={() => setRegistrando(false)}
+        pie={
+          <>
+            <button
+              type="button"
+              className="action-secondary"
+              onClick={() => setRegistrando(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="formulario-negocio-cuenta"
+              className="action-primary"
+            >
+              Crear negocio
+            </button>
+          </>
+        }
+      >
+        <FormularioTienda
+          id="formulario-negocio-cuenta"
+          titulo={null}
+          onCrear={async (nombre, direccion, nif, usuarioNegocio, claveNegocio) => {
+            const respuesta = await cuenta.crearPerfilTienda(
+              nombre,
+              direccion,
+              nif,
+              usuarioNegocio,
+              claveNegocio,
+            );
+            if (!respuesta.ok) {
+              const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+              avisos.error(fallo?.codigo_error ?? "no se pudo crear el negocio");
+              return;
+            }
+            avisos.exito("Negocio creado. Ya puedes entrar.");
+            setRegistrando(false);
+            await refrescar();
+          }}
+        />
+      </Modal>
     </main>
   );
 }
@@ -324,9 +381,14 @@ export function Cuenta() {
 interface SelectorCuentasProps {
   perfiles: Perfiles | null;
   onEntrarCliente: () => void;
+  onRegistrar: () => void;
 }
 
-function SelectorCuentas({ perfiles, onEntrarCliente }: SelectorCuentasProps) {
+function SelectorCuentas({
+  perfiles,
+  onEntrarCliente,
+  onRegistrar,
+}: SelectorCuentasProps) {
   return (
     <section aria-labelledby="selector-cuentas">
       <header className="selector-header">
@@ -380,6 +442,15 @@ function SelectorCuentas({ perfiles, onEntrarCliente }: SelectorCuentasProps) {
           with their figures, their last access and the finder.
         */}
         <p className="business-card-pie">
+          {/*
+            **And the door to a NEW business.** The card is the menu of
+            her businesses, and a menu that cannot add one is a menu
+            that only takes things away. The form opens in the system's
+            modal, the same one the page of "Mis negocios" opens.
+          */}
+          <button type="button" className="action-secondary" onClick={onRegistrar}>
+            + Registrar negocio
+          </button>
           <a className="action-primary" href="/app/negocios/">
             Ver mis negocios
           </a>

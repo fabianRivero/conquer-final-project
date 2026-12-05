@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAvisos } from "../components/Avisos";
 import { FormularioTienda } from "../components/FormularioTienda";
+import { Modal } from "../components/Modal";
 import { cuenta, PerfilTienda, Perfiles } from "../api/cuenta";
 import { cuerpo } from "../api/http";
 
@@ -219,7 +220,7 @@ export function Negocios() {
         <button
           type="button"
           className="action-primary"
-          onClick={() => setRegistrando((valor) => !valor)}
+          onClick={() => setRegistrando(true)}
         >
           + Registrar negocio
         </button>
@@ -282,7 +283,7 @@ export function Negocios() {
         <button
           type="button"
           className="negocios-nuevo"
-          onClick={() => setRegistrando((valor) => !valor)}
+          onClick={() => setRegistrando(true)}
         >
           <span className="negocios-nuevo-icono" aria-hidden="true">
             +
@@ -293,34 +294,73 @@ export function Negocios() {
       </div>
 
       {/*
-        **The form of the new business.** It is here and not in the
-        account's client side only, because this is the page she comes
-        to when she wants a business - and the form is ONE form, en las
-        dos superficies.
+        **The form of the new business, in the system's modal.**
+
+        **It is ONE modal for the whole application**, and the form of
+        a new business is one of the things it holds: a form that
+        opens as a block of the page is a form that covers the list
+        she was reading and pushes the page down. The modal is over
+        the page, it closes with `Escape` and it gives the focus back
+        to the button that opened it.
+
+        **It is the same form of the account's client side**, and it is
+        the same component: one form, two places - and a form that
+        exists twice is a form that changes once and forgets the other.
       */}
-      {registrando ? (
-        <section className="negocios-registro" aria-labelledby="registro-negocio">
-          <h2 id="registro-negocio">Registrar un negocio</h2>
-          <FormularioTienda
-            onCrear={async (nombre, direccion, nif, usuarioNegocio, claveNegocio) => {
-              const respuesta = await cuenta.crearPerfilTienda(
-                nombre,
-                direccion,
-                nif,
-                usuarioNegocio,
-                claveNegocio,
-              );
-              if (!respuesta.ok) {
-                const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                avisos.error(fallo?.codigo_error ?? "no se pudo crear el negocio");
-                return;
-              }
-              setRegistrando(false);
-              await leer();
-            }}
-          />
-        </section>
-      ) : null}
+      <Modal
+        abierto={registrando}
+        titulo="Registrar un negocio"
+        descripcion="El negocio tendrá su propio usuario y su propia contraseña."
+        onCerrar={() => setRegistrando(false)}
+        pie={
+          <>
+            <button
+              type="button"
+              className="action-secondary"
+              onClick={() => setRegistrando(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="formulario-negocio"
+              className="action-primary"
+            >
+              Crear negocio
+            </button>
+          </>
+        }
+      >
+        <FormularioTienda
+          id="formulario-negocio"
+          titulo={null}
+          onCrear={async (nombre, direccion, nif, usuarioNegocio, claveNegocio) => {
+            const respuesta = await cuenta.crearPerfilTienda(
+              nombre,
+              direccion,
+              nif,
+              usuarioNegocio,
+              claveNegocio,
+            );
+            if (!respuesta.ok) {
+              const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+              avisos.error(fallo?.codigo_error ?? "no se pudo crear el negocio");
+              return;
+            }
+            /*
+             * **The creation says it happened.**
+             *
+             * The notice is the SYSTEM's one - the corner of the
+             * screen, ten seconds, and it gets out of the way. The page
+             * does not go anywhere, so the notice lives here and not
+             * in the session's storage.
+             */
+            avisos.exito("Negocio creado. Ya puedes entrar.");
+            setRegistrando(false);
+            await leer();
+          }}
+        />
+      </Modal>
 
       {/*
         **The note about the credentials.** The person is already signed

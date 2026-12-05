@@ -158,3 +158,26 @@ body.modal-abierto {
 .modal-caja textarea:focus {
   @include campo-enfocado;
 }
+
+/**
+ * The form of a new business, inside the modal.
+ *
+ * **The shell paints the FIELDS; the GRID is the form's own.** The
+ * modal holds several forms and each one asks for its own rhythm, and
+ * this one asks for a gap between its fields. The rule is named after
+ * the form and not after the modal, so the other forms of the modal
+ * keep the shape they had.
+ */
+.modal-caja .formulario-tienda {
+  display: grid;
+  gap: 12px;
+}
+
+/**
+ * **And the label sits on its field with the same rhythm.** The shell
+ * leaves the label with a margin of its own, and that margin plus the
+ * grid's gap would say two different distances in the same form.
+ */
+.modal-caja .formulario-tienda label {
+  margin-bottom: 0;
+}

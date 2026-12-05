@@ -39,11 +39,12 @@
   @include campo-enfocado;
 }
 
-.negocios-registro input {
-  width: 100%;
-  @include campo-base(var(--radius-sm), 13px 15px);
-  color: var(--color-text);
-}
+/**
+ * The fields of the form of a new business are painted by the MODAL
+ * that holds it: `.modal-caja input` in `_modal.scss`. The rule that
+ * lived here for the block that is gone was a rule for a block that
+ * no longer exists.
+ */
 
 .dashboard-page input,
 .dashboard-page select {
