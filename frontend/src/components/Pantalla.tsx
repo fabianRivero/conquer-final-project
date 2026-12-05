@@ -36,10 +36,6 @@ export interface PantallaProps {
   onConfirmar: () => Promise<void>;
   /** The owner's action: cancel the proposal. */
   onCancelar: () => Promise<void>;
-  /** The refusal of the API, if there was one. */
-  error?: string | null;
-  /** What happened, for the owner to read. */
-  aviso?: string | null;
 }
 
 export function Pantalla({
@@ -47,8 +43,6 @@ export function Pantalla({
   total,
   onConfirmar,
   onCancelar,
-  error,
-  aviso,
 }: PantallaProps) {
   const [ocupado, setOcupado] = useState(false);
 
@@ -109,8 +103,6 @@ export function Pantalla({
         Cancelar
       </button>
 
-      {aviso ? <p data-aviso>{aviso}</p> : null}
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }

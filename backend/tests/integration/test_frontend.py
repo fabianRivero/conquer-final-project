@@ -490,6 +490,95 @@ def test_las_dos_puertas_avisan_lo_que_pasa():
     assert "avisos.exito(" in acceso
 
 
+def _tsx() -> list[Path]:
+    """Every TSX file of the frontend."""
+    return sorted((FRONTEND / "src").rglob("*.tsx"))
+
+
+def test_ninguna_superficie_declara_su_propio_aviso():
+    """**There is ONE notices component, and no surface has a notice of its own.**
+
+    The notices of the application are a corner of the screen: they say
+    what happened, they say it once, and they get out of the way. A
+    surface that keeps a paragraph of its own - an error under the
+    button, a success under the form - says the same thing in a second
+    place, in a second style, and the person has to learn two rules.
+
+    **The loading marker is not a notice.** "Cargando..." says that the
+    page is waiting for the data; it is not the report of an action, and
+    it stays where it is.
+    """
+    for fichero in _tsx():
+        if fichero.name == "Avisos.tsx":
+            # **The notices component IS the notice.** It is the one
+            # place of the application that renders one, and that is why
+            # it is the one place allowed to.
+            continue
+        codigo = _codigo(fichero)
+
+        # **No surface declares an alert of its own.**
+        assert 'role="alert"' not in codigo, (
+            f"{fichero.name} declara su propia alerta"
+        )
+        # **And no surface renders a notice of its own.**
+        propio = re.search(r"<p[^>]*>\s*\{\s*(error|aviso)\b", codigo)
+        assert propio is None, (
+            f"{fichero.name} renderiza su propio aviso: "
+            f"{propio.group(0) if propio else ''}"
+        )
+
+
+def test_las_superficies_avisan_por_el_sistema():
+    """**Every surface that reports something reports it through the notices.**
+
+    The surfaces that do things - the board, the account, the business's
+    door, the client's page and the list of businesses - all raise the
+    notices of the system: the same corner, the same ten seconds, the
+    same voice.
+    """
+    for nombre in (
+        "Cuenta.tsx",
+        "Mostrador.tsx",
+        "Negocios.tsx",
+        "Posicion.tsx",
+        "Propuesta.tsx",
+    ):
+        codigo = _codigo(FRONTEND / "src" / "surfaces" / nombre)
+
+        assert "useAvisos" in codigo, f"{nombre} no usa los avisos del sistema"
+        assert "avisos.error(" in codigo, f"{nombre} no avisa del fallo"
+
+
+def test_el_marcador_de_carga_no_es_un_aviso_y_se_queda():
+    """**"Cargando..." is not a notice, and it does not leave.**
+
+    The marker says that the page is waiting for the data. It is not
+    the report of an action, so it does not go to the corner and it does
+    not disappear by itself: it goes when the data arrives.
+    """
+    for nombre in ("Posicion.tsx", "Propuesta.tsx"):
+        codigo = _codigo(FRONTEND / "src" / "surfaces" / nombre)
+
+        assert "Cargando..." in codigo, f"{nombre} perdio su marcador de carga"
+
+
+def test_los_sign_outs_dicen_que_se_hizo():
+    """**Every sign-out says it happened.**
+
+    The business's sign-out already said it, through the notices of the
+    system, and the page it lands on is the one that shows it. **The
+    account's sign-out and the board's sign-out said nothing**: the
+    person closed the session and the only proof was the page that
+    opened.
+    """
+    for nombre in ("Cuenta.tsx", "Posicion.tsx"):
+        codigo = _codigo(FRONTEND / "src" / "surfaces" / nombre)
+
+        assert "avisos.paraLaSiguientePagina(" in codigo, (
+            f"{nombre} cierra la sesion sin decir que lo hizo"
+        )
+
+
 def test_el_exito_de_las_puertas_sobrevive_a_la_navegacion():
     """**The success is written down BEFORE the page goes away.**
 

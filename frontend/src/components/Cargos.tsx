@@ -26,7 +26,6 @@ export interface CargosProps {
   cargos: Cargo[];
   /** Her proposal: she proposes to pay, and the shop is named. */
   onProponerPago: (importe: string, tienda: string) => Promise<void>;
-  error?: string | null;
 }
 
 /** The states of a charge, in the words of the person. */
@@ -36,7 +35,7 @@ const ESTADO = {
   pagado: "Pagado",
 } as const;
 
-export function Cargos({ cargos, onProponerPago, error }: CargosProps) {
+export function Cargos({ cargos, onProponerPago }: CargosProps) {
   const [importe, setImporte] = useState("");
   const [tienda, setTienda] = useState("");
 
@@ -129,7 +128,6 @@ export function Cargos({ cargos, onProponerPago, error }: CargosProps) {
         </select>
         <button type="submit">Proponer</button>
       </form>
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }

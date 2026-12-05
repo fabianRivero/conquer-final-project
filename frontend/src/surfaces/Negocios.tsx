@@ -24,6 +24,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { useAvisos } from "../components/Avisos";
 import { FormularioTienda } from "../components/FormularioTienda";
 import { cuenta, PerfilTienda, Perfiles } from "../api/cuenta";
 import { cuerpo } from "../api/http";
@@ -138,10 +139,18 @@ function etiquetaSinCifras(tienda: PerfilTienda): string {
 
 export function Negocios() {
   const [perfiles, setPerfiles] = useState<Perfiles | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [registrando, setRegistrando] = useState(false);
+
+  /*
+   * **The page says what it did, through the system's notices.**
+   *
+   * Registering a business is an action, and the person who does it has
+   * to be told whether it happened - in the corner of the screen, and
+   * not in a paragraph that the page carries on its own.
+   */
+  const avisos = useAvisos();
 
   /**
    * **The page reads itself when it opens.**
@@ -215,8 +224,6 @@ export function Negocios() {
           + Registrar negocio
         </button>
       </header>
-
-      {error ? <p role="alert">{error}</p> : null}
 
       {/*
         **The finder.** The search narrows the list by name, and the
@@ -305,14 +312,12 @@ export function Negocios() {
               );
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "no se pudo crear el negocio");
+                avisos.error(fallo?.codigo_error ?? "no se pudo crear el negocio");
                 return;
               }
-              setError(null);
               setRegistrando(false);
               await leer();
             }}
-            error={error}
           />
         </section>
       ) : null}

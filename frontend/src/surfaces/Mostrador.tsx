@@ -21,6 +21,7 @@ import { useCallback, useState } from "react";
 
 import { staff } from "../api/staff";
 import { cuerpo } from "../api/http";
+import { useAvisos } from "../components/Avisos";
 
 /** One person the search found. */
 interface Hallada {
@@ -33,32 +34,35 @@ interface Hallada {
 export function Mostrador() {
   const [username, setUsername] = useState("");
   const [halladas, setHalladas] = useState<Hallada[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+
+  /*
+   * **The counter says what it did, through the system's notices.**
+   *
+   * The search is an action, and its outcome - the people it found, or
+   * the failure - is told in the corner of the screen, and not in a
+   * paragraph that the page carries on its own.
+   */
+  const avisos = useAvisos();
 
   const buscar = useCallback(async () => {
     const respuesta = await staff.buscarEnElMostrador(username.trim());
     if (!respuesta.ok) {
       const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-      setError(fallo?.codigo_error ?? "no se pudo buscar");
+      avisos.error(fallo?.codigo_error ?? "no se pudo buscar");
       return;
     }
     const encontradas = await cuerpo<Hallada[]>(respuesta) ?? [];
     setHalladas(encontradas);
-    setError(null);
-    setAviso(
+    avisos.info(
       encontradas.length === 0
         ? "Ningun persona de esta tienda tiene ese nombre de usuario."
         : `${encontradas.length} persona(s) encontrada(s).`,
     );
-  }, [username]);
+  }, [username, avisos]);
 
   return (
     <main className="dashboard-page counter-page">
       <h1>Mostrador</h1>
-      {error ? <p role="alert">{error}</p> : null}
-      {aviso ? <p role="status">{aviso}</p> : null}
-
       <section aria-labelledby="buscar">
         <h2 id="buscar">Buscar a una persona</h2>
         <p>

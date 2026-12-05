@@ -21,6 +21,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useAvisos } from "../components/Avisos";
 import { Cargos } from "../components/Cargos";
 import { Fiados } from "../components/Fiados";
 import { FormularioTienda } from "../components/FormularioTienda";
@@ -48,8 +49,16 @@ export function Cuenta() {
   const [susVinculos, setSusVinculos] = useState<Vinculo[]>([]);
   const [susFiados, setSusFiados] = useState<Fiado[]>([]);
   const [susCargos, setSusCargos] = useState<Cargo[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+
+  /*
+   * **The account says what it did, through the system's notices.**
+   *
+   * Accepting a link, answering a fiado, proposing a payment and
+   * claiming a row are actions, and the person who does them has to be
+   * told whether they happened - in the corner of the screen, and not
+   * in a paragraph that the page carries on its own.
+   */
+  const avisos = useAvisos();
 
   const refrescar = useCallback(async () => {
     const respuesta = await cuenta.perfiles();
@@ -109,20 +118,23 @@ export function Cuenta() {
           onClick={async () => {
             const respuesta = await cuenta.logout();
             const datos = await cuerpo<{ redirigir?: string }>(respuesta);
+            /*
+             * **The sign-out has to survive the navigation.** The door
+             * reloads the page, so the notice is written down and the
+             * page that opens next is the one that shows it.
+             */
+            avisos.paraLaSiguientePagina("Sesión cerrada correctamente", "exito");
             window.location.assign(datos?.redirigir ?? "/login/");
           }}
         >
           Cerrar sesión
         </button>
       </header>
-      {error ? <p role="alert">{error}</p> : null}
-      {aviso ? <p role="status">{aviso}</p> : null}
 
       {pantalla === "selector" ? (
         <SelectorCuentas
           perfiles={perfiles}
           onEntrarCliente={() => setPantalla("cliente")}
-          error={error}
         />
       ) : (
         <section aria-labelledby="perfiles">
@@ -154,10 +166,9 @@ export function Cuenta() {
                   const fallo = await cuerpo<{ codigo_error?: string }>(
                     respuesta,
                   );
-                  setError(fallo?.codigo_error ?? "no se pudo crear el perfil");
+                  avisos.error(fallo?.codigo_error ?? "no se pudo crear el perfil");
                   return;
                 }
-                setError(null);
                 await refrescar();
               }}
             >
@@ -186,23 +197,20 @@ export function Cuenta() {
               const respuesta = await vinculosApi.aceptar(vinculoId);
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "no se pudo aceptar");
+                avisos.error(fallo?.codigo_error ?? "no se pudo aceptar");
                 return;
               }
-              setError(null);
               await refrescar();
             }}
             onRechazar={async (vinculoId) => {
               const respuesta = await vinculosApi.rechazar(vinculoId);
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "no se pudo rechazar");
+                avisos.error(fallo?.codigo_error ?? "no se pudo rechazar");
                 return;
               }
-              setError(null);
               await refrescar();
             }}
-            error={error}
           />
 
           {/*
@@ -219,11 +227,10 @@ export function Cuenta() {
                 const fallo = await cuerpo<{ codigo_error?: string }>(
                   respuesta,
                 );
-                setError(fallo?.codigo_error ?? "no se pudo aceptar");
+                avisos.error(fallo?.codigo_error ?? "no se pudo aceptar");
                 return;
               }
-              setError(null);
-              setAviso("Aceptaste el fiado.");
+              avisos.exito("Aceptaste el fiado.");
               await refrescar();
             }}
             onRechazar={async (fiadoId, motivo) => {
@@ -232,14 +239,12 @@ export function Cuenta() {
                 const fallo = await cuerpo<{ codigo_error?: string }>(
                   respuesta,
                 );
-                setError(fallo?.codigo_error ?? "no se pudo rechazar");
+                avisos.error(fallo?.codigo_error ?? "no se pudo rechazar");
                 return;
               }
-              setError(null);
-              setAviso("Rechazaste el fiado.");
+              avisos.exito("Rechazaste el fiado.");
               await refrescar();
             }}
-            error={error}
           />
 
           {/*
@@ -258,14 +263,12 @@ export function Cuenta() {
                 const fallo = await cuerpo<{ codigo_error?: string }>(
                   respuesta,
                 );
-                setError(fallo?.codigo_error ?? "no se pudo proponer el pago");
+                avisos.error(fallo?.codigo_error ?? "no se pudo proponer el pago");
                 return;
               }
-              setError(null);
-              setAviso("Propusiste el pago. La tienda lo valida.");
+              avisos.exito("Propusiste el pago. La tienda lo valida.");
               await refrescar();
             }}
-            error={error}
           />
 
           {/*
@@ -286,14 +289,12 @@ export function Cuenta() {
                   const fallo = await cuerpo<{ codigo_error?: string }>(
                     respuesta,
                   );
-                  setError(fallo?.codigo_error ?? "no se pudo reclamar");
+                  avisos.error(fallo?.codigo_error ?? "no se pudo reclamar");
                   return;
                 }
-                setError(null);
-                setAviso("Reclamaste tu ficha. Ya puedes ver tus tiendas.");
+                avisos.exito("Reclamaste tu ficha. Ya puedes ver tus tiendas.");
                 await refrescar();
               }}
-              error={error}
             />
           ) : null}
 
@@ -308,13 +309,11 @@ export function Cuenta() {
               );
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "no se pudo crear el negocio");
+                avisos.error(fallo?.codigo_error ?? "no se pudo crear el negocio");
                 return;
               }
-              setError(null);
               await refrescar();
             }}
-            error={error}
           />
         </section>
       )}
@@ -325,10 +324,9 @@ export function Cuenta() {
 interface SelectorCuentasProps {
   perfiles: Perfiles | null;
   onEntrarCliente: () => void;
-  error?: string | null;
 }
 
-function SelectorCuentas({ perfiles, onEntrarCliente, error }: SelectorCuentasProps) {
+function SelectorCuentas({ perfiles, onEntrarCliente }: SelectorCuentasProps) {
   return (
     <section aria-labelledby="selector-cuentas">
       <header className="selector-header">
@@ -388,14 +386,12 @@ function SelectorCuentas({ perfiles, onEntrarCliente, error }: SelectorCuentasPr
         </p>
       </section>
       </div>
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }
 
 interface FormularioReclamarProps {
   onReclamar: (alias: string) => Promise<void>;
-  error?: string | null;
 }
 
 /**
@@ -408,7 +404,7 @@ interface FormularioReclamarProps {
  * The alias is not a secret: it is the name the shop calls her by, and
  * the shop says it out loud.
  */
-function FormularioReclamar({ onReclamar, error }: FormularioReclamarProps) {
+function FormularioReclamar({ onReclamar }: FormularioReclamarProps) {
   const [alias, setAlias] = useState("");
 
   async function enviar(evento: React.FormEvent) {
@@ -433,7 +429,6 @@ function FormularioReclamar({ onReclamar, error }: FormularioReclamarProps) {
         required
       />
       <button type="submit">Reclamar</button>
-      {error ? <p role="alert">{error}</p> : null}
     </form>
   );
 }

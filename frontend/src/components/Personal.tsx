@@ -45,10 +45,9 @@ export interface PersonalProps {
   ) => Promise<void>;
   /** The owner's act: take a staff member off the shop. */
   onBaja: (usuarioId: number) => Promise<void>;
-  error?: string | null;
 }
 
-export function Personal({ miembros, onAlta, onCambiarCredenciales, onBaja, error }: PersonalProps) {
+export function Personal({ miembros, onAlta, onCambiarCredenciales, onBaja }: PersonalProps) {
   const [usuarioPersonal, setUsuarioPersonal] = useState("");
   const [usuarioNegocio, setUsuarioNegocio] = useState("");
   const [claveNegocio, setClaveNegocio] = useState("");
@@ -160,7 +159,6 @@ export function Personal({ miembros, onAlta, onCambiarCredenciales, onBaja, erro
           />
         ) : null,
       )}
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }

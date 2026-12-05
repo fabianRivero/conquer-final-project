@@ -19,11 +19,9 @@ export interface CierreProps {
   } | null;
   /** The owner's action: post the count. */
   onCerrar: (contado: string) => Promise<void>;
-  /** The refusal of the API, if there was one. */
-  error?: string | null;
 }
 
-export function CerrarDia({ cierreHoy, onCerrar, error }: CierreProps) {
+export function CerrarDia({ cierreHoy, onCerrar }: CierreProps) {
   const [contado, setContado] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -71,7 +69,6 @@ export function CerrarDia({ cierreHoy, onCerrar, error }: CierreProps) {
           Cerrar el dia
         </button>
       </form>
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }

@@ -33,6 +33,7 @@ import { personal as personalApi, Miembro } from "../api/personal";
 import { cuenta as cuentaApi } from "../api/cuenta";
 import { staff } from "../api/staff";
 import { cuerpo } from "../api/http";
+import { useAvisos } from "../components/Avisos";
 
 /** The owner's payload. */
 interface TableroDueño {
@@ -95,7 +96,6 @@ function esDelDueño(tablero: Tablero): tablero is TableroDueño {
 
 export function Posicion() {
   const [tablero, setTablero] = useState<Tablero | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [clientes, setClientes] = useState<{ id: number; alias: string }[]>([]);
   const [productos, setProductos] = useState<{
     id: number;
@@ -116,20 +116,29 @@ export function Posicion() {
   );
   const [miembros, setMiembros] = useState<Miembro[]>([]);
 
+  /*
+   * **The board says what it did, through the system's notices.**
+   *
+   * Closing the day, preparing a proposal, giving an account and
+   * removing one are actions, and the person who does them has to be
+   * told whether they happened - in the corner of the screen, and not
+   * in a paragraph that the page carries on its own.
+   */
+  const avisos = useAvisos();
+
   const refrescar = useCallback(async () => {
     try {
       const respuesta = await staff.posicion();
       if (!respuesta.ok) {
         const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-        setError(fallo?.codigo_error ?? "el tablero no se pudo leer");
+        avisos.error(fallo?.codigo_error ?? "el tablero no se pudo leer");
         return;
       }
       setTablero(await cuerpo<Tablero>(respuesta));
-      setError(null);
     } catch {
-      setError("el tablero no se pudo leer");
+      avisos.error("el tablero no se pudo leer");
     }
-  }, []);
+  }, [avisos]);
 
   useEffect(() => {
     void refrescar();
@@ -221,7 +230,7 @@ export function Posicion() {
     return (
       <main className="dashboard-page">
         <h1>Tablero</h1>
-        {error ? <p role="alert">{error}</p> : <p>Cargando...</p>}
+        <p>Cargando...</p>
       </main>
     );
   }
@@ -241,13 +250,18 @@ export function Posicion() {
           onClick={async () => {
             const respuesta = await cuentaApi.salirNegocio();
             const datos = await cuerpo<{ redirigir?: string }>(respuesta);
+            /*
+             * **The sign-out has to survive the navigation.** The door
+             * reloads the page, so the notice is written down and the
+             * page that opens next is the one that shows it.
+             */
+            avisos.paraLaSiguientePagina("Sesión cerrada correctamente", "exito");
             window.location.assign(datos?.redirigir ?? "/login/");
           }}
         >
           Salir del negocio
         </button>
       </header>
-      {error ? <p role="alert">{error}</p> : null}
 
       {esDelDueño(tablero) ? (
         <>
@@ -265,12 +279,11 @@ export function Posicion() {
               const respuesta = await staff.cerrarDia({ date: hoy, contado });
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "el cierre no se pudo registrar");
+                avisos.error(fallo?.codigo_error ?? "el cierre no se pudo registrar");
                 return;
               }
               await refrescar();
             }}
-            error={error}
           />
           <PropuestaForm
             clientes={clientes}
@@ -283,10 +296,9 @@ export function Posicion() {
               });
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "la propuesta no se pudo preparar");
+                avisos.error(fallo?.codigo_error ?? "la propuesta no se pudo preparar");
               }
             }}
-            error={error}
           />
           {/*
             The shop's staff: the OWNER's alone. Administrating the staff
@@ -304,10 +316,9 @@ export function Posicion() {
               );
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "no se pudo dar de alta");
+                avisos.error(fallo?.codigo_error ?? "no se pudo dar de alta");
                 return;
               }
-              setError(null);
               await recargarPersonal();
             }}
             onCambiarCredenciales={async (miembroId, usuarioNegocio, claveNegocio) => {
@@ -318,23 +329,20 @@ export function Posicion() {
               );
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "no se pudieron renovar las credenciales");
+                avisos.error(fallo?.codigo_error ?? "no se pudieron renovar las credenciales");
                 return;
               }
-              setError(null);
               await recargarPersonal();
             }}
             onBaja={async (miembroId) => {
               const respuesta = await personalApi.baja(miembroId);
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "no se pudo quitar");
+                avisos.error(fallo?.codigo_error ?? "no se pudo quitar");
                 return;
               }
-              setError(null);
               await recargarPersonal();
             }}
-            error={error}
           />
         </>
       ) : (
@@ -347,10 +355,9 @@ export function Posicion() {
               const respuesta = await staff.cerrarDia({ date: hoy, contado });
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "el cierre no se pudo registrar");
+                avisos.error(fallo?.codigo_error ?? "el cierre no se pudo registrar");
               }
             }}
-            error={error}
           />
           {/*
             The `dependiente` prepares the fiados too, so it gets the
@@ -371,10 +378,9 @@ export function Posicion() {
               });
               if (!respuesta.ok) {
                 const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                setError(fallo?.codigo_error ?? "la propuesta no se pudo preparar");
+                avisos.error(fallo?.codigo_error ?? "la propuesta no se pudo preparar");
               }
             }}
-            error={error}
           />
         </>
       )}
@@ -389,7 +395,6 @@ export function Posicion() {
           await staff.rechazarPago(pagoId);
           await refrescar();
         }}
-        error={error}
       />
     </main>
   );

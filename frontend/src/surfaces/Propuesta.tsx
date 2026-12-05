@@ -19,6 +19,7 @@ import { useParams } from "react-router-dom";
 import { Pantalla } from "../components/Pantalla";
 import { staff } from "../api/staff";
 import { cuerpo } from "../api/http";
+import { useAvisos } from "../components/Avisos";
 
 interface PantallaPayload {
   lineas: {
@@ -33,8 +34,16 @@ interface PantallaPayload {
 export function Propuesta() {
   const { id } = useParams();
   const [pantalla, setPantalla] = useState<PantallaPayload | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+
+  /*
+   * **The screen says what it did, through the system's notices.**
+   *
+   * Confirming or refusing a proposal is the act the whole project
+   * turns on, and the person who gives it has to be told whether it
+   * happened - in the corner of the screen, and not in a paragraph
+   * that the page carries on its own.
+   */
+  const avisos = useAvisos();
 
   const refrescar = useCallback(async () => {
     if (!id) {
@@ -44,15 +53,14 @@ export function Propuesta() {
       const respuesta = await staff.pantallaPropuesta(Number(id));
       if (!respuesta.ok) {
         const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-        setError(fallo?.codigo_error ?? "la propuesta no se pudo leer");
+        avisos.error(fallo?.codigo_error ?? "la propuesta no se pudo leer");
         return;
       }
       setPantalla(await cuerpo<PantallaPayload>(respuesta));
-      setError(null);
     } catch {
-      setError("la propuesta no se pudo leer");
+      avisos.error("la propuesta no se pudo leer");
     }
-  }, [id]);
+  }, [id, avisos]);
 
   useEffect(() => {
     void refrescar();
@@ -62,7 +70,7 @@ export function Propuesta() {
     return (
       <main className="dashboard-page proposal-page">
         <h1>Propuesta</h1>
-        {error ? <p role="alert">{error}</p> : <p>Cargando...</p>}
+        <p>Cargando...</p>
       </main>
     );
   }
@@ -77,24 +85,20 @@ export function Propuesta() {
           const respuesta = await staff.confirmarPropuesta(Number(id));
           if (!respuesta.ok) {
             const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-            setError(fallo?.codigo_error ?? "no se pudo confirmar");
+            avisos.error(fallo?.codigo_error ?? "no se pudo confirmar");
             return;
           }
-          setAviso("Confirmada. El cargo ya es deuda.");
-          setError(null);
+          avisos.exito("Confirmada. El cargo ya es deuda.");
         }}
         onCancelar={async () => {
           const respuesta = await staff.cancelarPropuesta(Number(id));
           if (!respuesta.ok) {
             const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-            setError(fallo?.codigo_error ?? "no se pudo cancelar");
+            avisos.error(fallo?.codigo_error ?? "no se pudo cancelar");
             return;
           }
-          setAviso("Cancelada. No hay deuda.");
-          setError(null);
+          avisos.exito("Cancelada. No hay deuda.");
         }}
-        error={error}
-        aviso={aviso}
       />
     </main>
   );

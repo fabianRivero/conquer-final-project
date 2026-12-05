@@ -27,14 +27,12 @@ export interface PagosPropuestosProps {
   onValidar: (pagoId: number) => Promise<void>;
   /** The owner's action: reject the proposal. */
   onRechazar: (pagoId: number) => Promise<void>;
-  error?: string | null;
 }
 
 export function PagosPropuestos({
   pagos,
   onValidar,
   onRechazar,
-  error,
 }: PagosPropuestosProps) {
   const [ocupado, setOcupado] = useState(false);
 
@@ -91,7 +89,6 @@ export function PagosPropuestos({
           </tbody>
         </table>
       )}
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }

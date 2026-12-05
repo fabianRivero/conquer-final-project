@@ -29,14 +29,12 @@ export interface PropuestaFormProps {
     lineas: LineaPropuesta[],
     total?: string,
   ) => Promise<void>;
-  error?: string | null;
 }
 
 export function PropuestaForm({
   clientes,
   productos,
   onPreparar,
-  error,
 }: PropuestaFormProps) {
   const [clienteId, setClienteId] = useState("");
   const [lineas, setLineas] = useState<LineaPropuesta[]>([
@@ -157,7 +155,6 @@ export function PropuestaForm({
           Preparar
         </button>
       </form>
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }

@@ -23,10 +23,9 @@ export interface FormularioTiendaProps {
     usuarioNegocio: string,
     claveNegocio: string,
   ) => Promise<void>;
-  error?: string | null;
 }
 
-export function FormularioTienda({ onCrear, error }: FormularioTiendaProps) {
+export function FormularioTienda({ onCrear }: FormularioTiendaProps) {
   const [nombre, setNombre] = useState("");
   const [direccion, setDireccion] = useState("");
   const [nif, setNif] = useState("");
@@ -93,7 +92,6 @@ export function FormularioTienda({ onCrear, error }: FormularioTiendaProps) {
         required
       />
       <button type="submit">Crear</button>
-      {error ? <p role="alert">{error}</p> : null}
     </form>
   );
 }

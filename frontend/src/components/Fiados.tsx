@@ -26,7 +26,6 @@ export interface FiadosProps {
   onAceptar: (fiadoId: number) => Promise<void>;
   /** Her answer: she refuses, and she may say why. */
   onRechazar: (fiadoId: number, motivo: string) => Promise<void>;
-  error?: string | null;
 }
 
 /** The states of a fiado, in the words of the person. */
@@ -45,7 +44,6 @@ export function Fiados({
   fiados,
   onAceptar,
   onRechazar,
-  error,
 }: FiadosProps) {
   const [motivos, setMotivos] = useState<Record<number, string>>({});
   const [negando, setNegando] = useState<number | null>(null);
@@ -154,7 +152,6 @@ export function Fiados({
           </li>
         ))}
       </ul>
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }

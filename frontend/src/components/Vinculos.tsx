@@ -31,7 +31,6 @@ export interface VinculosProps {
   onAceptar: (vinculoId: number) => Promise<void>;
   /** Her answer: she refuses. */
   onRechazar: (vinculoId: number) => Promise<void>;
-  error?: string | null;
 }
 
 /** The states of a link, in the words of the client. */
@@ -42,7 +41,7 @@ const ESTADO = {
   eliminado: "Retirado por la tienda",
 } as const;
 
-export function Vinculos({ vinculos, onAceptar, onRechazar, error }: VinculosProps) {
+export function Vinculos({ vinculos, onAceptar, onRechazar }: VinculosProps) {
   return (
     <section aria-labelledby="vinculos">
       <h2 id="vinculos">Tus tiendas</h2>
@@ -93,7 +92,6 @@ export function Vinculos({ vinculos, onAceptar, onRechazar, error }: VinculosPro
           ))}
         </ul>
       )}
-      {error ? <p role="alert">{error}</p> : null}
     </section>
   );
 }
