@@ -112,7 +112,22 @@ export interface ProveedorAvisosProps {
 export function ProveedorAvisos({ children }: ProveedorAvisosProps) {
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const siguiente = useRef(1);
+  /**
+   * **The clock of each notice.**
+   *
+   * The × button cancels the clock of THAT notice, so a notice that was
+   * dismissed does not wait for its clock to fire.
+   */
   const temporizadores = useRef<Record<number, number>>({});
+  /**
+   * **Whether the page is still there.**
+   *
+   * The clock of a notice is the ONLY thing that removes it, and a page
+   * that is gone must not write its state - but the clock cannot be
+   * cleared when the page goes either, and this flag is what says that
+   * the page is gone.
+   */
+  const vivo = useRef(true);
 
   /**
    * **Every notice has its own clock.** The clock of a notice is not
@@ -127,6 +142,9 @@ export function ProveedorAvisos({ children }: ProveedorAvisosProps) {
 
     temporizadores.current[id] = window.setTimeout(() => {
       delete temporizadores.current[id];
+      if (!vivo.current) {
+        return;
+      }
       setAvisos((previos) => previos.filter((aviso) => aviso.id !== id));
     }, SEGUNDOS_DEL_AVISO * 1000);
   }, []);
@@ -171,15 +189,24 @@ export function ProveedorAvisos({ children }: ProveedorAvisosProps) {
   }, [añadir]);
 
   /**
-   * The clocks die with the page. A notice whose timer fires after the
-   * page is gone would set the state of a component that is not there.
+   * **The page that is gone does not write.**
+   *
+   * React's StrictMode MOUNTS, UNMOUNTS and MOUNTS again. The flag is
+   * raised again on the second mount, and **the clocks are NOT
+   * cleared**: they are the only thing that removes a notice, and a
+   * cleanup that took them would leave the notice that the page had
+   * just shown on the screen for ever - with no clock left to remove
+   * it.
+   *
+   * **And this is why it only showed in the dev server.** The
+   * production bundle does not mount twice, so there the notice always
+   * left by itself - and the person who works with the dev server was
+   * the one who said that the notices do not go.
    */
   useEffect(() => {
-    const reloj = temporizadores.current;
+    vivo.current = true;
     return () => {
-      Object.keys(reloj).forEach((clave) => {
-        window.clearTimeout(reloj[Number(clave)]);
-      });
+      vivo.current = false;
     };
   }, []);
 

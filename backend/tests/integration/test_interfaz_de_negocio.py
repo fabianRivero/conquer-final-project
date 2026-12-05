@@ -191,6 +191,39 @@ def test_los_avisos_duran_diez_segundos_y_se_van_solos():
     assert "setTimeout" in codigo
 
 
+def test_el_reloj_del_aviso_no_muere_con_el_montaje():
+    """**The clock of a notice is the ONLY thing that removes it.**
+
+    React's StrictMode MOUNTS, UNMOUNTS and MOUNTS again, and a cleanup
+    that cleared every clock when the page went would leave the notice
+    that the page had just shown on the screen FOR EVER: the clock that
+    had to remove it is the one that was cleared.
+
+    **And it is the dev server where it shows.** The production bundle
+    does not mount twice, so the notice there always left by itself -
+    and the person who works with the dev server is the one who says
+    that the notices do not go.
+
+    So the clocks are not cleared in bulk, and a page that is gone does
+    not write its state.
+    """
+    codigo = _codigo(SRC / "components" / "Avisos.tsx")
+
+    # **A notice leaves with its own clock.**
+    assert "setTimeout" in codigo
+    # **And the × button cancels the clock of THAT notice.**
+    assert "clearTimeout" in codigo
+    # **And no cleanup takes the clocks away in bulk.**
+    assert "Object.keys(" not in codigo, (
+        "los relojes se limpian en bloque al montar la pagina: "
+        "el aviso se queda en pantalla"
+    )
+    # **And the clock only writes if the page is still there.**
+    assert re.search(r"if \(!vivo\.current\)", codigo), (
+        "el reloj escribe el estado de una pagina que ya no esta"
+    )
+
+
 def test_los_avisos_estan_en_la_esquina_superior_izquierda():
     """**Top left.** The top right is where the menu of the business's
     profile is, and a notice under it would cover the way out."""
