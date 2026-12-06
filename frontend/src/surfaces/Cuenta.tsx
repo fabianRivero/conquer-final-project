@@ -20,13 +20,14 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useAvisos } from "../components/Avisos";
 import { Cargos } from "../components/Cargos";
 import { Fiados } from "../components/Fiados";
 import { FormularioTienda } from "../components/FormularioTienda";
 import { Modal } from "../components/Modal";
-import { Vinculos } from "../components/Vinculos";
+import { EstadoVinculos, Vinculos } from "../components/Vinculos";
 import { cuenta, PerfilTienda, Perfiles } from "../api/cuenta";
 import { fiados as fiadosApi, Cargo, Fiado } from "../api/fiados";
 import { vinculos as vinculosApi, Vinculo } from "../api/vinculos";
@@ -34,6 +35,22 @@ import { cuerpo } from "../api/http";
 
 /** What the surface is showing. */
 type Pantalla = "selector" | "cliente";
+
+/**
+ * **The door of the account, and it is in the URL.**
+ *
+ * The account is ONE page with two doors - the client's and the
+ * businesses' - and the door she is in has to survive a refresh: she
+ * was answering the shop's question, the page was reloaded, and the
+ * menu took her away from the answer she was giving.
+ *
+ * **The URL is where a view lives.** The parameter names the door, so
+ * the reload opens the same one, and the door can be shared and the
+ * browser's back button walks it. And the account stores NOTHING in
+ * the browser: a word in the URL is a word in the address bar, and
+ * nothing of hers lies in a storage.
+ */
+const PARAMETRO_PUERTA = "puerta";
 
 /**
  * **How many businesses the card shows.**
@@ -45,12 +62,50 @@ type Pantalla = "selector" | "cliente";
 const NEGOCIOS_EN_EL_CUADRO = 5;
 
 export function Cuenta() {
-  const [pantalla, setPantalla] = useState<Pantalla>("selector");
+  const [parametros, cambiarParametros] = useSearchParams();
+
+  /**
+   * **The door the account shows.**
+   *
+   * It is READ from the URL and it is WRITTEN to it: the account has
+   * two doors, and the one she is in is part of where she is.
+   */
+  const pantalla: Pantalla =
+    parametros.get(PARAMETRO_PUERTA) === "cliente" ? "cliente" : "selector";
+
+  /** The door she opens. */
+  const setPantalla = useCallback(
+    (puerta: Pantalla) => {
+      if (puerta === "cliente") {
+        cambiarParametros({ [PARAMETRO_PUERTA]: "cliente" });
+        return;
+      }
+      cambiarParametros({});
+    },
+    [cambiarParametros],
+  );
+
   const [perfiles, setPerfiles] = useState<Perfiles | null>(null);
   const [susVinculos, setSusVinculos] = useState<Vinculo[]>([]);
   const [susFiados, setSusFiados] = useState<Fiado[]>([]);
   const [susCargos, setSusCargos] = useState<Cargo[]>([]);
   const [registrando, setRegistrando] = useState(false);
+  /**
+   * **Whether she has a client profile.**
+   *
+   * The link's routes are the CLIENT's - the server refuses a session
+   * without a profile - so this is what opens them. And it is what
+   * tells an empty list from a list that was never read.
+   */
+  const [tienePerfilCliente, setTienePerfilCliente] = useState(false);
+  /**
+   * **Whether the links were READ.**
+   *
+   * An empty list and a list that was never read are two different
+   * things, and the surface may not confuse them: one says that no
+   * shop has asked her, and the other says nothing at all.
+   */
+  const [vinculosLeidos, setVinculosLeidos] = useState(false);
 
   /*
    * **The account says what it did, through the system's notices.**
@@ -73,25 +128,88 @@ export function Cuenta() {
       window.location.assign("/login/");
       return;
     }
-    setPerfiles(await cuerpo<Perfiles>(respuesta));
-    setPantalla("selector");
+    const losPerfiles = await cuerpo<Perfiles>(respuesta);
+    setPerfiles(losPerfiles);
+    setTienePerfilCliente(Boolean(losPerfiles?.cliente));
+    /*
+     * **The refresh does NOT move her.**
+     *
+     * The account is read again after every action - accepting the
+     * shop's question, answering a fiado, proposing a payment - and the
+     * read leaves her in the screen she was in. She accepted the shop's
+     * question, and the link she just accepted is right there, now
+     * saying that she is a trusted client of that shop.
+     *
+     * The menu is still a door, and the button that opens it is on the
+     * screen: **the way back is a DECISION**, and not a side effect of
+     * an action that happened somewhere else.
+     */
 
     // The links: the shops that asked her, and the answer she gave.
     const delVinculo = await vinculosApi.misVinculos();
     if (delVinculo.ok) {
       setSusVinculos(await cuerpo<Vinculo[]>(delVinculo) ?? []);
+      setVinculosLeidos(true);
+    } else {
+      /*
+       * **A refused read is NOT an empty list.**
+       *
+       * The routes of the link are the client's, so a session without a
+       * client profile reads no links at all - and a surface that says
+       * "no shop has asked you" after that refusal is a surface that
+       * LIES: a shop may be waiting for an answer she cannot read. The
+       * list stays unknown, and the section says what is missing.
+       */
+      setVinculosLeidos(false);
     }
 
     // The fiados waiting for her answer, and her charges.
     const delFiado = await fiadosApi.mios();
     if (delFiado.ok) {
       setSusFiados(await cuerpo<Fiado[]>(delFiado) ?? []);
+    } else {
+      avisos.error("No se pudieron leer tus fiados.");
     }
     const delCargo = await fiadosApi.misCargos();
     if (delCargo.ok) {
       setSusCargos(await cuerpo<Cargo[]>(delCargo) ?? []);
+    } else {
+      avisos.error("No se pudieron leer tus cargos.");
     }
-  }, []);
+  }, [avisos]);
+
+  /**
+   * **She creates her client profile.**
+   *
+   * The profile is the door of the client's routes, and it is HERS:
+   * nobody else may create one for her. The account offers it in the
+   * section that says she has none, and in the section of the shops
+   * that asked her - because that is where she looks for the answer
+   * she is owed.
+   */
+  const crearPerfilCliente = useCallback(async () => {
+    const respuesta = await cuenta.crearPerfilCliente();
+    if (!respuesta.ok) {
+      const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
+      avisos.error(fallo?.codigo_error ?? "no se pudo crear el perfil");
+      return;
+    }
+    avisos.exito("Creaste tu perfil de cliente.");
+    await refrescar();
+  }, [avisos, refrescar]);
+
+  /**
+   * **The state of the list of the shops.**
+   *
+   * It is read from what the server said: the profile she has, and
+   * whether the links were read. An empty list and a list that was
+   * never read are two different things.
+   */
+  const estadoVinculos: EstadoVinculos = !tienePerfilCliente
+    ? "sin_perfil"
+    : vinculosLeidos
+      ? "leidos"
+      : "error";
 
   /**
    * **The account reads itself when it opens.**
@@ -143,9 +261,13 @@ export function Cuenta() {
         <section aria-labelledby="perfiles">
           {/*
             **The way back.** The account is a MENU - the client account
-            or one of the businesses - and every door of it returns to
-            the menu. The person who came in as a client goes back to
-            the menu to become a shopkeeper, or the other way round.
+            or one of the businesses - and this button is the way back
+            to it. The person who came in as a client goes back to the
+            menu to become a shopkeeper, or the other way round.
+
+            **And it is the ONLY way back**: an action does not take her
+            out of the screen she is in. She answered the shop, and the
+            answer is right there, under her eyes.
           */}
           <button
             type="button"
@@ -161,20 +283,7 @@ export function Cuenta() {
           {perfiles?.cliente ? (
             <p>Ya tienes tu perfil de cliente.</p>
           ) : (
-            <button
-              type="button"
-              onClick={async () => {
-                const respuesta = await cuenta.crearPerfilCliente();
-                if (!respuesta.ok) {
-                  const fallo = await cuerpo<{ codigo_error?: string }>(
-                    respuesta,
-                  );
-                  avisos.error(fallo?.codigo_error ?? "no se pudo crear el perfil");
-                  return;
-                }
-                await refrescar();
-              }}
-            >
+            <button type="button" onClick={() => void crearPerfilCliente()}>
               Crear mi perfil de cliente
             </button>
           )}
@@ -210,22 +319,53 @@ export function Cuenta() {
           */}
           <Vinculos
             vinculos={susVinculos}
+            estado={estadoVinculos}
+            onCrearPerfil={crearPerfilCliente}
             onAceptar={async (vinculoId) => {
               const respuesta = await vinculosApi.aceptar(vinculoId);
               if (!respuesta.ok) {
-                const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                avisos.error(fallo?.codigo_error ?? "no se pudo aceptar");
+                const fallo = await cuerpo<{
+                  codigo_error?: string;
+                  detail?: string;
+                }>(respuesta);
+                avisos.error(
+                  fallo?.detail ??
+                    fallo?.codigo_error ??
+                    "No se pudo aceptar la petición.",
+                );
                 return;
               }
+              /*
+               * **The account says what it did.**
+               *
+               * The consent is the HERS and she has just given it: the
+               * shop asked, and the answer is hers. A person who said
+               * yes and saw nothing cannot tell whether the shop knows
+               * yet - and the list under her changes without a word.
+               */
+              avisos.exito("Aceptaste la petición de la tienda.");
               await refrescar();
             }}
             onRechazar={async (vinculoId) => {
               const respuesta = await vinculosApi.rechazar(vinculoId);
               if (!respuesta.ok) {
-                const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
-                avisos.error(fallo?.codigo_error ?? "no se pudo rechazar");
+                const fallo = await cuerpo<{
+                  codigo_error?: string;
+                  detail?: string;
+                }>(respuesta);
+                avisos.error(
+                  fallo?.detail ??
+                    fallo?.codigo_error ??
+                    "No se pudo rechazar la petición.",
+                );
                 return;
               }
+              /*
+               * **A refusal is an answer too**, and it says so: the
+               * shop may ask again, and she may answer differently the
+               * next time - but she has answered now.
+               */
+              avisos.exito("Rechazaste la petición de la tienda.");
               await refrescar();
             }}
           />
@@ -297,8 +437,12 @@ export function Cuenta() {
             It appears only when there is nothing to answer: a shop that
             asked her means the row is already hers, and there is
             nothing left to claim.
+
+            **And only when the list was READ.** An empty list that was
+            never read is not an answer, and the surface may not offer
+            a claim on the strength of a read that failed.
           */}
-          {susVinculos.length === 0 ? (
+          {vinculosLeidos && susVinculos.length === 0 ? (
             <FormularioReclamar
               onReclamar={async (alias) => {
                 const respuesta = await cuenta.reclamar(alias);

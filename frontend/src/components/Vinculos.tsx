@@ -24,9 +24,28 @@ export interface Vinculo {
   pendiente?: string | null;
 }
 
+/**
+ * **The state of the list itself.**
+ *
+ * An empty list and a list that was never read are two different
+ * things, and the surface may not confuse them:
+ *
+ * * `leidos` - the list is TRUE: it was read, and it is empty;
+ * * `sin_perfil` - the routes of the link are the CLIENT's and she has
+ *   no client profile, so the list was never read: it says NOTHING
+ *   about the shops, and the shops that asked her are exactly the ones
+ *   she cannot see yet;
+ * * `error` - the read failed: the list is unknown.
+ */
+export type EstadoVinculos = "leidos" | "sin_perfil" | "error";
+
 export interface VinculosProps {
   /** The links of the client. */
   vinculos: Vinculo[];
+  /** The state of the list. */
+  estado?: EstadoVinculos;
+  /** She creates the profile that opens the list. */
+  onCrearPerfil?: () => Promise<void>;
   /** Her answer: she accepts the shop's question. */
   onAceptar: (vinculoId: number) => Promise<void>;
   /** Her answer: she refuses. */
@@ -41,13 +60,49 @@ const ESTADO = {
   eliminado: "Retirado por la tienda",
 } as const;
 
-export function Vinculos({ vinculos, onAceptar, onRechazar }: VinculosProps) {
+export function Vinculos({
+  vinculos,
+  estado = "leidos",
+  onCrearPerfil,
+  onAceptar,
+  onRechazar,
+}: VinculosProps) {
   return (
     <section aria-labelledby="vinculos">
       <h2 id="vinculos">Tus tiendas</h2>
 
       {vinculos.length === 0 ? (
-        <p>No hay ninguna tienda que te haya preguntado todavia.</p>
+        estado === "sin_perfil" ? (
+          /*
+           * **The list is empty because it was never read.**
+           *
+           * The routes of the link are the client's, so a session
+           * without a client profile reads no links at all. Saying "no
+           * shop has asked you" here would be a lie: the shops that
+           * asked her are exactly the ones she cannot see yet. So the
+           * surface says what is missing, and it offers the way out.
+           */
+          <div>
+            <p>
+              Para ver las tiendas que te han preguntado necesitas tu
+              perfil de cliente.
+            </p>
+            {onCrearPerfil ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void onCrearPerfil();
+                }}
+              >
+                Crear mi perfil de cliente
+              </button>
+            ) : null}
+          </div>
+        ) : estado === "error" ? (
+          <p>No se pudieron leer tus tiendas. Prueba otra vez.</p>
+        ) : (
+          <p>No hay ninguna tienda que te haya preguntado todavia.</p>
+        )
       ) : (
         <ul>
           {vinculos.map((vinculo) => (

@@ -407,3 +407,44 @@ def test_la_ecuacion_muestra_los_tres_numeros():
     # And it does NOT compute them: the server derives them.
     assert "parseFloat" not in codigo
     assert "Number(" not in codigo
+
+
+# ---------------------------------------------------------------------------
+# The account does not answer in the person's place
+# ---------------------------------------------------------------------------
+
+
+def test_las_tiendas_no_dicen_que_nadie_pregunto_sin_mirarlo():
+    """**The account may not answer in the person's place.**
+
+    The routes of the link are the CLIENT's, and a session without a
+    client profile reads NONE of them: an empty list that was never
+    read says nothing about the shops. So the section says that it could
+    not look - and it says the sentence that claims that nobody asked
+    her only when the list WAS read.
+    """
+    codigo = _codigo("src/components/Vinculos.tsx")
+
+    # The state of the LIST is what the message follows.
+    assert "EstadoVinculos" in codigo
+    assert '"sin_perfil"' in codigo
+    assert '"error"' in codigo
+    # The sentence that says "nobody has asked you" is the one of a
+    # list that was read.
+    assert "No hay ninguna tienda que te haya preguntado todavia." in codigo
+    # And the way out is offered where the question waits.
+    assert "Crear mi perfil de cliente" in codigo
+
+
+def test_la_cuenta_distingue_la_lista_vacia_de_la_lista_no_leida():
+    """**An empty list and a list that was never read are two things.**
+
+    The surface keeps whether the links were read, and the state of the
+    list is drawn from that - not from the length of the array.
+    """
+    codigo = _codigo("src/surfaces/Cuenta.tsx")
+
+    assert "vinculosLeidos" in codigo
+    assert "estadoVinculos" in codigo
+    # And the state is handed to the section that draws the links.
+    assert "estado={estadoVinculos}" in codigo

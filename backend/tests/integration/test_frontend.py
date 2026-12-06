@@ -645,6 +645,108 @@ def test_las_dos_puertas_avisan_lo_que_pasa():
     assert "avisos.exito(" in acceso
 
 
+def test_responder_a_la_tienda_lo_dice():
+    """**The answer to the shop says what it did.**
+
+    The consent is the HERS, and she has just given it: the shop asked
+    whether she is a trusted client and she answered. A person who said
+    yes and saw nothing cannot tell whether the shop knows yet - and the
+    screen she was reading changes under her without saying a word.
+
+    **The notice is the SYSTEM's one** - the corner of the screen, ten
+    seconds, and it gets out of the way.
+
+    **And the refusal keeps its own notice.** The two do not live in the
+    same branch: the failure says what went wrong and returns, and the
+    success says what happened.
+
+    **Both answers say it**: accepting and refusing are the two halves
+    of the same consent, and the one that is quiet is the one the person
+    has to guess about.
+    """
+    codigo = _codigo(FRONTEND / "src" / "surfaces" / "Cuenta.tsx")
+
+    # **The block of the links**, and not the whole file: a test that
+    # reads a whole file cannot tell WHICH handler wrote what.
+    inicio = codigo.index("<Vinculos")
+    bloque = codigo[inicio : codigo.index("/>", inicio)]
+
+    # The two answers, and each one of them says it.
+    assert bloque.count("avisos.exito(") == 2, (
+        "el vinculo se acepta y se rechaza sin decir nada"
+    )
+    assert bloque.count("avisos.error(") == 2, (
+        "el fallo de la respuesta no se avisa"
+    )
+    # And the success is AFTER the failure's way out.
+    assert bloque.index("avisos.error(") < bloque.index("avisos.exito(")
+    assert bloque.index("return;") < bloque.index("avisos.exito(")
+
+
+def test_la_pantalla_de_cliente_no_vuelve_al_menu():
+    """**The client's screen stays the client's screen.**
+
+    Every action of that screen - accepting the shop's question,
+    answering a fiado, proposing a payment - reads the account again.
+    **And the read does not move her out of the screen she is in**: she
+    accepted the shop's question, and the link she just accepted is
+    right there, now saying that she is a trusted client of that shop.
+
+    The menu is still a door, and the button that opens it is on the
+    screen: **the way back is a DECISION**, and not a side effect of an
+    action that happened somewhere else.
+
+    **And there is exactly ONE way back in the source**: the button
+    that says so. The account moves between its two doors - to the
+    client and to the menu - and nowhere else.
+    """
+    codigo = _codigo(FRONTEND / "src" / "surfaces" / "Cuenta.tsx")
+
+    # **The refresh does not move her.** The account is read again after
+    # every action, and the read leaves her where she was.
+    #
+    # The cut is the DOOR itself and not the function: the house helper
+    # cuts the props of a JSX, and a `useCallback` closes its parens
+    # AFTER its body, so a function of that shape cannot be cut with it.
+    assert codigo.count('setPantalla("selector")') == 1, (
+        "la lectura de la cuenta devuelve al menu: la persona acepta la "
+        "peticion y ve como desaparece la pantalla que se la acababa de "
+        "enseñar"
+    )
+    assert codigo.count('setPantalla("cliente")') == 1, (
+        "la cuenta tiene una sola puerta a la pantalla de cliente"
+    )
+    # And the button that says so is there.
+    assert "← Volver al menú" in codigo
+
+
+def test_la_cuenta_recuerda_la_puerta_tras_actualizar():
+    """**A refresh does not take her out of the door she was in.**
+
+    The account is ONE page with two doors, and the door she is in has
+    to survive a refresh: she was answering the shop's question, the
+    page was reloaded, and the menu took her away from the answer she
+    was giving.
+
+    **The door is in the URL**, because that is where a view lives: the
+    reload opens the same one, the door can be shared, and the browser's
+    back button walks it.
+
+    **And the account stores NOTHING in the browser**: not a password,
+    not a figure, not a name. The word that names the door is in the
+    address bar and nowhere else.
+    """
+    codigo = _codigo(FRONTEND / "src" / "surfaces" / "Cuenta.tsx")
+
+    assert "useSearchParams" in codigo
+    assert "PARAMETRO_PUERTA" in codigo
+    # **And the account opens with the door that the URL names.**
+    assert 'parametros.get(PARAMETRO_PUERTA) === "cliente"' in codigo
+    # **And nothing of hers lies in a storage.**
+    assert "localStorage" not in codigo
+    assert "sessionStorage" not in codigo
+
+
 def _tsx() -> list[Path]:
     """Every TSX file of the frontend."""
     return sorted((FRONTEND / "src").rglob("*.tsx"))
