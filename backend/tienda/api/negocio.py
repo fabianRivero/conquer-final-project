@@ -172,6 +172,12 @@ class NegocioPanelView(APIView):
                 },
                 "clientes": clientes[:FILAS_DEL_PANEL],
                 "fiados": services.fiados_del_negocio(tienda)[:FILAS_DEL_PANEL],
+                # **The questions that WAIT.** A proposal is not a debt,
+                # but it is something the shop is waiting for, and the
+                # panel is where the person at the counter looks first.
+                "propuestas": services.propuestas_del_negocio(
+                    tienda, request.user
+                )[:FILAS_DEL_PANEL],
                 "dependientes": (
                     services.dependientes_del_negocio(perfil)[:FILAS_DEL_PANEL]
                     if del_dueno

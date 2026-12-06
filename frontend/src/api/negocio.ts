@@ -11,6 +11,7 @@
  */
 
 import { cuerpo, peticion } from "./http";
+import { PropuestaPendiente } from "./staff";
 
 export interface Negocio {
   /** The id of the business profile. */
@@ -98,6 +99,15 @@ export interface Panel {
   negocio: Negocio;
   clientes: ClienteDelNegocio[];
   fiados: FiadoDelNegocio[];
+  /**
+   * **The proposals that wait for the client's answer.**
+   *
+   * A proposal is not a debt - the charge exists only at the
+   * confirmation - so it is not in the fiados. But it is a question the
+   * shop is waiting for, and the panel is where the person at the
+   * counter looks first.
+   */
+  propuestas?: PropuestaPendiente[];
   dependientes: DependienteDelNegocio[];
   productos: ProductoDelNegocio[];
 }

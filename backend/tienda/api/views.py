@@ -730,23 +730,40 @@ class ClienteDetalleView(_ApiViewBase):
 
 
 class PropuestasView(_ApiViewBase):
-    """`POST /api/v1/propuestas/` - prepare a fiado.
+    """`GET` and `POST /api/v1/propuestas/` - the proposals of the shop.
 
-    The owner prepares a fiado with its itemisation. **Nothing is written
-    to the book**: a proposal is a request, and the charge exists only at
-    the confirmation (ADR-19, CC-01).
+    **The `POST` prepares a fiado.** The owner prepares a fiado with
+    its itemisation. **Nothing is written to the book**: a proposal is
+    a request, and the charge exists only at the confirmation (ADR-19,
+    CC-01).
 
     The body is `{cliente_id, lineas[{producto_id, cantidad,
     precio_unitario?}], total?}`. The `total` is optional: when it is
     absent it is derived from the lines, and when it is present it must
     equal their sum (rule 3).
 
-    The `dependiente` prepares proposals too, but the N5 gate is **closed**
-    on the current decision, so it reaches neither the screen, nor the
-    confirmation, nor the cancellation.
+    **The `GET` is the list of the questions that WAIT.** A proposal
+    nobody can see is a question nobody answers: the shop asks, the
+    client answers from her account, and until she does, the shop has
+    to see that it is waiting - with the client, the figure and the
+    products.
+
+    The `dependiente` prepares proposals too, and with the N5 gate open
+    it reaches the list, the screen, the confirmation and the
+    cancellation: **but only the proposals it prepared**.
     """
 
     permission_classes = [permissions.SoloPersonal, gates.PuertaN5]
+
+    def get(self, request):
+        from tienda.models import Shop
+
+        shop_id = _scope(request)
+        shop = Shop.objects.filter(id=shop_id).first()
+        if shop is None:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+
+        return Response(services.propuestas_del_negocio(shop, request.user))
 
     def post(self, request):
         shop_id = _scope(request)

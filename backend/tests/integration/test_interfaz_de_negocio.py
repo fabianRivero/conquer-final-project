@@ -383,12 +383,16 @@ def test_el_panel_responde_el_negocio_y_sus_cuatro_bloques(owner, negocio, db):
 
     assert respuesta.status_code == 200
     cuerpo = respuesta.json()
+    # **The panel is still FOUR blocks**: the proposals that wait are
+    # part of the block of the fiados - a proposal is not a debt, but it
+    # is something the shop is waiting for.
     assert set(cuerpo) == {
         "negocio",
         "clientes",
         "fiados",
         "dependientes",
         "productos",
+        "propuestas",
     }
     assert cuerpo["negocio"]["nombre"] == negocio.nombre
     assert cuerpo["negocio"]["rol"] == "dueño"
@@ -888,4 +892,62 @@ def test_entrar_al_negocio_abre_el_panel():
     """**The door of the business opens the panel of the business.**"""
     fuente = (SRC / "surfaces" / "LoginNegocio.tsx").read_text(encoding="utf-8")
     assert '"/app/negocio/"' in fuente
+
+
+# ---------------------------------------------------------------------------
+# The questions that WAIT
+# ---------------------------------------------------------------------------
+
+
+def test_el_gestor_de_fiados_muestra_las_propuestas_que_esperan():
+    """**The shop sees the questions it asked.**
+
+    A proposal is not a debt - the charge exists only at the
+    confirmation - so it is not a row of the fiados. But it is something
+    the shop is waiting for, and a question nobody can see is a
+    question nobody answers.
+    """
+    codigo = _codigo(SRC / "surfaces" / "NegocioLista.tsx")
+
+    assert "staff.propuestasPendientes()" in codigo
+    assert "Esperando tu respuesta" in codigo
+    # **And the panel says that there are some.**
+    panel = _codigo(SRC / "surfaces" / "Negocio.tsx")
+    assert "panel.propuestas" in panel
+
+
+def test_la_propuesta_espera_tiene_el_mostrador_y_el_cancelar():
+    """**The two answers the shop has.**
+
+    **The counter's screen**: the client reads the figure there and
+    answers it - and that screen existed and nothing opened it. **And the
+    cancellation**: the shop takes the question back, and nothing is
+    written but the instant.
+    """
+    codigo = _codigo(SRC / "surfaces" / "NegocioLista.tsx")
+
+    assert "MOSTRADOR(propuesta.id)" in codigo
+    assert "staff.cancelarPropuesta(" in codigo
+    # **And the cancellation says what it did.**
+    assert "avisos.exito(" in codigo
+    assert "avisos.error(" in codigo
+
+
+def test_el_mostrador_es_una_puerta_y_no_una_direccion():
+    """**The counter's screen is named in ONE place.**
+
+    The path is a door: the router mounts it and the manager links to
+    it, and neither of them writes it out.
+    """
+    navegacion = _codigo(SRC / "navegacion.ts")
+    router = _codigo(SRC / "router.tsx")
+    gestor = _codigo(SRC / "surfaces" / "NegocioLista.tsx")
+
+    assert "MOSTRADOR" in navegacion
+    assert "/app/propuesta/" in navegacion
+    # **The router uses the door, and the manager links to it.**
+    assert "propuesta: MOSTRADOR" in router
+    assert "MOSTRADOR(propuesta.id)" in gestor
+    # **And nobody writes the path out.**
+    assert '"/app/propuesta/' not in gestor
 

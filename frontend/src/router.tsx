@@ -40,6 +40,7 @@ import { NegocioLista } from "./surfaces/NegocioLista";
 import { Negocios } from "./surfaces/Negocios";
 import { Posicion } from "./surfaces/Posicion";
 import { Propuesta } from "./surfaces/Propuesta";
+import { MOSTRADOR } from "./navegacion";
 
 /**
  * The router.
@@ -113,7 +114,7 @@ export function crearRouter() {
 export const RUTAS = {
   login: "/login",
   posicion: "/app/posicion",
-  propuesta: (id: number | string) => `/app/propuesta/${id}`,
+  propuesta: MOSTRADOR,
   cuenta: "/app/cuenta",
   negocios: "/app/negocios",
   mostrador: "/app/mostrador",

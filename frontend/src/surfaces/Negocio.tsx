@@ -139,6 +139,22 @@ export function Negocio() {
         </Bloque>
 
         <Bloque id="fiados" titulo="Fiados" enlace="/app/negocio/fiados">
+          {/*
+            **The questions that WAIT, and the way to answer them.**
+            A proposal is not a debt - the charge exists only at the
+            confirmation - so it is not a row of this table. But it is
+            something the shop is waiting for, and the panel is where
+            the person at the counter looks first: the count is here,
+            and the manager has the list and the two actions.
+          */}
+          {(panel.propuestas ?? []).length > 0 ? (
+            <p className="negocio-propuestas-aviso">
+              {(panel.propuestas ?? []).length === 1
+                ? "1 fiado espera la respuesta de la clienta."
+                : `${(panel.propuestas ?? []).length} fiados esperan la respuesta de la clienta.`}{" "}
+              <Link to="/app/negocio/fiados">Ver los pendientes</Link>
+            </p>
+          ) : null}
           <table className="negocio-tabla">
             <thead>
               <tr>

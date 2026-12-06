@@ -74,6 +74,16 @@ export const staff = {
   pantallaPropuesta: (id: number) =>
     peticion(`/propuestas/${id}/pantalla/`, { credentials: "same-origin" }),
 
+  /**
+   * **The proposals of the shop that WAIT for the client's answer.**
+   *
+   * A proposal is a question, and a question nobody can see is a
+   * question nobody answers: the shop has to see the ones that wait, or
+   * it waits with her.
+   */
+  propuestasPendientes: () =>
+    peticion("/propuestas/", { credentials: "same-origin" }),
+
   confirmarPropuesta: (id: number) =>
     peticion(`/propuestas/${id}/confirmar/`, {
       method: "POST",
@@ -115,6 +125,26 @@ export interface Posicion {
   posicion_real?: string;
   escalera?: unknown[];
   buckets?: unknown;
+}
+
+/**
+ * **A proposal of the shop that waits for the client's answer.**
+ *
+ * **It is NOT a debt.** The charge exists only at the confirmation
+ * (ADR-19), so this is a question with a figure - and the shop has to
+ * see it to wait for it.
+ */
+export interface PropuestaPendiente {
+  id: number;
+  cliente_id: number;
+  /** The name the SHOP calls her by. */
+  cliente: string;
+  total: string;
+  productos: string[];
+  /** When the proposal was made. */
+  fecha: string;
+  /** The staff member that prepared it. */
+  preparada_por: string;
 }
 
 /** Read the board, and tell the caller whether it was refused. */

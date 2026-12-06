@@ -12,7 +12,7 @@
  * for her, and the API refuses them besides.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { cuerpo } from "../api/http";
@@ -24,7 +24,7 @@ import {
   negocio as negocioApi,
 } from "../api/negocio";
 import { personal as personalApi, Miembro } from "../api/personal";
-import { staff } from "../api/staff";
+import { PropuestaPendiente, staff } from "../api/staff";
 import { useAvisos } from "../components/Avisos";
 import { CabeceraNegocio } from "../components/CabeceraNegocio";
 import {
@@ -45,7 +45,7 @@ import {
   hayFiltros,
   paginar,
 } from "../filtros";
-import { redirigirAlCuenta } from "../navegacion";
+import { MOSTRADOR, redirigirAlCuenta } from "../navegacion";
 
 export function NegocioLista() {
   const ubicacion = useLocation();
@@ -1095,23 +1095,60 @@ const ESTADOS_FIADO = [
 function GestorFiados() {
   const avisos = useAvisos();
   const [fiados, setFiados] = useState<FiadoDelNegocio[]>([]);
+  /**
+   * **The questions that WAIT.**
+   *
+   * A proposal is not a debt - the charge exists only at the
+   * confirmation - so it is not in the list of fiados. But it is a
+   * question the shop is waiting for, and a question nobody can see is
+   * a question nobody answers.
+   */
+  const [propuestas, setPropuestas] = useState<PropuestaPendiente[]>([]);
   const { filtros, cambiar, limpiar, irA } = useFiltros(FILTROS_FIADOS);
 
-  useEffect(() => {
-    async function cargar() {
-      try {
-        const respuesta = await negocioApi.fiados();
-        if (!respuesta.ok) {
-          avisos.error("no se pudo leer la lista de fiados");
-          return;
-        }
-        setFiados(await cuerpo<FiadoDelNegocio[]>(respuesta));
-      } catch {
+  const cargar = useCallback(async () => {
+    try {
+      const respuesta = await negocioApi.fiados();
+      if (!respuesta.ok) {
         avisos.error("no se pudo leer la lista de fiados");
+        return;
       }
+      setFiados(await cuerpo<FiadoDelNegocio[]>(respuesta));
+
+      const delAlta = await staff.propuestasPendientes();
+      if (delAlta.ok) {
+        setPropuestas(await cuerpo<PropuestaPendiente[]>(delAlta) ?? []);
+      }
+    } catch {
+      avisos.error("no se pudo leer la lista de fiados");
     }
-    void cargar();
   }, [avisos]);
+
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+
+  /**
+   * **The shop takes the question back.**
+   *
+   * The cancellation is the SHOP's: the client declines, the shop
+   * records it, and nothing is written but the instant (CC-04). And it
+   * is the owner's of any proposal and the dependent's of its own.
+   */
+  async function cancelar(propuestaId: number) {
+    const respuesta = await staff.cancelarPropuesta(propuestaId);
+    if (!respuesta.ok) {
+      const fallo = await cuerpo<{ codigo_error?: string; detail?: string }>(
+        respuesta,
+      );
+      avisos.error(
+        fallo?.detail ?? fallo?.codigo_error ?? "no se pudo cancelar la propuesta",
+      );
+      return;
+    }
+    avisos.exito("Propuesta cancelada. No hay deuda.");
+    await cargar();
+  }
 
   /**
    * **The rows of the list, once the finder and the filters have spoken.**
@@ -1157,6 +1194,68 @@ function GestorFiados() {
   return (
     <section className="negocio-gestor" aria-labelledby="gestor-fiados">
       <h2 id="gestor-fiados">Fiados</h2>
+
+      {/*
+        **The questions that WAIT, and the two answers the shop has.**
+
+        A proposal is not a debt - the charge exists only at the
+        confirmation - so it does not belong to the list of fiados. But
+        it is a question the shop is waiting for, and the shop has two
+        ways to answer it: **open it at the counter**, where the client
+        reads the figure and answers it there, or **take it back** and
+        cancel it.
+
+        **And the list of the charges below is not disturbed by them.**
+        Two different things with two different states: a charge that
+        was confirmed and a question that was asked.
+      */}
+      {propuestas.length > 0 ? (
+        <section
+          className="negocio-propuestas"
+          aria-labelledby="propuestas-pendientes"
+        >
+          <h3 id="propuestas-pendientes">Esperando tu respuesta</h3>
+          <table className="negocio-tabla">
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Monto total</th>
+                <th scope="col">Productos</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {propuestas.map((propuesta) => (
+                <tr key={propuesta.id}>
+                  <td>{propuesta.cliente}</td>
+                  <td>{dinero(propuesta.total)}</td>
+                  <td>{propuesta.productos.join(", ")}</td>
+                  <td>{fecha(propuesta.fecha)}</td>
+                  <td>
+                    {/*
+                      **The counter's screen of this proposal.** It is
+                      the door that existed and that nothing opened: the
+                      client reads the figure there and answers it.
+                    */}
+                    <Link to={MOSTRADOR(propuesta.id)}>
+                      Abrir en el mostrador
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void cancelar(propuesta.id);
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
 
       <BarraFiltros activo={hayFiltros(filtros)} onLimpiar={limpiar}>
         <BuscadorLista

@@ -20,6 +20,17 @@
 export const CUENTA = "/app/cuenta/";
 
 /**
+ * **The counter's screen of a proposal.**
+ *
+ * The place the client reads the figure at the counter: the shop opens
+ * it, she answers there, and the shop may record her answer. **It is a
+ * door and not an address**: the path is named here, once, and the
+ * surfaces link to it instead of writing it.
+ */
+export const MOSTRADOR = (propuestaId: number | string) =>
+  `/app/propuesta/${propuestaId}`;
+
+/**
  * Whether the refusal is the one that says there is no business scope,
  * and the door it opens.
  *

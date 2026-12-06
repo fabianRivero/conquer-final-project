@@ -1835,3 +1835,54 @@ def productos_del_negocio(shop, *, solo_activos: bool = False) -> list:
         }
         for producto in productos.order_by("-activo", "nombre", "id")
     ]
+
+
+def propuestas_del_negocio(shop, usuario=None) -> list:
+    """**The proposals of the shop that wait for the client's answer.**
+
+    A proposal is a QUESTION, and a question nobody can see is a
+    question nobody answers: the shop has to see the ones that wait, or
+    it waits with her.
+
+    **The charge is not here.** A proposal is not a debt - the debt
+    exists only at the confirmation (ADR-19) - so this list is not the
+    list of fiados and it does not pretend to be: it carries the
+    proposals that are still `pendiente`, with the client, the figure
+    and the products, so the person at the counter knows what she is
+    being asked.
+
+    **The ownership filter is the same one of the writes.** With the N5
+    gate open, a `dependiente` confirms and cancels only the proposals
+    **it prepared**, so it reads only those: the gate opens the ROUTE and
+    the ownership guards the OBJECT, and a list that showed the owner's
+    questions would be a list the dependent could not act on.
+    """
+    from tienda.api.permissions import es_dependiente
+
+    filtros = {"shop_id": shop.id, "estado": "pendiente"}
+    if usuario is not None and es_dependiente(usuario, shop.id):
+        filtros["user_id"] = usuario.id
+
+    filas = []
+    for propuesta in (
+        FiadoPropuesto.objects.filter(**filtros)
+        .select_related("customer", "user")
+        .order_by("-created_at", "-id")
+    ):
+        filas.append(
+            {
+                "id": propuesta.id,
+                "cliente_id": propuesta.customer_id,
+                "cliente": propuesta.customer.alias,
+                "total": dinero(propuesta.total),
+                "productos": [
+                    linea.producto.nombre
+                    for linea in propuesta.lineas.select_related("producto").order_by(
+                        "id"
+                    )
+                ],
+                "fecha": propuesta.created_at.isoformat(),
+                "preparada_por": propuesta.user.username,
+            }
+        )
+    return filas
