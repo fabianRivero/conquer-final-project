@@ -818,8 +818,8 @@ function NuevoFiado({
    * A charge is born at the CONFIRMATION of a proposal (ADR-19), and
    * the summary is the figure the person is asked to confirm: so the
    * draft is read back first and the write happens after. A "Guardar"
-   * that wrote would leave a pending fiado in the client's account - a
-   * trace of a fiado that was never made.
+   * that wrote would be the shop writing the debt on its own, and the
+   * client would find it already owed.
    */
   function prepararResumen(evento: React.FormEvent) {
     evento.preventDefault();
@@ -869,12 +869,17 @@ function NuevoFiado({
   }
 
   /**
-   * **The confirmation is the write**, and it is the only one.
+   * **The proposal is prepared, and the CLIENT confirms it.**
    *
-   * The proposal is prepared and confirmed: the two are one act for the
-   * person at the counter, and the charge is born at the confirmation.
+   * The shop asks; she answers. The charge is born at HER confirmation
+   * and not before: a charge the shop wrote alone is a debt she never
+   * saw, and the whole project turns on the other way round.
+   *
+   * So this flow prepares the proposal and leaves it `pendiente`, and
+   * the client answers it from her own account - with the lines in
+   * front of her, because the answer is about them.
    */
-  async function confirmar() {
+  async function proponer() {
     setOcupado(true);
     try {
       const preparada = await staff.prepararPropuesta({
@@ -904,14 +909,13 @@ function NuevoFiado({
         avisos.error(fallo?.codigo_error ?? "no se pudo preparar el fiado");
         return;
       }
-      const propuesta = await cuerpo<{ id: number }>(preparada);
-      const confirmada = await staff.confirmarPropuesta(propuesta.id);
-      if (!confirmada.ok) {
-        const fallo = await cuerpo<{ codigo_error?: string }>(confirmada);
-        avisos.error(fallo?.codigo_error ?? "no se pudo confirmar el fiado");
-        return;
-      }
-      avisos.exito("Fiado registrado");
+      /*
+       * **The notice says what actually happened.** Nothing is a debt
+       * yet: the figure waits for the client's answer, and the shop
+       * knows it. A notice that said "fiado registrado" would be a lie
+       * the client would contradict from her own account.
+       */
+      avisos.exito("Fiado propuesto. La clienta lo confirma en su cuenta.");
       await onGuardado();
     } catch {
       avisos.error("no se pudo registrar el fiado");
@@ -931,7 +935,7 @@ function NuevoFiado({
       descripcion={
         vista === "edicion"
           ? "Agrega los productos del fiado y la cantidad de cada uno."
-          : "Asi queda el fiado. Confirmalo o vuelve a editarlo."
+          : "Asi queda el fiado. La clienta lo confirma en su cuenta."
       }
       ancho="ancho"
       onCerrar={cancelar}
@@ -964,10 +968,10 @@ function NuevoFiado({
               className="action-primary"
               disabled={ocupado}
               onClick={() => {
-                void confirmar();
+                void proponer();
               }}
             >
-              Confirmar
+              Proponer a la clienta
             </button>
           </>
         )

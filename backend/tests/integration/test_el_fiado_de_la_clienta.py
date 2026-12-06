@@ -16,13 +16,18 @@ assertion pass for the wrong reason.
 * **the fiado takes SEVERAL products**, and they can be taken out while
   it is written (S1);
 * **"Guardar" shows the summary** in the SAME modal, with the two
-  buttons - confirm and go back to edit - and writes NOTHING (S2);
+  buttons - propose and go back to edit - and writes NOTHING (S2);
 * **going back to the editing keeps the products** that were chosen (S3);
 * **a cancelled fiado leaves NOTHING in memory** about it (S4);
-* **the confirmation reports itself** through the notices (S5);
+* **the proposal reports itself** through the notices (S5);
 * **the money of the summary is the money of the book**: the server
   takes the several lines of one proposal and adds them up the way the
   summary shows them (S6).
+
+**And the shop ASKS: the CLIENT confirms.** The flow of the business
+interface prepares the proposal and leaves it `pendiente` - it does not
+confirm it. The charge is born at HER answer, in her own account, and a
+shop that confirmed on its own would write a debt the client never saw.
 """
 
 from __future__ import annotations
@@ -139,11 +144,11 @@ def test_el_fiado_manda_todas_sus_lineas_al_servidor():
     """
     codigo = _modal()
 
-    confirmar = _cuerpo(codigo, "async function confirmar")
-    assert "staff.prepararPropuesta" in confirmar
-    assert "lineas.map(" in confirmar
-    assert "producto_id: linea.producto_id" in confirmar
-    assert "cantidad: linea.cantidad" in confirmar
+    proponer = _cuerpo(codigo, "async function proponer")
+    assert "staff.prepararPropuesta" in proponer
+    assert "lineas.map(" in proponer
+    assert "producto_id: linea.producto_id" in proponer
+    assert "cantidad: linea.cantidad" in proponer
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +173,7 @@ def test_el_guardar_muestra_el_resumen_en_el_mismo_modal():
 
 
 def test_el_resumen_tiene_los_dos_botones():
-    """**Confirm, and go back to edit.**
+    """**Propose, and go back to edit.**
 
     They are the two answers to the same question - "is this the fiado?"
     - and a summary with one button is a question with no way of
@@ -176,9 +181,9 @@ def test_el_resumen_tiene_los_dos_botones():
     """
     codigo = _modal()
 
-    assert "Confirmar" in codigo
+    assert "Proponer a la clienta" in codigo
     assert "Volver a editar" in codigo
-    # **And they are two DIFFERENT acts**: one confirms and one goes
+    # **And they are two DIFFERENT acts**: one proposes and one goes
     # back, and not both of them at once.
     assert "volverAEditar" in codigo
 
@@ -203,8 +208,8 @@ def test_el_guardar_no_escribe_nada_en_el_libro():
     A charge is born at the CONFIRMATION of a proposal (ADR-19), and
     the summary is the figure that is asked to be confirmed: so the
     draft is READ BACK first and the write happens after. A "Guardar"
-    that wrote would leave a pending fiado in the client's account - a
-    trace of a fiado that was never made.
+    that wrote would be the shop writing the debt on its own, and the
+    client would find it already owed.
     """
     codigo = _modal()
 
@@ -213,10 +218,24 @@ def test_el_guardar_no_escribe_nada_en_el_libro():
     assert "prepararPropuesta" not in guardar
     assert "confirmarPropuesta" not in guardar
 
-    # **And the confirmation is the one that writes.**
-    confirmar = _cuerpo(codigo, "async function confirmar")
-    assert "prepararPropuesta" in confirmar
-    assert "confirmarPropuesta" in confirmar
+
+def test_la_tienda_pregunta_y_la_clienta_contesta():
+    """**The shop prepares, and the CLIENT confirms it.**
+
+    The flow of the business interface prepares the proposal and leaves
+    it `pendiente`: it does NOT confirm it. The charge is born at her
+    answer, in her own account - and a shop that confirmed on its own
+    would write a debt the client never saw, and would find it already
+    owed in her account instead of a question she can answer.
+    """
+    codigo = _modal()
+
+    proponer = _cuerpo(codigo, "async function proponer")
+    assert "staff.prepararPropuesta" in proponer
+    # **And it does not confirm it.**
+    assert "staff.confirmarPropuesta" not in proponer
+    # **And the notice says that the answer is hers.**
+    assert "La clienta lo confirma en su cuenta." in proponer
 
 
 # ---------------------------------------------------------------------------
@@ -278,11 +297,11 @@ def test_el_modal_del_fiado_se_desmonta_al_cerrarse():
 
 
 # ---------------------------------------------------------------------------
-# S5 - the confirmation reports itself through the notices
+# S5 - the proposal reports itself through the notices
 # ---------------------------------------------------------------------------
 
 
-def test_la_confirmacion_avisa_por_los_avisos_del_sistema():
+def test_la_propuesta_avisa_por_los_avisos_del_sistema():
     """**The action says what it did - and it says it through the
     system's notices.**
 
@@ -291,9 +310,9 @@ def test_la_confirmacion_avisa_por_los_avisos_del_sistema():
     """
     codigo = _modal()
 
-    confirmar = _cuerpo(codigo, "async function confirmar")
-    assert "avisos.exito(" in confirmar
-    assert "avisos.error(" in confirmar
+    proponer = _cuerpo(codigo, "async function proponer")
+    assert "avisos.exito(" in proponer
+    assert "avisos.error(" in proponer
     # **And they are the SYSTEM's notices.**
     assert "useAvisos" in codigo
 
@@ -313,9 +332,9 @@ def test_el_refuso_del_servidor_se_explica():
     """
     codigo = _modal()
 
-    confirmar = _cuerpo(codigo, "async function confirmar")
-    assert "404" in confirmar
-    assert "no es de confianza" in confirmar
+    proponer = _cuerpo(codigo, "async function proponer")
+    assert "404" in proponer
+    assert "no es de confianza" in proponer
 
 
 def test_el_dinero_del_resumen_se_calcula_con_numeros_enteros():
