@@ -141,6 +141,18 @@ class CuentaRegistroView(_RutaSinSesion):
     arrive together - a row without a person behind it is not a person,
     it is a row the owner wrote and nobody can answer.
 
+    **And the client profile arrives with them.** The link's routes are
+    the CLIENT's - `EsClienteConVinculo` asks for the profile and
+    refuses a session without it - so an account without a profile is an
+    account that cannot answer a shop. The shop's question would wait
+    for her forever, and her own account would say that nobody had asked
+    her anything.
+
+    So the registration creates the THREE: the account, the row and the
+    profile. The profile is still HERS - she creates it, in the act of
+    creating her account, and nobody else may create one for her - and
+    it says only that she is a client at all.
+
     The `alias` is the name she answers to, and it defaults to the
     username: the shop calls her by whatever name it knows her by, and
     the username is the one she chose.
@@ -176,6 +188,11 @@ class CuentaRegistroView(_RutaSinSesion):
                 usuario = User.objects.create_user(
                     username=username, password=password
                 )
+                # **The profile is hers, and she creates it.** The link's
+                # routes are the client's, so an account without a
+                # profile cannot answer a shop - and the question would
+                # wait for her with nobody to answer it.
+                PerfilCliente.objects.create(user=usuario)
                 # **The row is hers, and she creates it.** The shop does
                 # not create her and it does not issue her anything: the
                 # row is the person in the world of credit, and the alias
