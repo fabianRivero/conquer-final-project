@@ -25,6 +25,7 @@ import { Negocio as NegocioDatos, Panel, negocio as negocioApi } from "../api/ne
 import { useAvisos } from "../components/Avisos";
 import { CabeceraNegocio } from "../components/CabeceraNegocio";
 import { dinero, fecha } from "../formato";
+import { redirigirAlCuenta } from "../navegacion";
 
 function Bloque({
   id,
@@ -60,6 +61,17 @@ export function Negocio() {
     try {
       const respuesta = await negocioApi.panel();
       if (!respuesta.ok) {
+        /*
+         * **A refusal that says there is no business scope opens the
+         * account.** The scope lives in the session, and a page that
+         * the API refuses is a page that lies: an empty screen and a
+         * code that nobody can read. The door is the account - it lists
+         * her businesses - and from there the account itself sends
+         * her to the login if she has no session either.
+         */
+        if (redirigirAlCuenta(respuesta)) {
+          return;
+        }
         const fallo = await cuerpo<{ codigo_error?: string }>(respuesta);
         avisos.error(fallo?.codigo_error ?? "no se pudo leer el negocio");
         return;

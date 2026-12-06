@@ -453,6 +453,40 @@ def test_la_cuenta_tiene_la_puerta_de_registrar_un_negocio():
     assert codigo.count("<FormularioTienda") == 1
 
 
+def test_el_negocio_sin_alcance_abre_la_cuenta():
+    """**The business's page, without a business, opens the account.**
+
+    **The scope lives in the session.** Without it the API refuses
+    everything with a 403 and the code `permiso_insuficiente`, and the
+    page stayed EMPTY with that code as its only word - a page that
+    the API refuses is a page that lies.
+
+    **The server already answers that case with a redirect**
+    (`spa_staff` sends the person to her account), but the bundle is
+    also served by the dev server and by any host that serves it, and
+    there the SURFACE is the one that has to answer.
+
+    **The door is the account**: it lists her businesses, and from
+    there, with no session at all, the account itself sends her to the
+    central login - so the funnel is one and it never dead-ends.
+    """
+    navegacion = _codigo(FRONTEND / "src" / "navegacion.ts")
+
+    # **The refusal that says there is no scope opens the door.**
+    assert "respuesta.status !== 403" in navegacion
+    assert "window.location.assign(CUENTA)" in navegacion
+    assert '"/app/cuenta/"' in navegacion
+
+    # **And the business interface asks it.**
+    for nombre in ("Negocio.tsx", "NegocioLista.tsx"):
+        codigo = _codigo(FRONTEND / "src" / "surfaces" / nombre)
+
+        assert 'from "../navegacion"' in codigo, f"{nombre} no abre la puerta"
+        assert "redirigirAlCuenta(respuesta)" in codigo, (
+            f"{nombre} no redirige al cuenta"
+        )
+
+
 def test_la_seleccion_de_negocio_va_a_su_propio_login():
     """Clicking a business opens THAT business's login.
 
